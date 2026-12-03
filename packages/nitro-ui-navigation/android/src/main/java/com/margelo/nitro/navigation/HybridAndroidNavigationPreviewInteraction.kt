@@ -1,9 +1,12 @@
 package com.margelo.nitro.navigation
 
 import android.app.AlertDialog
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -46,7 +49,11 @@ class HybridAndroidNavigationPreviewInteraction :
     try {
       val builder = AlertDialog.Builder(activity)
       val preview = ViewState.of(configuration.controller.view).view
-      val previewHost = FrameLayout(builder.context)
+      val previewHost = PreviewContentView(builder.context)
+      previewHost.setOnClickListener {
+        val current = session
+        if (current?.previewHost === previewHost) open(current)
+      }
       previewHost.addView(
         preview,
         FrameLayout.LayoutParams(
@@ -71,7 +78,13 @@ class HybridAndroidNavigationPreviewInteraction :
 
       val dialog = builder
         .setCustomTitle(previewHost)
-        .setAdapter(adapter) { _, index -> session?.selectedAction = actions[index].onPress }
+        .setAdapter(adapter) { clickedDialog, index ->
+          val current = session
+          if (current?.dialog === clickedDialog) {
+            if (index == 0) open(current)
+            else current.selectedAction = actions[index].onPress
+          }
+        }
         .create()
       val next = PreviewSession(sourceView, previewHost, dialog, configuration)
       session = next
@@ -97,12 +110,19 @@ class HybridAndroidNavigationPreviewInteraction :
     if (session?.source === view) dismiss()
   }
 
+  private fun open(current: PreviewSession) {
+    // Let navigation animate the commit. The dialog's exit would overlap the stack transition.
+    current.dialog.window?.setWindowAnimations(0)
+    finish(current, current.configuration.onOpen)
+  }
+
   private fun finish(current: PreviewSession, action: Callback<() -> Unit>?) {
     if (session !== current) return
     session = null
     current.source.removeOnAttachStateChangeListener(this)
     current.dialog.setOnDismissListener(null)
     current.dialog.dismiss()
+    current.previewHost.setOnClickListener(null)
     current.previewHost.removeAllViews()
     current.configuration.onClose.callOnUI()
     action?.callOnUI()
@@ -124,6 +144,32 @@ class HybridAndroidNavigationPreviewInteraction :
     val configuration: NavigationPreviewConfiguration,
   ) {
     var selectedAction: Callback<() -> Unit>? = null
+  }
+
+  private class PreviewContentView(context: Context) : FrameLayout(context) {
+    private val taps = GestureDetector(
+      context,
+      object : GestureDetector.SimpleOnGestureListener() {
+        override fun onSingleTapUp(event: MotionEvent) = true
+      },
+    )
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+      val handled = taps.onTouchEvent(event)
+      if (event.actionMasked != MotionEvent.ACTION_UP || !handled) {
+        return super.dispatchTouchEvent(event)
+      }
+
+      // The preview recognises taps even when its scroll view received the touch.
+      val cancel = MotionEvent.obtain(event)
+      try {
+        cancel.action = MotionEvent.ACTION_CANCEL
+        super.dispatchTouchEvent(cancel)
+      } finally {
+        cancel.recycle()
+      }
+      return performClick()
+    }
   }
 
   companion object : HybridAndroidNavigationPreviewInteractionSpec.Companion {
