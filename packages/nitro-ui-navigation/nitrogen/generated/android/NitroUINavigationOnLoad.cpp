@@ -7,8 +7,10 @@
 
 #include <NitroUINavigation/private/NitroUINavigationOnLoad.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
-#include <NitroUINavigation/private/JHybridNavigationScreenSpec.hpp>
+#include <NitroUINavigation/private/JHybridAndroidNavigationPreviewInteractionSpec.hpp>
+#include <NitroUINavigation/private/JCallback_std__optional_NavigationPreviewConfiguration__double_double.hpp>
 #include <NitroUINavigation/private/JCallback_void.hpp>
+#include <NitroUINavigation/private/JHybridNavigationScreenSpec.hpp>
 #include <NitroUINavigation/private/JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput.hpp>
 #include <NitroUINavigation/private/JHybridNavigationSharedElementSpec.hpp>
 #include <NitroUINavigation/private/JHybridNavigationSplitSpec.hpp>
@@ -20,8 +22,10 @@
 
 namespace margelo::nitro::navigation {
   void registerAllNatives() {
-    margelo::nitro::navigation::JHybridNavigationScreenSpec::CxxPart::registerNatives();
+    margelo::nitro::navigation::JHybridAndroidNavigationPreviewInteractionSpec::CxxPart::registerNatives();
+    margelo::nitro::navigation::JCallback_std__optional_NavigationPreviewConfiguration__double_double::registerNatives();
     margelo::nitro::navigation::JCallback_void::registerNatives();
+    margelo::nitro::navigation::JHybridNavigationScreenSpec::CxxPart::registerNatives();
     margelo::nitro::navigation::JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput::registerNatives();
     margelo::nitro::navigation::JHybridNavigationSharedElementSpec::CxxPart::registerNatives();
     margelo::nitro::navigation::JHybridNavigationSplitSpec::CxxPart::registerNatives();
@@ -31,6 +35,7 @@ namespace margelo::nitro::navigation {
     margelo::nitro::navigation::JHybridNavigationStackSpec::CxxPart::registerNatives();
     margelo::nitro::navigation::JHybridNavigationTabsSpec::CxxPart::registerNatives();
 
+    HybridClassRegistry::registerHybridClass("navigation.AndroidNavigationPreviewInteraction", JHybridAndroidNavigationPreviewInteractionSpec::Class::get());
     HybridClassRegistry::registerHybridClass("navigation.NavigationScreen", JHybridNavigationScreenSpec::Class::get());
     HybridClassRegistry::registerHybridClass("navigation.NavigationSharedElement", JHybridNavigationSharedElementSpec::Class::get());
     HybridClassRegistry::registerHybridClass("navigation.NavigationSplit", JHybridNavigationSplitSpec::Class::get());

@@ -1,12 +1,13 @@
 import { NavigationRouteContext } from '@react-navigation/core'
 import type { Route } from '@react-navigation/routers'
 import { NitroModules } from 'nitro-core'
-import { View, ViewController, ViewControllerContext, type ViewProps, type ViewRef } from 'nitro-ui-renderer'
+import { GestureRecognizerState, LongPressGestureRecognizer, View, ViewController, ViewControllerContext, type ViewProps, type ViewRef } from 'nitro-ui-renderer'
 import { applyLayoutProps, RendererContext } from 'nitro-ui-renderer/internal'
 import {
-  Children, createContext, Fragment, isValidElement, useCallback, useContext, useLayoutEffect, useState,
+  Children, createContext, Fragment, isValidElement, useCallback, useContext, useLayoutEffect, useMemo, useState,
   type ComponentType, type ReactElement, type ReactNode,
 } from 'react'
+import type { AndroidNavigationPreviewInteraction } from './specs/AndroidNavigationPreviewInteraction.nitro'
 import type { NavigationPreviewInteraction } from './specs/NavigationPreviewInteraction.nitro'
 
 interface MenuActionProps {
@@ -94,6 +95,7 @@ function PreviewBody({ content }: { content: PreviewContent }) {
 }
 
 const interactionClass = 'navigation.NavigationPreviewInteraction'
+const androidInteractionClass = 'navigation.AndroidNavigationPreviewInteraction'
 
 function LongPress({ screen, params, children, ...viewProps }: LongPressProps) {
   const resolve = useContext(StackPreviewContext)
@@ -104,15 +106,38 @@ function LongPress({ screen, params, children, ...viewProps }: LongPressProps) {
     const Interaction = NitroModules.getHybridClass<typeof NavigationPreviewInteraction>(interactionClass)
     return new Interaction()
   })
+  const [androidInteraction] = useState(() => {
+    if (!NitroModules.hasHybridClass(androidInteractionClass)) return undefined
+    const Interaction = NitroModules.getHybridClass<typeof AndroidNavigationPreviewInteraction>(androidInteractionClass)
+    return new Interaction()
+  })
+  const [androidLongPress] = useState(() => {
+    if (androidInteraction === undefined) return undefined
+    const recognizer = new LongPressGestureRecognizer()
+    recognizer.onLongPress = (gesture, source) => {
+      if (gesture.state === GestureRecognizerState.Began) androidInteraction.present(source)
+    }
+    return recognizer
+  })
+  const canPreview = resolve !== null && renderer !== undefined
+  const gestureRecognizers = useMemo(() => {
+    if (androidLongPress === undefined || !canPreview) return viewProps.gestureRecognizers
+    return [...(viewProps.gestureRecognizers ?? []), androidLongPress]
+  }, [androidLongPress, canPreview, viewProps.gestureRecognizers])
 
   const attach = useCallback((view: ViewRef | null) => {
-    if (view === null) interaction?.detach()
-    else interaction?.attach(view)
-  }, [interaction])
+    if (view === null) {
+      interaction?.detach()
+      androidInteraction?.dismiss()
+    } else {
+      interaction?.attach(view)
+    }
+  }, [androidInteraction, interaction])
 
   useLayoutEffect(() => {
-    if (interaction === undefined || renderer === undefined || resolve === null) return
-    interaction.prepare = (windowWidth, windowHeight) => {
+    const nativeInteraction = interaction ?? androidInteraction
+    if (nativeInteraction === undefined || renderer === undefined || resolve === null) return
+    nativeInteraction.prepare = (windowWidth, windowHeight) => {
       const destination = resolve(screen, params)
       if (destination === undefined) return undefined
       const width = Math.min(windowWidth * 0.88, 440)
@@ -145,18 +170,18 @@ function LongPress({ screen, params, children, ...viewProps }: LongPressProps) {
         onClose: () => setContent((current) => current === next ? null : current),
       }
     }
-    return () => { interaction.prepare = undefined }
-  }, [interaction, renderer, resolve, screen, params])
+    return () => { nativeInteraction.prepare = undefined }
+  }, [androidInteraction, interaction, renderer, resolve, screen, params])
 
   return (
     <>
-      <View {...viewProps} ref={attach}>{children}</View>
+      <View {...viewProps} gestureRecognizers={gestureRecognizers} ref={attach}>{children}</View>
       {content && renderer?.createPortal(<PreviewBody content={content} />, content.container, 'preview')}
     </>
   )
 }
 
-/** UIKit navigation previews and their system menu. On Android the trigger renders its children. */
+/** Navigation previews and their platform system menu. */
 export const Preview = {
   LongPress: LongPress,
   Menu: Object.assign(Menu, { Action: MenuAction }),
