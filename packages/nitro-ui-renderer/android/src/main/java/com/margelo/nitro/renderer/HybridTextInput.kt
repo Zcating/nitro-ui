@@ -162,7 +162,6 @@ private constructor(
   companion object : HybridTextInputSpec.Companion {
     fun create(multiline: Boolean): HybridTextInput {
       val editor = NativeTextInputView(AndroidHost.context)
-      editor.setTextColor(Color.BLACK)
       editor.setHintTextColor(Color.GRAY)
       editor.textSize = 17f
       editor.includeFontPadding = false
