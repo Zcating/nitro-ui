@@ -13,6 +13,7 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdollar-in-identifier-extension"
 #pragma redefine_extname $sSo7margeloO5nitroO00149Callback__cxxLRef__cxxConstNitroUINavigationAndroidBackTransitionInputNitroUINavigationAndroidBackTransitionFrame_kbBFCcaIHfaEpubGFaGcCbxIjlakABaadAcVMa _nitro_NitroUINavigation_metadata_Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput
+#pragma redefine_extname $sSo7margeloO5nitroO00153CallbackCDoubleCDoubleNitroUINavigationSwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration__JsGFGchaaFAhaHlHdsnDeJfCCfjitdVMa _nitro_NitroUINavigation_metadata_Callback___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration__double_double
 #pragma redefine_extname $sSo7margeloO5nitroO0031CallbackVoid_dCJJcaCjargEexqtbgVMa _nitro_NitroUINavigation_metadata_Callback_void
 #pragma clang diagnostic pop
 // Private C++ implementation includes. Never import this umbrella from Swift.
@@ -35,28 +36,32 @@
 #endif
 
 
+#include <NitroUINavigation/private/HybridNavigationPreviewInteractionSpec_cxx-Swift.hpp>
+#include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
+#include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
+#include <NitroModules/JSIConverter+SwiftString.hpp>
 #include <NitroUIRenderer/private/HybridViewSpec_cxx-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
+#include <NitroModules/Callback.hpp>
+#include <NitroUINavigation/private/NavigationPreviewAction-Swift.hpp>
+#include <NitroModules/JSIConverter+SwiftArray.hpp>
+#include <NitroUINavigation/private/NavigationPreviewConfiguration-Swift.hpp>
+#include <NitroUINavigation/private/SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_-Swift.hpp>
+#include <NitroModules/Result.hpp>
 #include <NitroUIRenderer/private/EdgeInsets-Swift.hpp>
 #include <NitroUIRenderer/private/Corner-Swift.hpp>
-#include <NitroModules/JSIConverter+SwiftArray.hpp>
 #include <NitroUIRenderer/private/CornerCurve-Swift.hpp>
 #include <NitroUIRenderer/private/Point3D-Swift.hpp>
 #include <NitroUIRenderer/private/Frame-Swift.hpp>
 #include <NitroUIRenderer/private/HybridAnimatorSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/HybridGestureRecognizerSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/AnimationCurve-Swift.hpp>
-#include <NitroModules/Callback.hpp>
-#include <NitroModules/Result.hpp>
 #include <NitroUINavigation/private/HybridNavigationScreenSpec_cxx-Swift.hpp>
-#include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
 #include <NitroUINavigation/private/ScreenPresentation-Swift.hpp>
 #include <NitroUINavigation/private/AndroidBackTransitionStyle-Swift.hpp>
 #include <NitroUINavigation/private/AndroidBackTransitionFrame-Swift.hpp>
 #include <NitroUINavigation/private/AndroidBackSwipeEdge-Swift.hpp>
 #include <NitroUINavigation/private/AndroidBackTransitionInput-Swift.hpp>
-#include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
-#include <NitroModules/JSIConverter+SwiftString.hpp>
 #include <NitroUIRenderer/private/HybridImageSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/HybridImageLoaderSpec_cxx-Swift.hpp>
 #include <NitroUINavigation/private/TabBarImage-Swift.hpp>

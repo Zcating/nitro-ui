@@ -1,6 +1,14 @@
 {
   "version": 2,
   "classes": {
+    "NavigationPreviewInteraction": {
+      "apple": {
+        "implementation": {
+          "className": "HybridNavigationPreviewInteraction"
+        },
+        "language": "swift"
+      }
+    },
     "NavigationScreen": {
       "android": {
         "implementation": {

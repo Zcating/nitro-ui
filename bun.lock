@@ -17,6 +17,7 @@
       "dependencies": {
         "react": "^19.3.0",
         "nitro-ui-core": "workspace:*",
+        "nitro-ui-glass": "workspace:*",
         "nitro-mmkv": "workspace:*",
         "nitro-ui-navigation": "workspace:*",
         "nitro-networking": "workspace:*",

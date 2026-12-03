@@ -1,11 +1,14 @@
 import type { ColorValue } from 'nitro-ui-renderer'
 import type { createStackNavigator } from './createStackNavigator'
 import type { SharedElement } from './SharedElement'
+import type { StackPreviewOptions } from './Preview'
 import type { AndroidBackTransition } from './specs/AndroidBackTransition'
 import type { ScreenPresentation } from './specs/NavigationScreen.nitro'
 
 /** Screen options accepted by {@link createStackNavigator}. */
 export interface StackNavigationOptions {
+  /** Content shown when an iOS Preview.LongPress targets this screen. */
+  preview?: StackPreviewOptions
   /** Whether to show this screen’s native navigation bar. Defaults to true. */
   headerShown?: boolean
   /** Handles Android system Back while this screen is focused, including the first screen in a stack. */

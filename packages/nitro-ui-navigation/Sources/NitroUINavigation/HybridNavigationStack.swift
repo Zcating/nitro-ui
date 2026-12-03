@@ -115,7 +115,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
     let cards = screens.filter { $0 === screens.first || $0.presentation == .card }
     let controllers = cards.map { $0.viewController.viewController }
     expectedCount = controllers.count
-    let animated = navigationController.view.window != nil
+    let animated = navigationController.view.window != nil && UIView.areAnimationsEnabled
     navigationController.setViewControllers(controllers, animated: animated)
     updateModals(animated: animated)
   }

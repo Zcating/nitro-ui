@@ -8,6 +8,7 @@
 #include <NitroUINavigation/NitroUINavigationAutolinking.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
 
+#include <NitroUINavigation/private/HybridNavigationPreviewInteractionSpecSwift.hpp>
 #include <NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp>
 #include <NitroUINavigation/private/HybridNavigationSharedElementSpecSwift.hpp>
 #include <NitroUINavigation/private/HybridNavigationSplitSpecSwift.hpp>
@@ -19,6 +20,7 @@ namespace margelo::nitro::navigation {
     using namespace margelo::nitro;
     using namespace margelo::nitro::navigation;
 
+    HybridClassRegistry::registerHybridClass("navigation.NavigationPreviewInteraction", HybridNavigationPreviewInteractionSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("navigation.NavigationScreen", HybridNavigationScreenSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("navigation.NavigationSharedElement", HybridNavigationSharedElementSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("navigation.NavigationSplit", HybridNavigationSplitSpecSwift::Class::get());

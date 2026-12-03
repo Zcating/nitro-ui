@@ -10,6 +10,7 @@ import { useLayoutEffect, useState } from 'react'
 import { useRootContext } from 'nitro-ui-renderer'
 import { defaultBackTransition } from './androidBackTransitions'
 import { NativeStackHost } from './NativeStackHost'
+import { StackPreviewContext } from './Preview'
 import { StackScreen } from './StackScreen'
 import { NavigationStack } from './specs/NavigationStack.nitro'
 import type { StackNavigationOptions } from './StackNavigationOptions'
@@ -21,7 +22,7 @@ type NavigatorProps = DefaultNavigatorOptions<
 > & StackRouterOptions
 
 function StackNavigator(props: NavigatorProps) {
-  const { state, navigation, descriptors, render } = useNavigationBuilder<
+  const { state, navigation, describe, descriptors, render } = useNavigationBuilder<
     StackNavigationState<ParamListBase>, StackRouterOptions,
     StackActionHelpers<ParamListBase>, StackNavigationOptions, {}
   >(StackRouter, props)
@@ -76,7 +77,27 @@ function StackNavigator(props: NavigatorProps) {
     )
   })
   const content = <NativeStackHost stack={stack} layout={{ flex: 1 }}>{screens}</NativeStackHost>
-  return render(content)
+  return render(
+    <StackPreviewContext.Provider value={(screen, params) => {
+      const sourceKey = state.routes[state.index]?.key
+      if (sourceKey === undefined || !state.routeNames.includes(screen)) return undefined
+      const route = { key: `preview-${screen}`, name: screen, params: params }
+      const { options } = describe(route, true)
+      if (options.preview === undefined) return undefined
+      return {
+        route: route,
+        options: options.preview,
+        open: () => {
+          const current = navigation.getState()
+          if (current.routes[current.index]?.key !== sourceKey) return
+          const action = StackActions.push(screen, params)
+          navigation.dispatch({ ...action, target: current.key })
+        },
+      }
+    }}>
+      {content}
+    </StackPreviewContext.Provider>
+  )
 }
 
 type StackTypeBag<ParamList extends ParamListBase> = {

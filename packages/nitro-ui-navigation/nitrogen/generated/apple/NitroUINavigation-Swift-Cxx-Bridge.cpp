@@ -5,17 +5,26 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 #include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
+#include <NitroUINavigation/private/HybridNavigationPreviewInteractionSpecSwift.hpp>
 #include <NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h>
-#include <NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp>
 #include <NitroModules/Callback.hpp>
-#include <NitroModules/JSIConverter+SwiftOptional.hpp>
 
+#include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
+#include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
+#include <NitroModules/JSIConverter+SwiftString.hpp>
+#include <NitroUIRenderer/private/HybridViewSpec_cxx-Swift.hpp>
+#include <NitroModules/JSIConverter+SwiftOptional.hpp>
+#include <NitroUINavigation/private/NavigationPreviewAction-Swift.hpp>
+#include <NitroModules/JSIConverter+SwiftArray.hpp>
+#include <NitroUINavigation/private/NavigationPreviewConfiguration-Swift.hpp>
+#include <NitroUINavigation/private/SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_-Swift.hpp>
+#include <NitroModules/Promise.hpp>
+#include <NitroModules/SwiftResult.hpp>
+#include <NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp>
 #include <NitroUINavigation/private/AndroidBackTransitionStyle-Swift.hpp>
 #include <NitroUINavigation/private/AndroidBackTransitionFrame-Swift.hpp>
-#include <NitroModules/Promise.hpp>
 #include <NitroUINavigation/private/AndroidBackSwipeEdge-Swift.hpp>
 #include <NitroUINavigation/private/AndroidBackTransitionInput-Swift.hpp>
-#include <NitroModules/SwiftResult.hpp>
 #include <NitroUINavigation/private/HybridNavigationSharedElementSpecSwift.hpp>
 #include <NitroUINavigation/private/HybridNavigationSplitSpecSwift.hpp>
 #include <NitroUINavigation/private/SplitDisplayMode-Swift.hpp>
@@ -23,12 +32,95 @@
 #include <NitroUINavigation/private/HybridNavigationTabsSpecSwift.hpp>
 
 namespace margelo::nitro::navigation::swift_bridge {
+  std__shared_ptr_margelo__nitro__navigation__HybridNavigationPreviewInteractionSpec_ create_std__shared_ptr_margelo__nitro__navigation__HybridNavigationPreviewInteractionSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::navigation::HybridNavigationPreviewInteractionSpecSwift>(::NitroUINavigation::HybridNavigationPreviewInteractionSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__navigation__HybridNavigationPreviewInteractionSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::navigation::HybridNavigationPreviewInteractionSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridNavigationPreviewInteractionSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer) {
+    return margelo::nitro::renderer::swift_bridge::create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(pointer);
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value) {
+    return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(value);
+  }
+
   std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(void* NON_NULL pointer) {
     return margelo::nitro::renderer::swift_bridge::create_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(pointer);
   }
 
   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(const std::shared_ptr<HybridObject>& value) {
     return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec_(value);
+  }
+
+  Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept {
+    try {
+      callback.callSync();
+      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>()> closure) {
+    return Callback_void::make([closure = std::move(closure)]() -> void {
+      auto __result = closure();
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  Promise___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_ create_Promise___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_() { return Promise___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_::pending(); }
+
+  void reject_Promise___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_(const Promise___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
+
+  void listenRejected_Promise___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_(const Promise___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
+
+  void resolve_Promise___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_(const Promise___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_& promise, const void* NON_NULL value) {
+    promise.resolve(NitroModules::copySwiftValue<::NitroUINavigation::SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_>(value));
+  }
+
+  void listen_Promise___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_(const Promise___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_& promise, std::function<void(const void* NON_NULL)> listener) {
+    promise.addOnResolvedListener([listener = std::move(listener)](const ::NitroUINavigation::SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_& value) {
+      NitroModules::withSwiftValue(value, [&](const void* pointer) {
+        listener(pointer);
+      });
+    });
+  }
+
+  Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration__double_double(const Callback___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration__double_double& callback, double param0, double param1, void* NON_NULL __outResult) noexcept {
+    try {
+      NitroModules::initializeSwiftValue(__outResult, callback.callSync(param0, param1));
+      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<::NitroUINavigation::SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_> callAsync_Callback___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration__double_double(const Callback___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration__double_double& callback, double param0, double param1) {
+    return callback.callAsync(param0, param1);
+  }
+
+  void callAndForget_Callback___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration__double_double(const Callback___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration__double_double& callback, double param0, double param1) {
+    callback.callAndForget(param0, param1);
+  }
+
+  Callback___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration__double_double create_Callback___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration__double_double(std::function<Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>(double param0, double param1, void* NON_NULL __outResult)> closure) {
+    return Callback___NitroUINavigation__SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration__double_double::make([closure = std::move(closure)](double param0, double param1) -> ::NitroUINavigation::SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_ {
+      auto __result = withSwiftResult<::NitroUINavigation::SwiftContainer_swift__Optional___NitroUINavigation__NavigationPreviewConfiguration_>([&](void* __outResult) {
+        return closure(param0, param1, __outResult);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      return std::move(__result.value());
+    });
   }
 
   std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(void* NON_NULL pointer) {
@@ -59,32 +151,6 @@ namespace margelo::nitro::navigation::swift_bridge {
 
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_NavigationScreen_to_View(const std__shared_ptr_margelo__nitro__navigation__HybridNavigationScreenSpec_& value) {
     return value;
-  }
-
-  std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer) {
-    return margelo::nitro::renderer::swift_bridge::create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(pointer);
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value) {
-    return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(value);
-  }
-
-  Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept {
-    try {
-      callback.callSync();
-      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withValue();
-    } catch (...) {
-      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withError(std::current_exception());
-    }
-  }
-
-  Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>()> closure) {
-    return Callback_void::make([closure = std::move(closure)]() -> void {
-      auto __result = closure();
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
-    });
   }
 
   Promise___NitroUINavigation__AndroidBackTransitionFrame create_Promise___NitroUINavigation__AndroidBackTransitionFrame() { return Promise___NitroUINavigation__AndroidBackTransitionFrame::pending(); }

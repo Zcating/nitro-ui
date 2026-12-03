@@ -11,6 +11,7 @@ export {
   type AndroidBackTransitionStyle,
 } from './specs/AndroidBackTransition'
 export { SharedElement, type SharedElementProps } from './SharedElement'
+export { Preview, type StackPreviewOptions } from './Preview'
 export type { SplitNavigationOptions } from './SplitNavigationOptions'
 export type { SplitNavigationProp } from './SplitNavigationProp'
 export type { StackNavigationOptions } from './StackNavigationOptions'

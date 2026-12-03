@@ -33,6 +33,7 @@
       "types": "./src/hybrids.ts",
       "default": "./src/hybrids.ts"
     },
+    "./internal": "./src/internal.ts",
     "./package.json": "./package.json"
   },
   "imports": {
