@@ -97,9 +97,11 @@ verified on the build machine.
 
 ## The bundle name
 
-The bundle name of the app is `com.margelo.nitro-ui.harmonydemo`, the upstream nitro-ui
-namespace, and it lives in `app.json5`. It is committed as is so that the repository does
-not carry one machine's signing setup.
+The bundle name of the app is `com.margelo.nitro-ui.harmonydemo`, and it lives in
+`app.json5`. Upstream nitro-ui has no HarmonyOS application and therefore no bundle id to
+copy; the name follows the sibling nitro repository's `com.margelo.nitro.harmonydemo` so
+the two forks stay symmetric. It is committed as is so that the repository does not carry
+one machine's signing setup.
 
 HarmonyOS binds a signing profile to exactly one bundle name: the `"bundle-name"` in the
 profile (`.p7b`) has to match the bundle name of the app, or the build cannot be signed and
