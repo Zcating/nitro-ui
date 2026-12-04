@@ -67,8 +67,9 @@ The engine build only needs the prerequisites above. The spike build on top of i
 needs:
 
 * **Bun 1.4 or newer** (this branch was built with `1.4.5`), to bundle the JavaScript.
-* **DevEco Studio**, for `node`, `ohpm` and `hvigor`. `DEVECO_HOME` defaults to
-  `/Volumes/codebase/applications/DevEco-Studio.app` on this machine; `ohpm` is at
+* **DevEco Studio**, for `node`, `ohpm` and `hvigor`. Set `DEVECO_HOME` to your
+  installation - there is no built-in default, but `/Applications/DevEco-Studio.app` and
+  `~/Applications/DevEco-Studio.app` are probed when the variable is not set. `ohpm` is at
   `Contents/tools/ohpm/bin/ohpm` and hvigor at `Contents/tools/hvigor/bin/hvigorw.js`
   inside it. `DEVECO_SDK_HOME` defaults to `${DEVECO_HOME}/Contents/sdk`.
 * **`hdc`** on `PATH` (or point `HDC` at it), to install and start the HAP.

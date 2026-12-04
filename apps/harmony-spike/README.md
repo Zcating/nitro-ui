@@ -36,10 +36,11 @@ needs the whole toolchain, not just Bun:
 
 * **Bun 1.4 or newer** (`bun --version`; this branch was built with `1.4.5`), to bundle
   the JavaScript.
-* **DevEco Studio**, which ships `node`, `ohpm` and `hvigor`. `DEVECO_HOME` defaults to
-  `/Volumes/codebase/applications/DevEco-Studio.app` on this machine; `ohpm` lives at
-  `Contents/tools/ohpm/bin/ohpm` and hvigor at `Contents/tools/hvigor/bin/hvigorw.js`
-  inside it.
+* **DevEco Studio**, which ships `node`, `ohpm` and `hvigor`. Set `DEVECO_HOME` to your
+  installation - there is no built-in default, but `/Applications/DevEco-Studio.app` and
+  `~/Applications/DevEco-Studio.app` are probed when the variable is not set. `ohpm`
+  lives at `Contents/tools/ohpm/bin/ohpm` and hvigor at
+  `Contents/tools/hvigor/bin/hvigorw.js` inside it.
 * **The OpenHarmony SDK** that hvigor links against. `DEVECO_SDK_HOME` defaults to
   `${DEVECO_HOME}/Contents/sdk`.
 * **The native toolchain** for the engine cross compile. `OHOS_NATIVE_SDK` defaults to

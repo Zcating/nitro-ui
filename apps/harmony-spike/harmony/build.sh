@@ -39,15 +39,29 @@ export NITRO_UI_HARMONY_OUTPUT_DIR="${NITRO_UI_HARMONY_OUTPUT_DIR:-${NITRO_UI_HA
 BUILD_DIR="${NITRO_UI_HARMONY_BUILD_DIR}"
 OUTPUT_DIR="${NITRO_UI_HARMONY_OUTPUT_DIR}"
 
-DEVECO="${DEVECO_HOME:-/Volumes/codebase/applications/DevEco-Studio.app}"
+log() { printf '\033[1m[harmony-spike]\033[0m %s\n' "$*"; }
+fail() { printf '\033[1;31m[harmony-spike] %s\033[0m\n' "$*" >&2; exit 1; }
+
+# DevEco Studio is not in a fixed place: set DEVECO_HOME to your installation. The usual
+# macOS locations are probed when the variable is not set.
+DEVECO="${DEVECO_HOME:-}"
+if [[ -z "$DEVECO" ]]; then
+  for CANDIDATE in "/Applications/DevEco-Studio.app" "${HOME}/Applications/DevEco-Studio.app"; do
+    if [[ -d "$CANDIDATE" ]]; then
+      DEVECO="$CANDIDATE"
+      break
+    fi
+  done
+fi
+if [[ -z "$DEVECO" || ! -d "$DEVECO" ]]; then
+  fail "Could not find DevEco Studio - set DEVECO_HOME to your installation."
+fi
+
 # hvigor expects the directory that holds `default/hms` and `default/openharmony`.
 DEVECO_SDK_HOME="${DEVECO_SDK_HOME:-${DEVECO}/Contents/sdk}"
 HVIGOR="${DEVECO}/Contents/tools/hvigor/bin/hvigorw.js"
 NODE="${DEVECO}/Contents/tools/node/bin/node"
 OHPM="${DEVECO}/Contents/tools/ohpm/bin/ohpm"
-
-log() { printf '\033[1m[harmony-spike]\033[0m %s\n' "$*"; }
-fail() { printf '\033[1;31m[harmony-spike] %s\033[0m\n' "$*" >&2; exit 1; }
 
 [ -x "${NODE}" ] || fail "missing ${NODE}"
 [ -f "${HVIGOR}" ] || fail "missing ${HVIGOR}"
