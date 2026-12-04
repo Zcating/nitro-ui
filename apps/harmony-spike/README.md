@@ -5,16 +5,18 @@ JavaScript runtime works.
 
 It shows three things at once:
 
-1. **Static Hermes AOT.** The JavaScript bundle is compiled ahead of time with
-   `shermes -emit-c` and linked into the native module. The device starts the compiled
-   unit, so it never needs a JavaScript compiler.
+1. **Static Hermes AOT.** The JavaScript bundle is compiled ahead of time on the host
+   with `shermes -emit-c` and linked into the native module, so starting the compiled
+   unit on the device does not compile the bundle again. The runtime still carries the
+   Hermes compiler, though, and its `evaluate()` path uses it for source evaluation.
 2. **A JSI round trip.** The JavaScript calls C++ functions (`__nitroHost.add`,
    `__nitroHost.multiply`) that the Node-API glue installs with
    `jsi::Function::createFromHostFunction`, and reads the return values.
 3. **A React reconciler.** A real `react-reconciler` runs inside Hermes with a minimal
    host config. Every host operation crosses the JSI boundary into C++. The view tree it
-   produces is turned into ArkUI components, so the text on the screen comes from
-   JavaScript.
+   produces is echoed as a text dump into ArkUI `Text` components, so the text on the
+   screen comes from JavaScript. Mapping each React node type to a real ArkUI component
+   is not done here; that belongs to the nitrogen harmony target.
 
 ## Layout
 
@@ -26,6 +28,32 @@ It shows three things at once:
 | `src/host-harness.ts` | Runs the same JavaScript on the build machine with a stub for the native side. |
 | `scripts/build-js.ts` | Bundles the JavaScript into an IIFE that Hermes can evaluate. |
 | `harmony/` | The ArkTS application (hvigor project). |
+
+## Prerequisites
+
+The spike build drives the engine build, the ohpm package manager and hvigor, so it
+needs the whole toolchain, not just Bun:
+
+* **Bun 1.4 or newer** (`bun --version`; this branch was built with `1.4.5`), to bundle
+  the JavaScript.
+* **DevEco Studio**, which ships `node`, `ohpm` and `hvigor`. `DEVECO_HOME` defaults to
+  `/Volumes/codebase/applications/DevEco-Studio.app` on this machine; `ohpm` lives at
+  `Contents/tools/ohpm/bin/ohpm` and hvigor at `Contents/tools/hvigor/bin/hvigorw.js`
+  inside it.
+* **The OpenHarmony SDK** that hvigor links against. `DEVECO_SDK_HOME` defaults to
+  `${DEVECO_HOME}/Contents/sdk`.
+* **The native toolchain** for the engine cross compile. `OHOS_NATIVE_SDK` defaults to
+  `~/Library/OpenHarmony/Sdk/26.0.0/native`.
+* **`hdc`** on `PATH` (or point `HDC` at it), to install and start the HAP.
+* **The Hermes submodule**:
+  `git submodule update --init --recursive packages/nitro-hermes/hermes`.
+
+The build output locations can be moved with `NITRO_UI_HARMONY_BUILD_DIR` (default
+`packages/nitro-hermes/.build`) and `NITRO_UI_HARMONY_OUTPUT_DIR` (default
+`packages/nitro-hermes/.build/output`). `build.sh` reads both, and so does
+`packages/nitro-hermes/harmony/build-ohos.sh`.
+
+The device also has to be unlocked before the ability can be started; see below.
 
 ## Building and running
 

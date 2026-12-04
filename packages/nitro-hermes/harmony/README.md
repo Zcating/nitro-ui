@@ -60,7 +60,20 @@ Useful environment variables:
 
 The spike application in `apps/harmony-spike` loads the bundle from the `rawfile`
 resources, runs it inside Hermes, and turns the view tree that the React reconciler
-produced into ArkUI components.
+produced into a text dump shown in ArkUI `Text` components.
+
+The engine build only needs the prerequisites above. The spike build on top of it also
+needs:
+
+* **Bun 1.4 or newer** (this branch was built with `1.4.5`), to bundle the JavaScript.
+* **DevEco Studio**, for `node`, `ohpm` and `hvigor`. `DEVECO_HOME` defaults to
+  `/Volumes/codebase/applications/DevEco-Studio.app` on this machine; `ohpm` is at
+  `Contents/tools/ohpm/bin/ohpm` and hvigor at `Contents/tools/hvigor/bin/hvigorw.js`
+  inside it. `DEVECO_SDK_HOME` defaults to `${DEVECO_HOME}/Contents/sdk`.
+* **`hdc`** on `PATH` (or point `HDC` at it), to install and start the HAP.
+* The Hermes submodule, the OpenHarmony SDK and the native toolchain listed above. The
+  spike passes `NITRO_UI_HARMONY_BUILD_DIR` and `NITRO_UI_HARMONY_OUTPUT_DIR` through to
+  the engine build, so it reads the unit and the HAR from wherever those point.
 
 ```sh
 # Build the engine, the HAR and the HAP.
@@ -72,7 +85,8 @@ apps/harmony-spike/harmony/run.sh
 ```
 
 The device has to be unlocked before the ability can be started. HarmonyOS refuses to
-start an ability while the screen is locked (error 10106102).
+start an ability while the screen is locked (error 10106102), so wake it up with
+`hdc shell power-shell wakeup` and unlock it first.
 
 ## Differences to the Apple build
 
