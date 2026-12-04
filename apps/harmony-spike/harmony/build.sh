@@ -14,8 +14,8 @@
 # `~/.ohos/config`, which is the same material the other HarmonyOS projects on this
 # machine use. Nothing in `~/.ohos/config` is modified.
 #
-# The bundle name comes from `AppScope/app.json5` and defaults to the upstream
-# `com.margelo.nitro-ui.harmonyspike`. A HarmonyOS signing profile is bound to exactly one
+# The bundle name comes from `AppScope/app.json5`, which is the single source of truth: no
+# script hardcodes it. A HarmonyOS signing profile is bound to exactly one
 # bundle name, so the debug profile on this machine (bound to `com.actions.utils`) cannot
 # sign a build with any other name. Set `NITRO_UI_HARMONY_BUNDLE_NAME` to the name your
 # profile was issued for, for example:

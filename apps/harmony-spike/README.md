@@ -53,10 +53,10 @@ The build output locations can be moved with `NITRO_UI_HARMONY_BUILD_DIR` (defau
 `packages/nitro-hermes/.build/output`). `build.sh` reads both, and so does
 `packages/nitro-hermes/harmony/build-ohos.sh`.
 
-The app is built with the bundle name in `AppScope/app.json5`
-(`com.margelo.nitro-ui.harmonyspike`). HarmonyOS binds a signing profile to exactly one
-bundle name, so a machine whose profile was issued for a different name has to override it
-with `NITRO_UI_HARMONY_BUNDLE_NAME`; see [The bundle name](#the-bundle-name).
+The app is built with the bundle name in `AppScope/app.json5`, which the scripts read
+instead of hardcoding it. HarmonyOS binds a signing profile to exactly one bundle name, so a
+machine whose profile was issued for a different name has to override it with
+`NITRO_UI_HARMONY_BUNDLE_NAME`; see [The bundle name](#the-bundle-name).
 
 The device also has to be unlocked before the ability can be started; see below.
 
@@ -74,7 +74,7 @@ Or do it by hand:
 
 ```sh
 hdc install apps/harmony-spike/harmony/entry/build/default/outputs/default/entry-default-signed.hap
-hdc shell aa start -a EntryAbility -b com.margelo.nitro-ui.harmonyspike
+hdc shell aa start -a EntryAbility -b com.margelo.nitro-ui.harmonydemo
 hdc shell hilog | grep NITRO_UI_HARMONY_SPIKE
 ```
 
@@ -97,7 +97,7 @@ verified on the build machine.
 
 ## The bundle name
 
-The bundle name of the app is `com.margelo.nitro-ui.harmonyspike`, the upstream nitro-ui
+The bundle name of the app is `com.margelo.nitro-ui.harmonydemo`, the upstream nitro-ui
 namespace, and it lives in `app.json5`. It is committed as is so that the repository does
 not carry one machine's signing setup.
 

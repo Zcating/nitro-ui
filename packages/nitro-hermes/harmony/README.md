@@ -86,7 +86,7 @@ apps/harmony-spike/harmony/run.sh
 ```
 
 The HAP is built with the bundle name committed in
-`apps/harmony-spike/harmony/AppScope/app.json5` (`com.margelo.nitro-ui.harmonyspike`).
+`apps/harmony-spike/harmony/AppScope/app.json5` (`com.margelo.nitro-ui.harmonydemo`).
 HarmonyOS binds a signing profile to exactly one bundle name, so a machine whose profile
 was issued for another name has to override it, or hvigor cannot sign the HAP and the
 device refuses to install it:
