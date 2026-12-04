@@ -33,13 +33,22 @@ It shows three things at once:
 # The engine, the HAR and the HAP.
 apps/harmony-spike/harmony/build.sh
 
-# Install and start.
+# Install, start and print the log lines of this app.
+apps/harmony-spike/harmony/run.sh
+```
+
+Or do it by hand:
+
+```sh
 hdc install apps/harmony-spike/harmony/entry/build/default/outputs/default/entry-default-signed.hap
 hdc shell aa start -a EntryAbility -b com.actions.utils
-
-# The log.
 hdc shell hilog | grep NITRO_UI_HARMONY_SPIKE
 ```
+
+The device has to be unlocked before the ability can be started. HarmonyOS refuses to
+start an ability while the screen is locked (error 10106102), and some builds lock the
+screen after a very short timeout. Wake it up with `hdc shell power-shell wakeup` and
+unlock it first.
 
 The engine itself is built by `packages/nitro-hermes/harmony/build-ohos.sh`, which
 `harmony/build.sh` calls.

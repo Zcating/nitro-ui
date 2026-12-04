@@ -68,12 +68,11 @@ packages/nitro-hermes/harmony/build-ohos.sh
 apps/harmony-spike/harmony/build.sh
 
 # Install and start it on a device.
-hdc install apps/harmony-spike/harmony/entry/build/default/outputs/default/entry-default-signed.hap
-hdc shell aa start -a EntryAbility -b com.margelo.nitroui.spike
-
-# Read the log.
-hdc shell hilog | grep NITRO_UI_HARMONY_SPIKE
+apps/harmony-spike/harmony/run.sh
 ```
+
+The device has to be unlocked before the ability can be started. HarmonyOS refuses to
+start an ability while the screen is locked (error 10106102).
 
 ## Differences to the Apple build
 
