@@ -118,3 +118,10 @@ apps/*/.harness/
 .nitro/
 
 /.env
+
+# HarmonyOS spike artifacts
+/apps/harmony-spike/harmony/.hvigor/
+/apps/harmony-spike/harmony/libs/
+/apps/harmony-spike/harmony/oh_modules/
+/apps/harmony-spike/harmony/entry/oh_modules/
+/apps/harmony-spike/harmony/entry/src/main/resources/rawfile/nitro-ui-harmony.js

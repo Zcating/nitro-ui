@@ -1,0 +1,91 @@
+# Hermes for OpenHarmony
+
+This folder builds the Hermes engine that nitro-ui uses for its JavaScript, for
+OpenHarmony (HarmonyOS NEXT) `arm64-v8a`, and packages it as a `.har` that ohpm can
+consume.
+
+The Apple side of nitro-ui builds Hermes through SwiftPM (see `../Package.swift`), which
+requires Xcode 27 / Swift 6.4 and only runs on Apple platforms. Nothing in this folder
+uses SwiftPM: the very same pinned Hermes sources in `../hermes` are cross compiled with
+the OpenHarmony NDK and CMake.
+
+## What is built
+
+| Artifact | Description |
+| --- | --- |
+| `libhermes.so` | The Hermes engine (VM + JSI), cross compiled for OpenHarmony arm64. |
+| `libnitrohermes.so` | The Node-API glue. It creates the runtime, evaluates JavaScript and exposes the JSI host functions. |
+| `nitro-hermes-ohos.har` | A HAR that ships both libraries in `libs/arm64-v8a/` plus the ArkTS API (`index.ets`). |
+
+## Prerequisites
+
+* The OpenHarmony SDK with the native toolchain. The default location on this machine is
+  `~/Library/OpenHarmony/Sdk/26.0.0/native`, which contains `aarch64-unknown-linux-ohos-clang`
+  and `build/cmake/ohos.toolchain.cmake`.
+* CMake 3.21 or newer and Ninja.
+* Python 3 (Hermes uses it for a few build steps).
+* A checkout with the Hermes submodule initialized:
+  `git submodule update --init --recursive packages/nitro-hermes/hermes`
+
+Everything is built under `packages/nitro-hermes/.build`, which you can move with
+`NITRO_UI_HARMONY_BUILD_DIR`.
+
+## Building
+
+```sh
+# 1. Build the host compilers (shermes + hermesc) and cross compile the engine,
+#    then package the HAR.
+packages/nitro-hermes/harmony/build-ohos.sh
+
+# The individual steps are also available:
+packages/nitro-hermes/harmony/build-ohos.sh host   # host compilers only
+packages/nitro-hermes/harmony/build-ohos.sh ohos   # cross compile only
+packages/nitro-hermes/harmony/build-ohos.sh har    # package the HAR only
+```
+
+The script cross compiles with `-j2` by default, because a full Hermes build needs a lot
+of memory. Change it with `NITRO_UI_HARMONY_JOBS`.
+
+Useful environment variables:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OHOS_NATIVE_SDK` | `~/Library/OpenHarmony/Sdk/26.0.0/native` | The native SDK that holds the toolchain. |
+| `OHOS_ARCH` | `arm64-v8a` | The target ABI. |
+| `NITRO_UI_HARMONY_BUILD_DIR` | `packages/nitro-hermes/.build` | Where the build directories live. |
+| `NITRO_UI_HARMONY_OUTPUT_DIR` | `packages/nitro-hermes/.build/output` | Where the artifacts are written. |
+| `NITRO_UI_HARMONY_JOBS` | `2` | How many compiler processes the build uses. |
+
+## Running the spike
+
+The spike application in `apps/harmony-spike` loads the bundle from the `rawfile`
+resources, runs it inside Hermes, and turns the view tree that the React reconciler
+produced into ArkUI components.
+
+```sh
+# Build the engine, the HAR and the HAP.
+packages/nitro-hermes/harmony/build-ohos.sh
+apps/harmony-spike/harmony/build.sh
+
+# Install and start it on a device.
+hdc install apps/harmony-spike/harmony/entry/build/default/outputs/default/entry-default-signed.hap
+hdc shell aa start -a EntryAbility -b com.margelo.nitroui.spike
+
+# Read the log.
+hdc shell hilog | grep NITRO_UI_HARMONY_SPIKE
+```
+
+## Differences to the Apple build
+
+* **No Intl.** Hermes only ships Intl backends for Apple and Android. Its ICU backed
+  implementation was removed upstream, so `HERMES_ENABLE_INTL` is off and the runtime is
+  created with `withIntl(false)`.
+* **No JIT.** `HERMESVM_ALLOW_JIT` is `0`, exactly like the Android build.
+* **No Boost.Context fibers.** `HERMES_ALLOW_BOOST_CONTEXT` is `0`, like Android.
+* **The internal JavaScript is compiled natively.**
+  `HERMESVM_INTERNAL_JAVASCRIPT_NATIVE` is on, so the build needs a host `shermes`
+  binary. `build-ohos.sh host` builds it, and the cross build imports it through
+  `cmake/ImportHostCompilers.cmake`.
+* **The C++ standard library is shared.** `OHOS_STL=c++_shared`, so the HAP has to ship
+  `libc++_shared.so`. DevEco adds it automatically.
+* **Debug symbols and the debugger are off.** `HERMES_ENABLE_DEBUGGER` is `0`.

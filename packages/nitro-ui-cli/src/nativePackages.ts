@@ -1,5 +1,5 @@
 export const nativePackages = [
-  { name: 'nitro-hermes', files: ['Package.swift', 'Generated', 'Modules', 'hermes', 'Tests'] },
+  { name: 'nitro-hermes', files: ['Package.swift', 'Generated', 'Modules', 'harmony', 'hermes', 'Tests'] },
   { name: 'nitro-ui-layout', files: ['Package.swift', 'Sources', 'Generated', 'include', 'CMakeLists.txt'] },
   { name: 'nitro-ui-core', files: ['Package.swift', 'Sources', 'nitrogen/generated', 'android', 'third-party'] },
   { name: 'nitro-ui-dev', files: ['Package.swift', 'Sources', 'nitrogen/generated', 'android'] },
