@@ -13,6 +13,17 @@
 # The signing configuration in `build-profile.json5` uses the debug material in
 # `~/.ohos/config`, which is the same material the other HarmonyOS projects on this
 # machine use. Nothing in `~/.ohos/config` is modified.
+#
+# The bundle name comes from `AppScope/app.json5` and defaults to the upstream
+# `com.margelo.nitro-ui.harmonyspike`. A HarmonyOS signing profile is bound to exactly one
+# bundle name, so the debug profile on this machine (bound to `com.actions.utils`) cannot
+# sign a build with any other name. Set `NITRO_UI_HARMONY_BUNDLE_NAME` to the name your
+# profile was issued for, for example:
+#
+#   NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils apps/harmony-spike/harmony/build.sh
+#
+# The bundle name is only replaced while the build runs. `AppScope/app.json5` is restored
+# when the script exits, whether the build succeeded, failed or was interrupted.
 
 set -euo pipefail
 
@@ -41,6 +52,69 @@ fail() { printf '\033[1;31m[harmony-spike] %s\033[0m\n' "$*" >&2; exit 1; }
 [ -x "${NODE}" ] || fail "missing ${NODE}"
 [ -f "${HVIGOR}" ] || fail "missing ${HVIGOR}"
 
+# --------------------------------------------------------------------------------------
+# The bundle name
+# --------------------------------------------------------------------------------------
+# The bundle name lives in `AppScope/app.json5`, and the name in there is the one the repo
+# commits. A HarmonyOS signing profile is bound to exactly one bundle name, so a profile
+# issued for `com.actions.utils` can only sign and install a HAP that carries that name.
+# `NITRO_UI_HARMONY_BUNDLE_NAME` replaces the name for the duration of the build and
+# `restore_app_json` puts the committed file back on exit, including when a step fails or
+# the build is interrupted with Ctrl-C.
+APP_JSON="${HERE}/AppScope/app.json5"
+# A `.bak` here means an earlier run was killed before it could restore the file.
+if [ -f "${APP_JSON}.bak" ]; then
+  log "Restoring ${APP_JSON} left behind by an interrupted build"
+  mv -f "${APP_JSON}.bak" "${APP_JSON}"
+fi
+
+read_bundle_name() {
+  sed -n 's/.*"bundleName"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "${APP_JSON}" | head -1
+}
+
+CURRENT_BUNDLE_NAME="$(read_bundle_name)"
+[ -n "${CURRENT_BUNDLE_NAME}" ] || fail "could not read the bundle name from ${APP_JSON}"
+BUNDLE_NAME="${NITRO_UI_HARMONY_BUNDLE_NAME:-${CURRENT_BUNDLE_NAME}}"
+[ -n "${BUNDLE_NAME}" ] || fail "NITRO_UI_HARMONY_BUNDLE_NAME is empty"
+
+restore_app_json() {
+  if [ -f "${APP_JSON}.bak" ]; then
+    mv -f "${APP_JSON}.bak" "${APP_JSON}"
+  fi
+}
+trap restore_app_json EXIT
+
+# The signing profile is the only part of the toolchain that can tell whether this build can
+# be signed at all. Reading its bundle name is a warning only: another machine, or another
+# profile, may be bound to the name the repo uses.
+SIGNING_PROFILE="$(sed -n 's/.*"profile"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+  "${HERE}/build-profile.json5" | head -1)"
+PROFILE_BUNDLE_NAME=""
+if [ -n "${SIGNING_PROFILE}" ] && [ -f "${SIGNING_PROFILE}" ]; then
+  PROFILE_BUNDLE_NAME="$(strings "${SIGNING_PROFILE}" 2>/dev/null \
+    | sed -n 's/.*"bundle-name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
+fi
+
+signing_conflict() {
+  [ -n "${PROFILE_BUNDLE_NAME}" ] && [ "${PROFILE_BUNDLE_NAME}" != "${BUNDLE_NAME}" ]
+}
+
+if signing_conflict; then
+  log "WARNING: the signing profile is bound to the bundle name '${PROFILE_BUNDLE_NAME}',"
+  log "WARNING: but this build uses '${BUNDLE_NAME}'. The HAP will not be signed."
+  log "WARNING: re-run with NITRO_UI_HARMONY_BUNDLE_NAME='${PROFILE_BUNDLE_NAME}' to sign and install it on this machine."
+  log "注意：本机签名 profile 与 bundle name 强绑定，请用 NITRO_UI_HARMONY_BUNDLE_NAME='${PROFILE_BUNDLE_NAME}' 重新构建。"
+fi
+
+if [ "${BUNDLE_NAME}" != "${CURRENT_BUNDLE_NAME}" ]; then
+  log "Building with the bundle name '${BUNDLE_NAME}' instead of '${CURRENT_BUNDLE_NAME}' (restored afterwards)"
+  sed -i.bak -E "s/^([[:space:]]*\"bundleName\"[[:space:]]*:[[:space:]]*)\"[^\"]*\"/\1\"${BUNDLE_NAME}\"/" "${APP_JSON}"
+  APPLIED_BUNDLE_NAME="$(read_bundle_name)"
+  [ "${APPLIED_BUNDLE_NAME}" = "${BUNDLE_NAME}" ] \
+    || fail "could not rewrite the bundle name in ${APP_JSON} (found '${APPLIED_BUNDLE_NAME}')"
+fi
+log "Bundle name: ${BUNDLE_NAME}"
+
 log "Bundling the JavaScript for Hermes"
 (cd "${APP}" && bun run scripts/build-js.ts)
 BUNDLE="${APP}/harmony/entry/src/main/resources/rawfile/nitro-ui-harmony.js"
@@ -66,7 +140,17 @@ log "Resolving the ohpm dependencies"
 (cd "${HERE}" && "${OHPM}" install --no-daemon || "${OHPM}" install)
 
 log "Assembling the HAP"
-(cd "${HERE}" && DEVECO_SDK_HOME="${DEVECO_SDK_HOME}" "${NODE}" "${HVIGOR}" \
-  assembleHap --no-daemon --mode module -p product=default -p module=entry@default -p buildMode=release)
+if ! (cd "${HERE}" && DEVECO_SDK_HOME="${DEVECO_SDK_HOME}" "${NODE}" "${HVIGOR}" \
+  assembleHap --no-daemon --mode module -p product=default -p module=entry@default -p buildMode=release); then
+  if signing_conflict; then
+    fail "hvigor failed, most likely while signing. The signing profile
+  ${SIGNING_PROFILE}
+is bound to the bundle name '${PROFILE_BUNDLE_NAME}', but this build carries '${BUNDLE_NAME}'.
+HarmonyOS binds a signing profile to exactly one bundle name, so build again with
+  NITRO_UI_HARMONY_BUNDLE_NAME='${PROFILE_BUNDLE_NAME}' ${HERE}/build.sh
+本机的签名 profile 与 bundle name 强绑定：profile 绑定的是 '${PROFILE_BUNDLE_NAME}'，而这次构建用的是 '${BUNDLE_NAME}'，因此签不出来。请按上面的命令覆盖后重新构建。"
+  fi
+  fail "hvigor failed while assembling the HAP. See the output above."
+fi
 
 log "Done: ${HERE}/entry/build/default/outputs/default/entry-default-signed.hap"

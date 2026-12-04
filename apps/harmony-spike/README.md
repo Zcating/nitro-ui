@@ -53,6 +53,11 @@ The build output locations can be moved with `NITRO_UI_HARMONY_BUILD_DIR` (defau
 `packages/nitro-hermes/.build/output`). `build.sh` reads both, and so does
 `packages/nitro-hermes/harmony/build-ohos.sh`.
 
+The app is built with the bundle name in `AppScope/app.json5`
+(`com.margelo.nitro-ui.harmonyspike`). HarmonyOS binds a signing profile to exactly one
+bundle name, so a machine whose profile was issued for a different name has to override it
+with `NITRO_UI_HARMONY_BUNDLE_NAME`; see [The bundle name](#the-bundle-name).
+
 The device also has to be unlocked before the ability can be started; see below.
 
 ## Building and running
@@ -69,7 +74,7 @@ Or do it by hand:
 
 ```sh
 hdc install apps/harmony-spike/harmony/entry/build/default/outputs/default/entry-default-signed.hap
-hdc shell aa start -a EntryAbility -b com.actions.utils
+hdc shell aa start -a EntryAbility -b com.margelo.nitro-ui.harmonyspike
 hdc shell hilog | grep NITRO_UI_HARMONY_SPIKE
 ```
 
@@ -92,6 +97,24 @@ verified on the build machine.
 
 ## The bundle name
 
-The spike uses the bundle name `com.actions.utils`, because the debug signing material
-in `~/.ohos/config` is bound to that bundle name. Any other bundle name needs its own
-signing profile.
+The bundle name of the app is `com.margelo.nitro-ui.harmonyspike`, the upstream nitro-ui
+namespace, and it lives in `app.json5`. It is committed as is so that the repository does
+not carry one machine's signing setup.
+
+HarmonyOS binds a signing profile to exactly one bundle name: the `"bundle-name"` in the
+profile (`.p7b`) has to match the bundle name of the app, or the build cannot be signed and
+the HAP cannot be installed. The debug profile in `~/.ohos/config` on this machine is bound
+to `com.actions.utils`, which is why a build with the committed name fails at the signing
+step. Point `NITRO_UI_HARMONY_BUNDLE_NAME` at the name your profile was issued for:
+
+```sh
+NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils apps/harmony-spike/harmony/build.sh
+NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils apps/harmony-spike/harmony/run.sh
+```
+
+`build.sh` only replaces the bundle name for the duration of the build and restores
+`AppScope/app.json5` when it exits, also when a step fails or the build is interrupted, so
+the working tree stays clean. Without the variable the script warns up front when the
+signing profile is bound to another name, and explains the mismatch if hvigor fails.
+`run.sh` reads the bundle name from `app.json5` by default and accepts the same variable,
+so it can start a HAP that was built with an override.

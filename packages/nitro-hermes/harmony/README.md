@@ -55,6 +55,7 @@ Useful environment variables:
 | `NITRO_UI_HARMONY_BUILD_DIR` | `packages/nitro-hermes/.build` | Where the build directories live. |
 | `NITRO_UI_HARMONY_OUTPUT_DIR` | `packages/nitro-hermes/.build/output` | Where the artifacts are written. |
 | `NITRO_UI_HARMONY_JOBS` | `2` | How many compiler processes the build uses. |
+| `NITRO_UI_HARMONY_BUNDLE_NAME` | the name in `apps/harmony-spike/harmony/AppScope/app.json5` | The bundle name the spike is built and run with. Read by the spike's `build.sh` and `run.sh`, not by this engine build. |
 
 ## Running the spike
 
@@ -83,6 +84,22 @@ apps/harmony-spike/harmony/build.sh
 # Install and start it on a device.
 apps/harmony-spike/harmony/run.sh
 ```
+
+The HAP is built with the bundle name committed in
+`apps/harmony-spike/harmony/AppScope/app.json5` (`com.margelo.nitro-ui.harmonyspike`).
+HarmonyOS binds a signing profile to exactly one bundle name, so a machine whose profile
+was issued for another name has to override it, or hvigor cannot sign the HAP and the
+device refuses to install it:
+
+```sh
+NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils apps/harmony-spike/harmony/build.sh
+NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils apps/harmony-spike/harmony/run.sh
+```
+
+`build.sh` replaces the name in `AppScope/app.json5` only while it builds and restores the
+file when it exits, also on failure, so `git status` stays clean. `run.sh` reads the name
+from `app.json5` and accepts the same variable, which it needs for a HAP that was built
+with an override.
 
 The device has to be unlocked before the ability can be started. HarmonyOS refuses to
 start an ability while the screen is locked (error 10106102), so wake it up with
