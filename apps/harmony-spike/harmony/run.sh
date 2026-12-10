@@ -10,7 +10,7 @@
 #   NITRO_UI_HARMONY_BUNDLE_NAME - the bundle name installed on the device. Defaults to the
 #                                  name in `AppScope/app.json5`; set it when the HAP was
 #                                  built with an override (see build.sh), for example
-#                                  NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils ./run.sh
+#                                  NITRO_UI_HARMONY_BUNDLE_NAME=<name in your profile> ./run.sh
 #
 # The device has to be unlocked. HarmonyOS refuses to start an ability while the screen
 # is locked (error 10106102), and the screen locks itself after a very short timeout on

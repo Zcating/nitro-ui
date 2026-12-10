@@ -96,6 +96,39 @@ bun run apps/harmony-spike/src/host-harness.ts
 The harness replaces the native host object with a stub, so the reconciler wiring can be
 verified on the build machine.
 
+## Signing material
+
+The repository carries no signing material. `build-profile.json5` has an empty
+`signingConfigs` array and no product selects one, so a checkout without local material
+assembles an unsigned HAP.
+
+Put your own material in `harmony/signing.local.json`, next to `build.sh`. It is ignored
+by git, and `signing.local.example.json` shows the shape:
+
+```json
+[
+  {
+    "name": "default",
+    "type": "HarmonyOS",
+    "material": {
+      "certpath": "/path/to/debug.cer",
+      "keyAlias": "debugKey",
+      "keyPassword": "<DevEco-encrypted password>",
+      "profile": "/path/to/debug.p7b",
+      "signAlg": "SHA256withECDSA",
+      "storeFile": "/path/to/debug.p12",
+      "storePassword": "<DevEco-encrypted password>"
+    }
+  }
+]
+```
+
+`build.sh` merges that file into `build-profile.json5` and restores the committed file
+when the script exits, whether the build succeeded, failed or was interrupted, so the
+working tree stays clean. `NITRO_UI_HARMONY_SIGNING_PROFILE` overrides the `profile` path
+in that file, which is useful when the profile lives somewhere else than the other
+material.
+
 ## The bundle name
 
 The bundle name of the app is `com.margelo.nitro-ui.harmonydemo`, and it lives in

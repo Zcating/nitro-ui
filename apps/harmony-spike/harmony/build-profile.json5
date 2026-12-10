@@ -3,7 +3,6 @@
     "products": [
       {
         "name": "default",
-        "signingConfig": "default",
         "targetSdkVersion": "26.0.0",
         "compatibleSdkVersion": "26.0.0",
         "runtimeOS": "HarmonyOS",
@@ -23,21 +22,7 @@
         "name": "release"
       }
     ],
-    "signingConfigs": [
-      {
-        "name": "default",
-        "type": "HarmonyOS",
-        "material": {
-          "certpath": "/Users/linweichen/.ohos/config/default_harmony_yebXxTpvMDl3yNtjm91OWMEATOUIqkPh96BpfLmwGBg=.cer",
-          "keyAlias": "debugKey",
-          "keyPassword": "0000001BF1AE9504D014EE5C8DAB1E3F79916CA2F72EF706E3156A12D1D621A9C4FDD845A2B735CE49AED0",
-          "profile": "/Users/linweichen/.ohos/config/default_harmony_yebXxTpvMDl3yNtjm91OWMEATOUIqkPh96BpfLmwGBg=.p7b",
-          "signAlg": "SHA256withECDSA",
-          "storeFile": "/Users/linweichen/.ohos/config/default_harmony_yebXxTpvMDl3yNtjm91OWMEATOUIqkPh96BpfLmwGBg=.p12",
-          "storePassword": "0000001B95CD50AB88900C5413935E415DCC46539A43ED621048D640CC57219D9A581B26260BFB0E5DE3D1"
-        }
-      }
-    ]
+    "signingConfigs": []
   },
   "modules": [
     {

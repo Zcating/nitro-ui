@@ -125,3 +125,7 @@ apps/*/.harness/
 /apps/harmony-spike/harmony/oh_modules/
 /apps/harmony-spike/harmony/entry/oh_modules/
 /apps/harmony-spike/harmony/entry/src/main/resources/rawfile/nitro-ui-harmony.js
+# Local signing material and the files `build.sh` rewrites while it runs.
+/apps/harmony-spike/harmony/signing.local.json
+/apps/harmony-spike/harmony/AppScope/app.json5.bak
+/apps/harmony-spike/harmony/build-profile.json5.bak
