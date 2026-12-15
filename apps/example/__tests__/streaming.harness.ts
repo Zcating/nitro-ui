@@ -397,7 +397,7 @@ describe('Streaming - Cancellation and errors', () => {
     const id = uniqueId()
     const res = await fetch(`${BASE}/drip?count=100&interval=100&id=${id}`)
     await bodyOf(res).cancel()
-    expect(await wasAborted(id, Platform.select({ ios: 1000, android: 8000 }))).toBe(true)
+    expect(await wasAborted(id, Platform.select({ ios: 1000, android: 8000, harmony: 8000 }))).toBe(true)
   }, 12000)
 
   it('aborting the signal errors a pending read', async () => {

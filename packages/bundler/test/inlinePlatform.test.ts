@@ -28,6 +28,14 @@ test('Android bundles keep only the Android value of Platform.select', async () 
   expect(code).not.toContain('Platform.select')
 })
 
+test('Harmony bundles keep only the harmony value of Platform.select', async () => {
+  const code = await bundledCode('app.ts', 'harmony')
+  expect(code).toContain('harmony-value')
+  expect(code).not.toContain('ios-value')
+  expect(code).not.toContain('android-value')
+  expect(code).not.toContain('Platform.select')
+})
+
 test('a parameter or variable named Platform is not replaced', async () => {
   const code = await bundledCode('shadowed.ts', 'ios')
   // Every `Platform.OS` in the fixture reads a local `Platform`, so none becomes "ios".
@@ -71,6 +79,14 @@ test('Android bundles leave out iOS branches of Platform.OS checks', async () =>
   expect(code).not.toContain('Platform.OS')
 })
 
+test('Harmony bundles leave out the other branches of Platform.OS checks', async () => {
+  const code = await bundledCode('os.ts', 'harmony')
+  expect(code).toContain('harmony-value')
+  expect(code).not.toContain('ios-value')
+  expect(code).not.toContain('android-value')
+  expect(code).not.toContain('Platform.OS')
+})
+
 // Release builds run the other plugins too, including the React Compiler.
 async function releaseCode(fixture: string, platform: BundlePlatform) {
   const options = buildOptions(resolve(import.meta.dir, 'fixtures/platform', fixture), { mode: 'production', platform })
@@ -88,6 +104,13 @@ test('Android release bundles keep only the Android value of Platform.select in 
   const code = await releaseCode('component.tsx', 'android')
   expect(code).toContain('android-greeting')
   expect(code).not.toContain('ios-greeting')
+})
+
+test('Harmony release bundles keep only the harmony value of Platform.select in a compiled component', async () => {
+  const code = await releaseCode('component.tsx', 'harmony')
+  expect(code).toContain('harmony-greeting')
+  expect(code).not.toContain('ios-greeting')
+  expect(code).not.toContain('android-greeting')
 })
 
 test('nested Platform.select errors in a compiled component point at the source', async () => {

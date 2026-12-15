@@ -11,7 +11,7 @@ export const Platform = {
    * Returns the value for the platform the app runs on.
    * Release bundles keep only the value for their platform.
    */
-  select<IOS, Android>(values: { ios: IOS; android: Android }): IOS | Android {
+  select<IOS, Android, Harmony>(values: { ios: IOS; android: Android; harmony: Harmony }): IOS | Android | Harmony {
     return values[NativePlatform.OS]
   },
 }

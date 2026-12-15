@@ -10,7 +10,7 @@ const markdownPlugin: BundlerPluginFactory = (context, options) => ({
     const suffix = `${context.mode} ${JSON.stringify(options)}`
     const code = [
       `import { Platform } from 'nitro-ui-core'`,
-      `export default Platform.select({ ios: ${JSON.stringify(`ios ${text} ${suffix}`)}, android: ${JSON.stringify(`android ${text} ${suffix}`)} })`,
+      `export default Platform.select({ ios: ${JSON.stringify(`ios ${text} ${suffix}`)}, android: ${JSON.stringify(`android ${text} ${suffix}`)}, harmony: ${JSON.stringify(`harmony ${text} ${suffix}`)} })`,
     ].join('\n')
     return { code: code, moduleType: 'js' }
   },

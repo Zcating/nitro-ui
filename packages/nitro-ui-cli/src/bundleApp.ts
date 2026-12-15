@@ -1,9 +1,9 @@
 import { join, resolve } from 'node:path'
+import { z } from 'zod'
 import { bundle } from 'nitro-ui-bundler'
 import { bundleRelease, bundleStaticFramework } from 'nitro-ui-bundler/release'
 import { readAppConfig } from './appConfig'
 import { writeChanged } from './files'
-import { platformSchema } from './upgrade'
 
 export async function bundleApp(options: {
   root: string
@@ -17,7 +17,7 @@ export async function bundleApp(options: {
   xcode: boolean
 }): Promise<void> {
   const { root, release, output, entry, assetCatalog, androidAssetsDirectory, staticFrameworkOutput, xcode } = options
-  const platform = platformSchema.optional().parse(options.platform)
+  const platform = z.enum(['ios', 'android', 'harmony']).optional().parse(options.platform)
   const config = await readAppConfig(root)
   const entryPath = resolve(root, entry ?? config.entry)
   const { reactCompiler } = config
