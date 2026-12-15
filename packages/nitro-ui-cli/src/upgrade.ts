@@ -21,9 +21,9 @@ async function readBaselineVersion(path: string): Promise<number | undefined> {
 export async function upgradeStatus(root: string) {
   const config = await readAppConfig(root)
   const platforms = []
+  const projects = { ios: 'ios', android: config.android.project, harmony: config.harmony.project }
   for (const platform of platformSchema.options) {
-    const project = platform === 'ios' ? 'ios' : platform === 'android' ? config.android.project : config.harmony.project
-    const directory = resolve(root, project)
+    const directory = resolve(root, projects[platform])
     const present = await directoryExists(directory)
     const baselinePath = join(directory, 'nitro-ui.json')
     let adoptedVersion = 0

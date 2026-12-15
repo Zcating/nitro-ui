@@ -85,22 +85,25 @@ async function build(root: string, release: boolean): Promise<HarmonyProject> {
   const outputs = outputDirectory(project)
   const signed = join(outputs, 'entry-default-signed.hap')
   const unsigned = join(outputs, 'entry-default-unsigned.hap')
-  const built = existsSync(signed) ? signed : existsSync(unsigned) ? unsigned : undefined
+  let built: string | undefined
+  if (existsSync(signed)) built = signed
+  else if (existsSync(unsigned)) built = unsigned
   if (built === undefined) throw new Error(`hvigor finished without a HAP under ${outputs}.`)
   console.log(`Built ${project.bundleName}: ${built}`)
   return project
 }
 
-async function install(project: HarmonyProject, device: string | undefined): Promise<void> {
+function hdcCommand(device: string | undefined): string[] {
   const hdc = findHdc()
-  const prefix = device === undefined ? [hdc] : [hdc, '-t', device]
-  await run([...prefix, 'install', signedHap(project)], project.directory)
+  return device === undefined ? [hdc] : [hdc, '-t', device]
+}
+
+async function install(project: HarmonyProject, device: string | undefined): Promise<void> {
+  await run([...hdcCommand(device), 'install', signedHap(project)], project.directory)
 }
 
 async function start(project: HarmonyProject, device: string | undefined): Promise<void> {
-  const hdc = findHdc()
-  const prefix = device === undefined ? [hdc] : [hdc, '-t', device]
-  await run([...prefix, 'shell', 'aa', 'start', '-a', project.ability, '-b', project.bundleName], project.directory)
+  await run([...hdcCommand(device), 'shell', 'aa', 'start', '-a', project.ability, '-b', project.bundleName], project.directory)
 }
 
 async function existingProject(root: string): Promise<HarmonyProject> {
