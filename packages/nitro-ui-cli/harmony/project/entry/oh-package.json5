@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "__VERSION_NAME__",
+  "description": "The entry module of the NitroUI HarmonyOS application.",
+  "main": "",
+  "author": "",
+  "license": "MIT",
+  "dependencies": {}
+}

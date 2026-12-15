@@ -23,5 +23,9 @@
         "summary": "Update the Android host to use the NitroUI SDK."
       }
     ]
+  },
+  "harmony": {
+    "version": 1,
+    "migrations": []
   }
 }

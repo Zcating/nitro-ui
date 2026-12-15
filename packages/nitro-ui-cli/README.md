@@ -22,6 +22,7 @@ Use `xcrun simctl list devices booted` to find a running simulator. You can also
 - `src/App.tsx` contains your UI. `src/index.tsx` calls `registerApp(App)`.
 - `ios/` is your permanent Xcode project. Check it into Git. Edit delegates, signing, capabilities, bundle identifiers, versions and targets here. Ordinary app-native Swift code can live alongside `AppDelegate.swift`.
 - `android/` is your permanent Gradle project. Its Activity, manifest, application ID, signing, variants and dependencies belong to the app. It applies the SDK-owned `com.margelo.nitroui` Gradle plugin.
+- `harmony/` is your permanent HarmonyOS hvigor project. `AppScope/app.json5` owns the bundle name and `build-profile.json5` owns products, signing and SDK versions. It starts as an entry shell; the ArkUI renderer is not wired up yet.
 - `Modules/` contains local Nitro modules with TypeScript specs, Swift implementations and Kotlin implementations.
 - `app.json` selects the JavaScript entry, native build target, module locations and optional native layout provider. Set `layoutEngine` to an installed provider’s package name and rebuild to switch engines. [Layout provider contract](../nitro-ui-layout/README.md) The [React Compiler](https://react.dev/learn/react-compiler) runs on the app's own code in every build and in `nitro-ui test`. Set `reactCompiler` to `false` to turn it off.
 - `tsconfig.json` extends this package's application configuration.
@@ -97,6 +98,21 @@ The starter includes project instructions and a `nitro-ui-upgrade` agent skill. 
 Each native platform tracks revisions independently; an absent platform does not block upgrades.
 
 Apps created before alpha.8 need the [permanent iOS project migration](upgrades/1-permanent-ios.md).
+
+## HarmonyOS
+
+`nitro-ui harmony prepare` creates the `harmony/` hvigor project when the app does not have one yet and records the resolved paths in `.nitro/harmony/project.json`. Keep the project in Git; preparation leaves its files alone.
+
+```sh
+bun run nitro-ui harmony prepare
+bun run nitro-ui harmony build
+bun run nitro-ui harmony install --device <hdc-serial>
+bun run nitro-ui harmony run --device <hdc-serial>
+```
+
+`build` runs `ohpm install` and hvigor's `assembleHap` with the `node`, `ohpm` and hvigor tools from DevEco Studio. Set `DEVECO_HOME` when it is not in `/Applications`. `DEVECO_SDK_HOME` defaults to `$DEVECO_HOME/Contents/sdk`. `install` and `run` need `hdc` on `PATH` or pointed to by `HDC`.
+
+The template's `build-profile.json5` has an empty `signingConfigs` array, so a fresh project builds an unsigned HAP. Signing material is machine-specific and stays out of the repository; add it to the app's `harmony/build-profile.json5` to sign, install and launch the app. The entry page is a placeholder: the Static Hermes runtime and the ArkUI renderer are follow-up work.
 
 ## Builds
 

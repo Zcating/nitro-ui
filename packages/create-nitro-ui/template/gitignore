@@ -8,3 +8,9 @@ android/.kotlin/
 android/local.properties
 android/**/build/
 android/**/.cxx/
+harmony/.hvigor/
+harmony/oh_modules/
+harmony/entry/oh_modules/
+harmony/entry/build/
+harmony/build/
+harmony/libs/
