@@ -19,6 +19,7 @@
     "directory": "packages/nitro-ui-layout-starlight"
   },
   "files": [
+    "harmony",
     "Sources",
     "Generated",
     "include",

@@ -108,16 +108,16 @@ for (const item of packages) {
   if (native !== undefined) files.push(...native.files)
   switch (manifest.name) {
     case 'nitro-ui-cli':
-      files.push('ios', 'android', 'native', 'templates', 'skills', 'upgrades', 'native-project.json', 'tsconfig.json')
+      files.push('ios', 'android', 'harmony', 'native', 'templates', 'skills', 'upgrades', 'native-project.json', 'tsconfig.json')
       break
     case 'create-nitro-ui':
       files.push('template')
       break
     case 'nitro-mmkv':
-      files.push('Package.swift', 'ios', 'android', 'cpp', 'nitrogen/generated')
+      files.push('Package.swift', 'ios', 'android', 'harmony', 'cpp', 'nitrogen/generated')
       break
     case 'nitro-ui-glass':
-      files.push('Package.swift', 'ios', 'android', 'nitrogen/generated')
+      files.push('Package.swift', 'ios', 'android', 'harmony', 'nitrogen/generated')
       break
     case 'nitro-ui-layout':
       // This package exposes generated declarations rather than a JavaScript entry.

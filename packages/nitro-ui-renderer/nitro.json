@@ -13,6 +13,9 @@
     ],
     "cxxLibName": "NitroUIRenderer"
   },
+  "harmony": {
+    "harmonyModuleName": "NitroUIRenderer"
+  },
   "ignorePaths": [
     "**/.build",
     "**/.swiftpm"

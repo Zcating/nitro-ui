@@ -9,5 +9,6 @@
     "namespace": ["glass"],
     "cxxLibName": "NitroGlass"
   },
+  "harmony": { "harmonyModuleName": "NitroGlass" },
   "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
 }
