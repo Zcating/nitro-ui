@@ -5,8 +5,6 @@
 #include "NitroHarmonyJsiBridge.hpp"
 #include "NitroUIGlassJsiConverters.generated.hpp"
 #include "NitroUIRendererJsiConverters.generated.hpp"
-
-#include "NitroUIRendererJsiConverters.generated.hpp"
 #include <NitroModules/HybridClass.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
 

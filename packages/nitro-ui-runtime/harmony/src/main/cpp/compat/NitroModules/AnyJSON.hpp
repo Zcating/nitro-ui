@@ -1,6 +1,9 @@
 //
 //  AnyJSON.hpp (HarmonyOS compatibility shim)
 //
+//  TODO: Remove this shim once nitro-core supports the OpenHarmony libc++ 15
+//  toolchain (https://github.com/Zcating/nitro/issues/2).
+//
 //  Nitro core constructs `AnyJSON` from a `std::string` in
 //  `JSIConverter+AnyJSON.hpp`, which relies on C++20 parenthesized aggregate
 //  initialization. The OpenHarmony clang/libc++ toolchain does not support it,

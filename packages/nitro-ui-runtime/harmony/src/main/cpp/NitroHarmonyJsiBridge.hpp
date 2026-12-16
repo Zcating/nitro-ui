@@ -3,6 +3,9 @@
 // bindings only, so the shared harmony types (Callback, Promise, ArrayBuffer,
 // AnyJSON, NullType) and the HybridObject specs are converted to JSI here.
 
+// TODO: Remove this adapter once Nitrogen emits JSI bindings for harmony
+// (https://github.com/Zcating/nitro/issues/2).
+
 #pragma once
 
 #include <NitroModules/ArrayBuffer.hpp>

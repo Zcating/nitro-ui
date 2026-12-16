@@ -17,9 +17,9 @@ implementations. Screenshots captured on a real device are in
   `NITRO_UI_HARMONY_BUNDLE_NAME` set to the profile's bundle name. Neither the profile nor
   that bundle name is committed.
 - Runtime: single `libnitroui.so` with an embedded Static Hermes AOT unit, `libhermes.so`,
-  `libc++_shared.so`, and the Node-API module `nitroui`. ArkTS only exposes `NitroUI.start`,
-  `stop`, and `reload` through `nitro-ui-ohos/har/index.ets`; all HybridObject bindings come
-  from Nitrogen's `harmony` target.
+  `libc++_shared.so`, and the Node-API module `nitroui`. `nitro-ui-ohos/har/index.ets`
+  exposes `NitroUI.start` and `NitroUI.stop` and re-exports the raw Node-API module
+  `nitroui`; all HybridObject bindings come from Nitrogen's `harmony` target.
 
 ## Implementation map
 
@@ -66,14 +66,14 @@ intentional platform difference.
 | Layout props (flex, padding, margin, gap, alignment, absolute) | Yoga | Supported | Yoga computes frames; verified on every example screen. |
 | Colors and backgrounds | CSS colors, hex, gradients | Supported | 0xRRGGBBAA and CSS color parsing; solid, linear gradients, transparent fills. |
 | Borders, corner radius, selected corners | Native layer styles | Supported | `NODE_BORDER_WIDTH`, `NODE_BORDER_COLOR`, radii, masked corners. |
-| Shadows and inset shadows | Box shadow / elevation | Supported | `NODE_SHADOW` for outer shadow; inset shadow is approximated by the same shadow style. |
+| Shadows and inset shadows | Box shadow / elevation | Partial | Maps the maximum blur radius to one of ArkUI's preset `NODE_SHADOW` styles. Shadow color, offset, radius, spread, multiple shadows, and inset shadows are not applied. |
 | Opacity, translation, scale, rotation | Native transforms | Supported | `NODE_OPACITY`, `NODE_TRANSLATE`, `NODE_SCALE`, `NODE_ROTATE`; animated through `HybridAnimator`. |
 | Label / text | `UILabel` / `TextView` | Supported | Font size, weight, color, alignment, line height, `numberOfLines`, ellipsize modes, measure and layout. |
 | ScrollView / ScrollViewContent | `UIScrollView` / `NestedScrollView` | Supported | `ARKUI_NODE_SCROLL`, vertical axis, indicator toggle, content start/end offsets from safe-area insets, child size tracking. Verified by dragging Home, Images, Typography, TextInput, and Split content. |
 | MaskedView | Alpha mask view | Gap | Implemented as a plain stack that renders its content and mask subtree without alpha compositing. ArkUI's native node `NODE_MASK` only exposes rectangle, circle, ellipse, path, and progress shapes, not arbitrary mask-view alpha channels. |
 | Image loading (SVG, PNG, JPG/JPEG) | Native image loaders | Supported | Resource bytes are copied to the app files directory and displayed with `NODE_IMAGE`; dimensions parsed for PNG/JPEG/SVG. Screenshots show all bundled formats. |
 | Image resize modes and tint | `contain`, `cover`, `stretch`, `center`; template tint | Supported | `NODE_IMAGE_OBJECT_FIT` mapping and `NODE_IMAGE_RENDERING_MODE` / fill color tint. Verified on the Images screen. |
-| Image transforms and raw pixels | CoreImage / Bitmap | Partial | `resize`, `rotate`, `crop`, `mirrorHorizontally`, and format conversion return copies of the original encoded bytes; `toRawPixelData` returns a zero-filled buffer without decoding image pixels; `loadFromRawPixelData` drops pixel input. Viewer paths used by the example work. |
+| Image transforms and raw pixels | CoreImage / Bitmap | Gap | `resize`, `rotate`, `crop`, `mirrorHorizontally`, and format conversion return copies of the original encoded bytes without transforming pixels; `toRawPixelData` returns a zero-filled buffer without decoding image pixels; `loadFromRawPixelData` drops pixel input. Viewer paths used by the example work. |
 | ImageLoader and cached images | Native loaders | Partial | Callback loaders and discriminators work for bundled resources. Remote loading depends on `fetch`/networking, which is missing (see Networking). |
 | List virtualization and snapshots | `UICollectionView` / `RecyclerView` | Supported | Scroll-node list with snapshot application, cell binding, measured row heights, content padding, inserted/updated/moved/removed rows, context refreshes. Verified with the Native List screen. |
 | List row color, expansion, count and mutations | Snapshot/update APIs | Supported | Toggling row color and expansion re-renders rows; switching 1000/100 rows, insert/update/move/remove/reset all changed the rendered rows. |
@@ -82,7 +82,7 @@ intentional platform difference.
 | List anchor item | `scrollToItem`/anchor alignment | Gap | `setAnchorItemId` stores id and alignment but does not reposition the list. Tapping Center row 50 changes the label to Release row 50 and does not jump to row 50. |
 | List pull to refresh | Refresh control | Gap | `setRefreshControl` stores the callback and refreshing flag; no pull gesture or indicator is rendered and `onRefresh` is never called. |
 | Text input single-line and multiline | `UITextField`/`UITextView`, Android edit text | Supported | Native `TextInput` and `TextArea`, placeholder, default value, focus, blur, `setText`, `onBeforeTextChange`, `onTextChanged`. Verified uppercase transform, locked/rejected edits, and multiline rendering. |
-| Text selection APIs | Selection range, marked text | Partial | `getSelectedTextRange` and `getMarkedTextRange` return empty; `onSelectionChanged` does not report ranges. The example shows Selection unavailable. |
+| Text selection APIs | Selection range, marked text | Gap | `getSelectedTextRange` and `getMarkedTextRange` return empty; `onSelectionChanged` does not report ranges. The example shows Selection unavailable. |
 | Keyboard dismiss and inset | Focus/keyboard notifications | Partial | `Keyboard.dismiss` clears native focus and hides the IME; `keepFocus` and `animated` options are ignored, focus state reporting can lag, and `getKeyboardInset` stays 0 so the app does not resize for the keyboard. |
 | Custom fonts | `Fonts.registerFont` | Gap | `HybridFonts.registerFont` writes the font file to the app files directory; labels pass the name to `NODE_FONT_FAMILY`, but ArkUI does not register that file as a font family, so bundled Abel text falls back to the system font. |
 
@@ -110,7 +110,7 @@ intentional platform difference.
 | Split view collapsed flow | Collapsed stack + inspector | Supported | Collapsed threshold 600 vp. Phone flow verified: sidebar Notes, detail Note, pushed NoteInfo, inspector Details, back to Notes. |
 | Split view wide columns | Side-by-side sidebar, detail, inspector | Gap | Both collapsed and wide modes select a single active screen; only collapsed behavior is validated on the phone device. Side-by-side columns, sidebar toggle chrome, and simultaneous columns are not implemented. |
 | System Back and `onAndroidBackPress` | Android back dispatcher; predictive back | Gap | `UIAbility.onBackPressed` is not wired to the renderer. Header back always emits pop; `TextInput`'s `onAndroidBackPress` discard handler is not reachable through system back. `androidBackTransition` is stored only. |
-| Safe area insets | Safe area guides | Supported | Full-screen window avoid areas (system + cutout) pass top/right/bottom/left insets to native code; controllers emit inset changes. Headerless Typography tab renders below the status bar; ScrollView content insets use safe area. Status bar overlays modal backdrops as expected. |
+| Safe area insets | Safe area guides | Partial | Full-screen window avoid areas (system + cutout) pass top/right/bottom/left insets to native code at startup, and controllers emit them. Headerless Typography tab renders below the status bar; ScrollView content insets use safe area. `Index.ets` does not listen for window resize or avoid-area changes, so rotation and system bar changes do not update the insets. |
 | Liquid Glass | iOS 26 glass effect | Unsupported | `LiquidGlass.getIsSupported()` returns false; container and view are plain ArkUI stacks with tint background. The current public ArkUI native node API has no matching glass effect. |
 | Appearance | System light/dark appearance | Partial | `setColorScheme` light/dark/auto updates `useColorScheme` and fires listeners (verified dark then light with change events and read). `auto` resolves to light instead of following the live system color mode, and no system appearance change listener is registered. |
 | Platform | Platform detection | Supported | `Platform.OS` returns `harmony`; `Platform.select` picks harmony branches (verified on Platform select screen). |
@@ -170,15 +170,18 @@ Executed on the device listed above with the signed Static Hermes HAP installed 
 1. Nitrogen's Harmony target currently emits Node-API/ArkTS specs, NAPI glue, and C++
    spec classes built on the Harmony `HybridObject`, but no JSI bindings. The local
    `NitroHarmonyJsiBridge.hpp` and converter generator work around this in the Harmony
-   runtime. Replace them when Nitrogen emits JSI bindings for Harmony.
+   runtime. Replace them when Nitrogen emits JSI bindings for Harmony
+   (https://github.com/Zcating/nitro/issues/2).
 2. Nitrogen's Android autolinking generator filters C++ inputs with
    `file.platform !== 'apple'`, so once Harmony `.cpp` files exist it adds Harmony NAPI
    sources to Android CMake targets. The generated Android `*+autolinking.cmake` files are
    restored to their pre-Harmony state in this branch; the generator should filter to the
-   Android platform.
+   Android platform (https://github.com/Zcating/nitro/issues/2).
 3. `nitro-core` native headers use `std::make_unique_for_overwrite` and `std::ranges`
-   algorithms that are missing from the OpenHarmony libc++ 15 toolchain. The Harmony build
-   uses `NitroCoreCompat.hpp` and a compatibility `NitroModules/AnyJSON.hpp` include.
+   algorithms that are missing from the OpenHarmony libc++ 15 toolchain, and rely on C++20
+   parenthesized aggregate initialization for `AnyJSON`. The Harmony build uses
+   `NitroCoreCompat.hpp` and a compatibility `NitroModules/AnyJSON.hpp` include
+   (https://github.com/Zcating/nitro/issues/2).
 4. `nitro-networking` has no Harmony implementation; `networking.Networking` is
    unregistered and remote image loading fails.
 5. Nitrogen Harmony and `nitro-core` HybridObject base classes are distinct C++ types
@@ -187,3 +190,6 @@ Executed on the device listed above with the signed Static Hermes HAP installed 
 6. `packages/nitro-hermes/harmony/build-ohos.sh` needed `-Xes6-block-scoping
    -Xasync-generators` on the `shermes -emit-c` command to match the production compiler
    flags and avoid a startup TypeError.
+7. `bundleStaticFramework` rejects the `harmony` platform, so the example uses the
+   whole-bundle Static Hermes unit path. The bundler's Harmony static unit path and the CLI
+   Harmony project template still need upstream support.

@@ -3,10 +3,12 @@
 //
 // Nitrogen's harmony target currently emits Node-API (ArkTS) glue only. The standalone
 // Hermes runtime talks JSI to native code, so the types and the class descriptors from
-// the generated C++ headers are mirrored into JSI here. Once Nitrogen can emit JSI
-// bindings for harmony this script can be replaced by its output.
+// the generated C++ headers are mirrored into JSI here.
+//
+// TODO: Remove this adapter once Nitrogen emits JSI bindings for harmony
+// (https://github.com/Zcating/nitro/issues/2).
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const repoRoot = resolve(import.meta.dir, '../../../..')
@@ -76,14 +78,6 @@ function normalizeType(type: string): string {
     .replace(/(?<![:\w])NullType\b/g, '::margelo::nitro::harmony::NullType')
     .replace(/(?<![:\w])Callback</g, '::margelo::nitro::harmony::Callback<')
     .replace(/(?<![:\w])Promise</g, '::margelo::nitro::harmony::Promise<')
-}
-
-function indented(source: string, spaces = 4): string {
-  const pad = ' '.repeat(spaces)
-  return source
-    .split('\n')
-    .map((line) => (line.length === 0 ? line : pad + line))
-    .join('\n')
 }
 
 function generateConverters(config: PackageConfig): void {
@@ -235,8 +229,8 @@ function parseFunctionSignature(signature: string): { returnType: string; name: 
   if (!trimmed.endsWith(')')) throw new Error(`Not a function signature: ${signature}`)
   let depth = 0
   let open = -1
-  for (let i = trimmed.length - 1; i >= 0; i--) {
-    const ch = trimmed[i]
+  for (const [offset, ch] of Array.from(trimmed).reverse().entries()) {
+    const i = trimmed.length - 1 - offset
     if (ch === ')') depth++
     else if (ch === '(') {
       depth--
@@ -253,7 +247,7 @@ function parseFunctionSignature(signature: string): { returnType: string; name: 
   const name = nameMatch[1]
   const returnType = before.slice(0, nameMatch.index).trim()
   const params = trimmed.slice(open + 1, trimmed.length - 1).trim()
-  return { returnType, name, params }
+  return { returnType: returnType, name: name, params: params }
 }
 
 function parseSpecMembers(specText: string): { properties: PropertyInfo[]; methods: MethodInfo[]; baseClass: string | undefined } {
@@ -281,20 +275,20 @@ function parseSpecMembers(specText: string): { properties: PropertyInfo[]; metho
     if (section === 'props') {
       const getMatch = /^get([A-Z]\w*)$/.exec(name)
       if (getMatch !== null && params === '') {
-        getters.set(getMatch[1], { name, order: order++ })
+        getters.set(getMatch[1], { name: name, order: order++ })
         continue
       }
       const setMatch = /^set([A-Z]\w*)$/.exec(name)
       if (setMatch !== null && params !== '') {
-        setters.set(setMatch[1], { name, order: order++ })
+        setters.set(setMatch[1], { name: name, order: order++ })
         continue
       }
       // A non get/set property: register as method fallback.
-      methods.push({ name })
+      methods.push({ name: name })
       continue
     }
     if (section === 'methods') {
-      methods.push({ name })
+      methods.push({ name: name })
     }
   }
   const properties: PropertyInfo[] = []
@@ -302,7 +296,7 @@ function parseSpecMembers(specText: string): { properties: PropertyInfo[]; metho
     const setter = setters.get(suffix)
     properties.push({ getter: getter.name, setter: setter?.name, name: lowerFirst(suffix) })
   }
-  return { properties, methods, baseClass }
+  return { properties: properties, methods: methods, baseClass: baseClass }
 }
 
 type StaticInfo = { jsName: string; implName: string; kind: 'property' | 'method'; returnType?: string; params?: string }
@@ -313,11 +307,12 @@ function findFunctionBody(text: string, signatureStart: string): string | undefi
   const brace = text.indexOf('{', index)
   if (brace < 0) return undefined
   let depth = 0
-  for (let i = brace; i < text.length; i++) {
-    if (text[i] === '{') depth++
-    else if (text[i] === '}') {
+  const bodyStart = brace + 1
+  for (const [offset, ch] of Array.from(text.slice(bodyStart)).entries()) {
+    if (ch === '{') depth++
+    else if (ch === '}') {
       depth--
-      if (depth === 0) return text.slice(brace + 1, i)
+      if (depth === 0) return text.slice(bodyStart, bodyStart + offset)
     }
   }
   return undefined
@@ -339,7 +334,7 @@ function parseClassNapi(napiText: string, implName: string, specName: string): {
       const prop = rest.slice('get_'.length)
       const returnMatch = /NapiConverter<(.+?)>::toNapi\(env, result\)/.exec(body)
       const returnType = returnMatch ? parseNapiType(returnMatch[1]) : 'bool'
-      statics.push({ jsName: prop, implName: `get${capitalize(prop)}`, kind: 'property', returnType })
+      statics.push({ jsName: prop, implName: `get${capitalize(prop)}`, kind: 'property', returnType: returnType })
       continue
     }
     if (rest.startsWith('set_')) {
@@ -353,7 +348,7 @@ function parseClassNapi(napiText: string, implName: string, specName: string): {
     const returnMatch = /(?:NapiConverter<(.+?)>::toNapi\(env, result\)|^\s*(.+?)\s+result\s*[=(])/m.exec(body)
     let returnType: string | undefined
     if (returnMatch) returnType = returnMatch[1] ? parseNapiType(returnMatch[1]) : returnMatch[2]
-    statics.push({ jsName: rest, implName: implMethod, kind: 'method', returnType, params })
+    statics.push({ jsName: rest, implName: implMethod, kind: 'method', returnType: returnType, params: params })
   }
 
   let constructorParams: string | undefined
@@ -361,7 +356,7 @@ function parseClassNapi(napiText: string, implName: string, specName: string): {
   if (createBody !== undefined) {
     constructorParams = parseArgs(createBody)
   }
-  return { statics, constructorParams }
+  return { statics: statics, constructorParams: constructorParams }
 }
 
 function parseArgs(body: string): string {
@@ -374,28 +369,18 @@ function parseArgs(body: string): string {
   return args.length === 0 ? '()' : `(${args.join(', ')})`
 }
 
-function generateMeta(config: PackageConfig): void {
-  const generatedDir = join(repoRoot, config.dir, 'nitrogen/generated/harmony/c++')
-  const specFiles = listFiles(generatedDir).filter((file) => /^Hybrid\w+Spec\.hpp$/.test(file))
-  const out: string[] = []
-  out.push('// Generated by packages/nitro-ui-runtime/harmony/scripts/generate-jsi.ts. Do not edit by hand.')
-  out.push('#pragma once')
-  out.push('')
-  out.push('#include "NitroHarmonyJsiBridge.hpp"')
-  out.push(`#include "NitroUI${capitalize(config.name)}JsiConverters.generated.hpp"`)
-  for (const dep of config.dependencies) {
-    out.push(`#include "NitroUI${capitalize(dep)}JsiConverters.generated.hpp"`)
-  }
-  out.push(`#include "${config.metaHeader}"`)
-  out.push('#include <NitroModules/HybridClass.hpp>')
-  out.push('#include <NitroModules/HybridClassRegistry.hpp>')
-  out.push('')
-  out.push(`namespace ${config.namespace} {`)
-  out.push('')
-  out.push('void registerHarmonyClasses() {')
-  out.push('  using namespace ::margelo::nitro;')
+type SpecDescriptor = {
+  specName: string
+  implName: string
+  jsName: string
+  properties: PropertyInfo[]
+  methods: MethodInfo[]
+  statics: StaticInfo[]
+  constructorParams: string | undefined
+}
 
-  const registrations: string[] = []
+function describeSpecs(config: PackageConfig, generatedDir: string, specFiles: string[]): SpecDescriptor[] {
+  const descriptors: SpecDescriptor[] = []
   for (const specFile of specFiles.sort()) {
     const specName = specFile.replace(/^Hybrid/, '').replace(/Spec\.hpp$/, '')
     const specText = readFileSync(join(generatedDir, specFile), 'utf8')
@@ -408,7 +393,6 @@ function generateMeta(config: PackageConfig): void {
     }
     let implName = `Hybrid${specName}`
     let jsName = specName
-    let base = 'void'
     if (specText.includes('class HybridViewSpec : public virtual')) {
       implName = 'HybridView'
       jsName = 'View'
@@ -416,21 +400,19 @@ function generateMeta(config: PackageConfig): void {
       implName = 'HybridGestureRecognizer'
       jsName = 'GestureRecognizer'
     }
-    if (specName !== 'View' && specName !== 'GestureRecognizer') {
-      if (specText.includes('public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec')) {
-        base = '::margelo::nitro::renderer::harmony::HybridView::Class'
-      } else if (specText.includes('public virtual ::margelo::nitro::renderer::harmony::HybridGestureRecognizerSpec')) {
-        base = '::margelo::nitro::renderer::harmony::HybridGestureRecognizer::Class'
-      } else if (specText.includes('public virtual ::margelo::nitro::renderer::harmony::HybridHybrid')) {
-        base = 'void'
-      }
-    }
     const { properties, methods } = parseSpecMembers(specText)
     const { statics, constructorParams } = parseClassNapi(napiText, implName, specName)
+    descriptors.push({
+      specName: specName,
+      implName: implName,
+      jsName: jsName,
+      properties: properties,
+      methods: methods,
+      statics: statics,
+      constructorParams: constructorParams,
+    })
     const classKey = `${config.keyPrefix}.${jsName}`
-    registrations.push(`  ::margelo::nitro::HybridClassRegistry::registerHybridClass("${classKey}", ${implName}::Class::get());`)
-
-    log(`[${config.name}] class ${implName} key=${classKey} base=${base}`)
+    log(`[${config.name}] class ${implName} key=${classKey}`)
     for (const property of properties) {
       log(`  prop ${property.name}: ${property.getter}${property.setter ? ` / ${property.setter}` : ''}`)
     }
@@ -438,42 +420,15 @@ function generateMeta(config: PackageConfig): void {
     for (const stat of statics) log(`  static ${stat.kind} ${stat.jsName} -> ${implName}::${stat.implName}${stat.params ?? ''} : ${stat.returnType ?? '?'}`)
     if (constructorParams !== undefined) log(`  ctor ${implName}${constructorParams === '()' ? '()' : constructorParams}`)
     else log(`  ctor ${implName}: none`)
-
-    out.push(`  {`)
-    out.push(`    static const auto hybridClass = ::margelo::nitro::HybridClass::create<${implName}::Class>([](::margelo::nitro::HybridClass& clazz) {`)
-    for (const property of properties) {
-      if (property.setter !== undefined) {
-        out.push(`      clazz.registerHybridProperty("${property.name}", &${implName}::${property.getter}, &${implName}::${property.setter});`)
-      } else {
-        out.push(`      clazz.registerHybridProperty("${property.name}", &${implName}::${property.getter});`)
-      }
-    }
-    for (const method of methods) {
-      out.push(`      clazz.registerHybridMethod("${method.name}", &${implName}::${method.name});`)
-    }
-    if (constructorParams !== undefined) {
-      out.push(`      clazz.registerHybridConstructor(&${implName}::constructor);`)
-    }
-    for (const stat of statics) {
-      if (stat.kind === 'property') {
-        out.push(`      clazz.registerStaticHybridProperty("${stat.jsName}", &${implName}::${stat.implName});`)
-      } else {
-        out.push(`      clazz.registerStaticHybridMethod("${stat.jsName}", &${implName}::${stat.implName});`)
-      }
-    }
-    out.push(`      return hybridClass;`)
-    out.push(`    });`)
-    out.push(`    (void)hybridClass;`)
-    out.push(`  }`)
   }
-  out.push('')
-  out.push('}')
-  out.push('')
-  out.push(`} // namespace ${config.namespace}`)
-  out.push('')
+  return descriptors
+}
 
-  // Move registrations into the function: we generated Class::get definitions above
-  // in local scope, so instead emit one function per class below. Rewrite cleanly:
+function generateMeta(config: PackageConfig): void {
+  const generatedDir = join(repoRoot, config.dir, 'nitrogen/generated/harmony/c++')
+  const specFiles = readdirSync(generatedDir).filter((file) => /^Hybrid\w+Spec\.hpp$/.test(file))
+  const descriptors = describeSpecs(config, generatedDir, specFiles)
+
   const finalOut: string[] = []
   finalOut.push('// Generated by packages/nitro-ui-runtime/harmony/scripts/generate-jsi.ts. Do not edit by hand.')
   finalOut.push('#pragma once')
@@ -488,43 +443,24 @@ function generateMeta(config: PackageConfig): void {
   finalOut.push(`namespace ${config.namespace} {`)
   finalOut.push('')
 
-  for (const specFile of specFiles.sort()) {
-    const specName = specFile.replace(/^Hybrid/, '').replace(/Spec\.hpp$/, '')
-    const specText = readFileSync(join(generatedDir, specFile), 'utf8')
-    const napiFile = `Hybrid${specName}SpecNAPI.cpp`
-    let napiText = ''
-    try {
-      napiText = readFileSync(join(generatedDir, napiFile), 'utf8')
-    } catch {
-      napiText = ''
-    }
-    let implName = `Hybrid${specName}`
-    let jsName = specName
-    if (specText.includes('class HybridViewSpec : public virtual')) {
-      implName = 'HybridView'
-      jsName = 'View'
-    } else if (specText.includes('class HybridGestureRecognizerSpec : public virtual')) {
-      implName = 'HybridGestureRecognizer'
-      jsName = 'GestureRecognizer'
-    }
-    const { properties, methods } = parseSpecMembers(specText)
-    const { statics, constructorParams } = parseClassNapi(napiText, implName, specName)
+  for (const descriptor of descriptors) {
+    const implName = descriptor.implName
     finalOut.push(`const std::shared_ptr<const ::margelo::nitro::HybridClass>& ${implName}::Class::get() {`)
     finalOut.push(`  static const auto hybridClass = ::margelo::nitro::HybridClass::create<Class>([](::margelo::nitro::HybridClass& clazz) {`)
-    for (const property of properties) {
+    for (const property of descriptor.properties) {
       if (property.setter !== undefined) {
         finalOut.push(`    clazz.registerHybridProperty("${property.name}", &${implName}::${property.getter}, &${implName}::${property.setter});`)
       } else {
         finalOut.push(`    clazz.registerHybridProperty("${property.name}", &${implName}::${property.getter});`)
       }
     }
-    for (const method of methods) {
+    for (const method of descriptor.methods) {
       finalOut.push(`    clazz.registerHybridMethod("${method.name}", &${implName}::${method.name});`)
     }
-    if (constructorParams !== undefined) {
+    if (descriptor.constructorParams !== undefined) {
       finalOut.push(`    clazz.registerHybridConstructor(&${implName}::constructor);`)
     }
-    for (const stat of statics) {
+    for (const stat of descriptor.statics) {
       if (stat.kind === 'property') {
         finalOut.push(`    clazz.registerStaticHybridProperty("${stat.jsName}", &${implName}::${stat.implName});`)
       } else {
@@ -540,20 +476,8 @@ function generateMeta(config: PackageConfig): void {
   finalOut.push('void registerHarmonyClasses() {')
   finalOut.push('  using namespace ::margelo::nitro;')
   finalOut.push('')
-  // Recompute registrations deterministically.
-  for (const specFile of specFiles.sort()) {
-    const specName = specFile.replace(/^Hybrid/, '').replace(/Spec\.hpp$/, '')
-    const specText = readFileSync(join(generatedDir, specFile), 'utf8')
-    let implName = `Hybrid${specName}`
-    let jsName = specName
-    if (specText.includes('class HybridViewSpec : public virtual')) {
-      implName = 'HybridView'
-      jsName = 'View'
-    } else if (specText.includes('class HybridGestureRecognizerSpec : public virtual')) {
-      implName = 'HybridGestureRecognizer'
-      jsName = 'GestureRecognizer'
-    }
-    finalOut.push(`  ::margelo::nitro::HybridClassRegistry::registerHybridClass("${config.keyPrefix}.${jsName}", ${implName}::Class::get());`)
+  for (const descriptor of descriptors) {
+    finalOut.push(`  ::margelo::nitro::HybridClassRegistry::registerHybridClass("${config.keyPrefix}.${descriptor.jsName}", ${descriptor.implName}::Class::get());`)
   }
   finalOut.push('}')
   finalOut.push('')
@@ -567,7 +491,7 @@ function generateMeta(config: PackageConfig): void {
     '// Generated by packages/nitro-ui-runtime/harmony/scripts/generate-jsi.ts. Do not edit by hand.',
     '#pragma once',
     '',
-    `namespace ${config.namespace.replace(/::/g, '::')} {`,
+    `namespace ${config.namespace} {`,
     'void registerHarmonyClasses();',
     '}',
     '',
@@ -575,17 +499,14 @@ function generateMeta(config: PackageConfig): void {
   writeFileSync(join(destinationDir, `NitroUI${capitalize(config.name)}Meta.generated.hpp`), header)
 }
 
-function listFiles(directory: string): string[] {
-  // Uses Bun/Node directory listing without importing extra modules.
-  const fs = require('node:fs') as typeof import('node:fs')
-  return fs.readdirSync(directory)
-}
-
 for (const config of packages) {
   generateConverters(config)
   generateMeta(config)
 }
 
-const reportPath = resolve(process.env.HARMONY_JSI_REPORT ?? '/private/var/folders/rt/gf891t9x4z5cyvv9hnh4sjfw0000gn/T/opencode/harmony-requirements.txt')
-writeFileSync(reportPath, report.join('\n') + '\n')
-console.log(`wrote ${reportPath}`)
+const reportPath = process.env.HARMONY_JSI_REPORT
+if (reportPath !== undefined) {
+  const resolvedReportPath = resolve(reportPath)
+  writeFileSync(resolvedReportPath, report.join('\n') + '\n')
+  console.log(`wrote ${resolvedReportPath}`)
+}

@@ -1,5 +1,8 @@
 // Force-included with the OpenHarmony toolchain for Nitro core sources.
 //
+// TODO: Remove this compatibility shim once nitro-core supports the OpenHarmony
+// libc++ 15 toolchain (https://github.com/Zcating/nitro/issues/2).
+//
 // The OpenHarmony libc++ does not provide `std::make_unique_for_overwrite`
 // even in C++20 mode, while Nitro core uses it for `ArrayBuffer` allocations.
 #pragma once

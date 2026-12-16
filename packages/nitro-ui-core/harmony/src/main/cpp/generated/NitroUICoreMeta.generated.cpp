@@ -4,7 +4,6 @@
 #include "HarmonyCoreClasses.hpp"
 #include "NitroHarmonyJsiBridge.hpp"
 #include "NitroUICoreJsiConverters.generated.hpp"
-
 #include <NitroModules/HybridClass.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
 

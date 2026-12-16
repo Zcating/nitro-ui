@@ -34,7 +34,7 @@ This needs JDK 17, SDK 36, NDK 29.0.14206865, CMake 3.22.1, Ninja, Python 3 and 
 
 ## HarmonyOS
 
-HarmonyOS (OpenHarmony) is the third platform. Its binding target and ArkUI renderer land in follow-up issues; the directory, type, bundler and CLI skeleton is in place.
+HarmonyOS (OpenHarmony) is the third platform. The example host, Static Hermes runtime, Yoga provider, ArkUI renderer, navigation, core and glass fallbacks live under `packages/nitro-ui-*/harmony`, `packages/nitro-hermes/harmony` and `apps/example/harmony`. `docs/harmony-coverage.md` tracks the implemented capabilities and known gaps.
 
 Native packages keep their HarmonyOS sources in a `harmony/` directory next to Apple's `Sources/` and Android's `android/`. HarmonyOS has no JSI, so HybridObjects are implemented in C++ there and exposed to ArkTS through Node-API. Nitrogen's harmony target generates the C++ spec, the Node-API glue and the ArkTS wrappers under `nitrogen/generated/harmony/`. Do not hand-write ArkTS bindings in a package. `packages/nitro-ui-core/harmony/README.md` lists which HybridObjects still need a HarmonyOS implementation.
 
@@ -51,7 +51,7 @@ bun run nitro-ui harmony run
 
 `prepare` writes the resolved project paths to `.nitro/harmony/` and leaves the native project untouched. `build` runs `ohpm install` and hvigor's `assembleHap`, which needs DevEco Studio (`DEVECO_HOME`, or the default `/Applications` location) and `DEVECO_SDK_HOME`. `install` and `run` use `hdc` (`HDC` or `PATH`). The template ships an empty `signingConfigs` array and builds an unsigned HAP; signing material stays out of the repository in the app's `harmony/build-profile.json5`, and `install` and `run` need a signed HAP.
 
-The generated HarmonyOS project is a shell: its entry page does not run JavaScript yet. The Static Hermes runtime, the ArkUI renderer and the standalone hap build are follow-up issues.
+The example HarmonyOS project runs the app through the Static Hermes runtime and ArkUI renderer; `apps/example/harmony/README.md` describes the standalone HAP build. The CLI's generated HarmonyOS project template remains a shell until the CLI wiring follows.
 
 ## Docs site
 
