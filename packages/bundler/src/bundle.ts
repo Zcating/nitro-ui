@@ -16,6 +16,8 @@ export interface BundleOptions {
   assetCatalog?: string
   /** Generated Android inputs for native resource packaging. Replaced on each build. */
   androidAssetsDirectory?: string
+  /** Generated HarmonyOS rawfile inputs for native resource packaging. Replaced on each build. */
+  harmonyAssetsDirectory?: string
   /** Keeps only this platform's values from `Platform.select` calls. */
   platform?: BundlePlatform
   /** Runs the React Compiler on the app's own code. Defaults to true. */
