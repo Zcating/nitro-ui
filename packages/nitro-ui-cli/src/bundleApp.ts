@@ -12,16 +12,36 @@ export async function bundleApp(options: {
   entry: string | undefined
   assetCatalog: string | undefined
   androidAssetsDirectory: string | undefined
+  harmonyAssetsDirectory?: string
   staticFrameworkOutput?: string
   platform: string | undefined
   xcode: boolean
 }): Promise<void> {
-  const { root, release, output, entry, assetCatalog, androidAssetsDirectory, staticFrameworkOutput, xcode } = options
+  const {
+    root,
+    release,
+    output,
+    entry,
+    assetCatalog,
+    androidAssetsDirectory,
+    harmonyAssetsDirectory,
+    staticFrameworkOutput,
+    xcode,
+  } = options
   const platform = z.enum(['ios', 'android', 'harmony']).optional().parse(options.platform)
   const config = await readAppConfig(root)
   const entryPath = resolve(root, entry ?? config.entry)
   const { reactCompiler } = config
   const appPlugins = { root: root, entries: config.bundler.plugins }
+  const selectedAssets = [assetCatalog, androidAssetsDirectory, harmonyAssetsDirectory].filter(
+    (directory) => directory !== undefined,
+  ).length
+  if (selectedAssets > 1) {
+    throw new Error('Select one native asset output: --asset-catalog, --android-assets-dir or --harmony-assets-dir.')
+  }
+  if (harmonyAssetsDirectory !== undefined && platform !== 'harmony') {
+    throw new Error('--harmony-assets-dir requires --platform harmony.')
+  }
   if (xcode) {
     const directory = process.env.TARGET_BUILD_DIR
     const resources = process.env.UNLOCALIZED_RESOURCES_FOLDER_PATH
@@ -48,15 +68,31 @@ export async function bundleApp(options: {
   if (assetCatalog !== undefined) assetCatalogPath = resolve(root, assetCatalog)
   let androidAssetsPath: string | undefined
   if (androidAssetsDirectory !== undefined) androidAssetsPath = resolve(root, androidAssetsDirectory)
+  let harmonyAssetsPath: string | undefined
+  if (harmonyAssetsDirectory !== undefined) harmonyAssetsPath = resolve(root, harmonyAssetsDirectory)
   if (staticFrameworkOutput !== undefined) {
-    if (release === false || platform !== 'android' || androidAssetsPath === undefined || assetCatalogPath !== undefined) {
+    if (release === false || platform !== 'android' || androidAssetsPath === undefined || assetCatalogPath !== undefined || harmonyAssetsPath !== undefined) {
       throw new Error('--static-framework-output requires an Android Release bundle with --android-assets-dir.')
     }
     const frameworkSource = resolve(root, staticFrameworkOutput)
     await bundleStaticFramework(entryPath, destination, frameworkSource, androidAssetsPath, 'android', reactCompiler, appPlugins)
+  } else if (platform === 'harmony') {
+    await bundle(entryPath, destination, {
+      mode: release ? 'production' : 'development',
+      platform: 'harmony',
+      harmonyAssetsDirectory: harmonyAssetsPath,
+      reactCompiler: reactCompiler,
+      appPlugins: appPlugins,
+    })
   } else if (release) {
     await bundleRelease(entryPath, destination, assetCatalogPath, androidAssetsPath, platform, reactCompiler, appPlugins)
   } else {
-    await bundle(entryPath, destination, { assetCatalog: assetCatalogPath, androidAssetsDirectory: androidAssetsPath, platform: platform, reactCompiler: reactCompiler, appPlugins: appPlugins })
+    await bundle(entryPath, destination, {
+      assetCatalog: assetCatalogPath,
+      androidAssetsDirectory: androidAssetsPath,
+      platform: platform,
+      reactCompiler: reactCompiler,
+      appPlugins: appPlugins,
+    })
   }
 }

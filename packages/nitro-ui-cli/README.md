@@ -22,7 +22,7 @@ Use `xcrun simctl list devices booted` to find a running simulator. You can also
 - `src/App.tsx` contains your UI. `src/index.tsx` calls `registerApp(App)`.
 - `ios/` is your permanent Xcode project. Check it into Git. Edit delegates, signing, capabilities, bundle identifiers, versions and targets here. Ordinary app-native Swift code can live alongside `AppDelegate.swift`.
 - `android/` is your permanent Gradle project. Its Activity, manifest, application ID, signing, variants and dependencies belong to the app. It applies the SDK-owned `com.margelo.nitroui` Gradle plugin.
-- `harmony/` is your permanent HarmonyOS hvigor project. `AppScope/app.json5` owns the bundle name and `build-profile.json5` owns products, signing and SDK versions. It starts as an entry shell; the ArkUI renderer is not wired up yet.
+- `harmony/` is your permanent HarmonyOS hvigor project. `AppScope/app.json5` owns the bundle name and `build-profile.json5` owns products, signing and SDK versions. The entry page hosts the NitroUI runtime and its ohpm dependency consumes the `nitro-ui-ohos` HAR built by the CLI.
 - `Modules/` contains local Nitro modules with TypeScript specs, Swift implementations and Kotlin implementations.
 - `app.json` selects the JavaScript entry, native build target, module locations and optional native layout provider. Set `layoutEngine` to an installed provider’s package name and rebuild to switch engines. [Layout provider contract](../nitro-ui-layout/README.md) The [React Compiler](https://react.dev/learn/react-compiler) runs on the app's own code in every build and in `nitro-ui test`. Set `reactCompiler` to `false` to turn it off.
 - `tsconfig.json` extends this package's application configuration.
@@ -105,14 +105,23 @@ Apps created before alpha.8 need the [permanent iOS project migration](upgrades/
 
 ```sh
 bun run nitro-ui harmony prepare
+bun run nitro-ui harmony bundle
 bun run nitro-ui harmony build
+bun run nitro-ui harmony build --device <hdc-serial>
 bun run nitro-ui harmony install --device <hdc-serial>
 bun run nitro-ui harmony run --device <hdc-serial>
+bun run nitro-ui harmony log --device <hdc-serial>
 ```
 
-`build` runs `ohpm install` and hvigor's `assembleHap` with the `node`, `ohpm` and hvigor tools from DevEco Studio. Set `DEVECO_HOME` when it is not in `/Applications`. `DEVECO_SDK_HOME` defaults to `$DEVECO_HOME/Contents/sdk`. `install` and `run` need `hdc` on `PATH` or pointed to by `HDC`.
+`build` bundles the app for the `harmony` platform into `rawfile/nitro-ui-harmony.js` and `rawfile/nitro-assets/`, compiles the bundle into a Static Hermes C unit with the host `shermes`, builds `libnitroui.so` and packages `nitro-ui-ohos.har`, copies the HAR to `harmony/libs/`, runs `ohpm install`, and assembles the HAP with hvigor. It uses the `node`, `ohpm` and `hvigor` tools from DevEco Studio. Set `DEVECO_HOME` when DevEco Studio is not in `/Applications`; `DEVECO_SDK_HOME` defaults to `$DEVECO_HOME/Contents/sdk`. The CLI builds the Hermes host compilers and OpenHarmony engine under `packages/nitro-hermes/.build` when they are missing. `NITRO_UI_HARMONY_JOBS` defaults to `2`.
 
-The template's `build-profile.json5` has an empty `signingConfigs` array, so a fresh project builds an unsigned HAP. Signing material is machine-specific and stays out of the repository; add it to the app's `harmony/build-profile.json5` to sign, install and launch the app. The entry page is a placeholder: the Static Hermes runtime and the ArkUI renderer are follow-up work.
+The runtime HAR contains the Static Hermes unit, `libnitroui.so`, `libhermes.so`, `libc++_shared.so`, the Yoga provider and the Nitrogen Harmony bindings; apps consume it through `ohpm` with `file:../libs/nitro-ui-ohos.har` rather than compiling native sources in the app project. `bundle` writes the JavaScript bundle and assets only; `bundleApp` (`nitro-ui bundle --platform harmony --output <file> [--harmony-assets-dir <directory>]`) also accepts the Harmony platform.
+
+`install` and `run` use `hdc` on `PATH`, in `HDC`, or in `~/Library/OpenHarmony/Sdk/26.0.0/toolchains/hdc`. `run` installs the last signed HAP, clears hilog, starts the ability, and prints lines filtered by the `NITRO_UI_HARMONY` marker, the `NitroUI/Harmony` native tag or the bundle name. `build --device` does the build, install, start and log capture in one command.
+
+The template's `build-profile.json5` has an empty `signingConfigs` array, so a fresh project builds an unsigned HAP. Signing material stays out of the repository: put it in the untracked `harmony/signing.local.json` (see `signing.local.example.json`), pointing at the machine's profile files under `~/.ohos/config/`. The CLI merges the signing configs into `build-profile.json5` only while hvigor runs and restores the file afterwards, including after failures.
+
+A HarmonyOS signing profile is bound to one bundle name in its `.p7b`. If the local profile names another bundle name than `AppScope/app.json5` and `NITRO_UI_HARMONY_BUNDLE_NAME` is unset, the CLI builds and signs with the profile's bundle name for that build and restores `AppScope/app.json5` afterwards. Set `NITRO_UI_HARMONY_BUNDLE_NAME` to make the name explicit. Without signing material the HAP is unsigned and cannot be installed with `install`, `run` or `build --device`.
 
 ## Builds
 
@@ -130,7 +139,7 @@ Debug builds bundle JavaScript source. In Release builds, Static Hermes compiles
 
 Xcode compiles native sources, and SwiftPM resolves SimdUTF. iOS app builds need no CMake, Ninja or framework FFI generation. Android uses the SDK's CMake and NDK to compile the packaged native sources, and the included Hermes host compilers. It does not rebuild host compilers from source. Local module bindings use the Nitrogen dependency included with the CLI.
 
-`prepare --clean` regenerates module bindings and clears build output while preserving the native project and stable package links. Xcode builds generate a native asset catalog for image and font imports. For manual bundles, pass `--asset-catalog <directory>` for iOS or `--android-assets-dir <directory>` for Android resource packaging.
+`prepare --clean` regenerates module bindings and clears build output while preserving the native project and stable package links. Xcode builds generate a native asset catalog for image and font imports. For manual bundles, pass `--asset-catalog <directory>` for iOS, `--android-assets-dir <directory>` for Android or `--harmony-assets-dir <directory>` for HarmonyOS.
 
 Debug builds load JavaScript from the dev server started by `bun run start`, with Fast Refresh. Import navigation from `nitro-ui-navigation`; the CLI exports build tools only.
 

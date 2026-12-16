@@ -1,6 +1,6 @@
 {
   "app": {
-    "bundleName": "com.margelo.nitro-ui.example",
+    "bundleName": "com.margelo.nitroui.example",
     "vendor": "nitro-ui",
     "versionCode": 1000000,
     "versionName": "0.3.0",

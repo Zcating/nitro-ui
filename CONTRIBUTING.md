@@ -44,14 +44,17 @@ Apps own a `harmony/` project like their `ios/` and `android/` projects. `bunx c
 
 ```sh
 bun run nitro-ui harmony prepare
+bun run nitro-ui harmony bundle
 bun run nitro-ui harmony build
-bun run nitro-ui harmony install
-bun run nitro-ui harmony run
+bun run nitro-ui harmony build --device <hdc-serial>
+bun run nitro-ui harmony install --device <hdc-serial>
+bun run nitro-ui harmony run --device <hdc-serial>
+bun run nitro-ui harmony log --device <hdc-serial>
 ```
 
-`prepare` writes the resolved project paths to `.nitro/harmony/` and leaves the native project untouched. `build` runs `ohpm install` and hvigor's `assembleHap`, which needs DevEco Studio (`DEVECO_HOME`, or the default `/Applications` location) and `DEVECO_SDK_HOME`. `install` and `run` use `hdc` (`HDC` or `PATH`). The template ships an empty `signingConfigs` array and builds an unsigned HAP; signing material stays out of the repository in the app's `harmony/build-profile.json5`, and `install` and `run` need a signed HAP.
+`prepare` writes the resolved project paths to `.nitro/harmony/` and leaves the native project untouched. `bundle` writes the JavaScript bundle and assets for `harmony`; `build` bundles the app, compiles it with host `shermes` into a Static Hermes unit, builds `libnitroui.so` and `nitro-ui-ohos.har` (runtime, Hermes, Yoga and Nitrogen Harmony bindings), copies the HAR to `harmony/libs/`, runs `ohpm install` and hvigor's `assembleHap`. It needs DevEco Studio (`DEVECO_HOME`, or the default `/Applications` location) and `DEVECO_SDK_HOME`. `build --device` also installs, starts and prints filtered hilog; `install`, `run` and `log` use `hdc` (`HDC` or `PATH`). The template ships an empty `signingConfigs` array and builds an unsigned HAP; signing material stays out of the repository in the untracked `harmony/signing.local.json`, and `install` and `run` need a signed HAP. A signing profile is bound to one bundle name; see `apps/example/harmony/README.md` for the conflict and override behaviour.
 
-The example HarmonyOS project runs the app through the Static Hermes runtime and ArkUI renderer; `apps/example/harmony/README.md` describes the standalone HAP build. The CLI's generated HarmonyOS project template remains a shell until the CLI wiring follows.
+The example HarmonyOS project runs the app through the Static Hermes runtime and ArkUI renderer; `apps/example/harmony/README.md` describes the standalone HAP build, signing, the `NITRO_UI_HARMONY` log marker and the bundle loading path.
 
 ## Docs site
 

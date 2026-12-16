@@ -3,5 +3,7 @@
   "name": "__PACKAGE_NAME__",
   "version": "__VERSION_NAME__",
   "description": "NitroUI HarmonyOS application.",
-  "dependencies": {}
+  "dependencies": {
+    "nitro-ui-ohos": "file:./libs/nitro-ui-ohos.har"
+  }
 }

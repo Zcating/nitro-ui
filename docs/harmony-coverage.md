@@ -9,13 +9,18 @@ implementations. Screenshots captured on a real device are in
 - Device: Huawei ALN-AL80 (serial `23EGL24523000052`), HarmonyOS API 26, arm64.
 - Display: 1260 x 2720 px, density 3.25, viewport 387.7 x 836.9 vp, top safe-area inset
   37.8 vp (full-screen window with avoid areas passed from ArkTS).
-- HAP: `apps/example/harmony/build.sh` default path. It bundles the example for the
-  `harmony` platform, compiles the bundle with `shermes -O -g0 -w -Xes6-block-scoping
+- HAP: `bun run nitro-ui harmony build --device <serial>` from `apps/example` (the same
+  build steps are wrapped by `apps/example/harmony/build.sh`). It bundles the example for
+  the `harmony` platform into `rawfile/nitro-ui-harmony.js` and `rawfile/nitro-assets/`,
+  compiles the bundle with `shermes -O -g0 -w -Xes6-block-scoping
   -Xasync-generators -emit-c -exported-unit=nitro_framework`, builds `libnitroui.so` with
-  the OpenHarmony NDK and the Yoga C++ layout provider, packages the `nitro-ui-ohos` HAR,
-  and assembles and signs the HAP. The installed HAP used the local signing profile with
-  `NITRO_UI_HARMONY_BUNDLE_NAME` set to the profile's bundle name. Neither the profile nor
-  that bundle name is committed.
+  the OpenHarmony NDK and the Yoga C++ layout provider, packages `nitro-ui-ohos.har`,
+  copies the HAR to `harmony/libs/`, resolves ohpm dependencies, and assembles and signs
+  the HAP. The installed HAP used the local signing profile (`harmony/signing.local.json`,
+  read from `~/.ohos/config`) with the profile's bundle name; neither the profile nor that
+  bundle name is committed, and the CLI restores `AppScope/app.json5` and
+  `build-profile.json5` after the build. The app logs the `NITRO_UI_HARMONY` marker and
+  the CLI prints filtered hilog lines after install and start.
 - Runtime: single `libnitroui.so` with an embedded Static Hermes AOT unit, `libhermes.so`,
   `libc++_shared.so`, and the Node-API module `nitroui`. `nitro-ui-ohos/har/index.ets`
   exposes `NitroUI.start` and `NitroUI.stop` and re-exports the raw Node-API module
@@ -37,7 +42,7 @@ implementations. Screenshots captured on a real device are in
 | Core objects | `packages/nitro-ui-core/harmony/src/main/cpp/HarmonyCoreClasses.{hpp,cpp}` |
 | Glass fallback | `packages/nitro-ui-glass/harmony/src/main/cpp/HarmonyGlassClasses.{hpp,cpp}` |
 | Runtime packaging | `packages/nitro-ui-runtime/harmony/{build-ohos.sh,package-har.sh,har/}` |
-| Example HAP | `apps/example/harmony/`, `apps/example/scripts/build-harmony.ts` |
+| Example HAP, signing and CLI build | `packages/nitro-ui-cli/src/harmony.ts`, `packages/nitro-ui-cli/src/bundleApp.ts`, `apps/example/harmony/` |
 
 ## Capability checklist
 
@@ -56,7 +61,7 @@ intentional platform difference.
 | Layout updates and view frames | Native layout pass | Supported | Frames are applied to ArkUI nodes with `NODE_POSITION` and width/height; zero-position views reset position so Scroll children can move. |
 | Text measurement | Native text measurement | Supported | `measureNode` with `OH_ArkUI_LayoutConstraint` and a font-metric fallback. |
 | Bundle assets | Asset catalog / Android assets | Supported | `harmonyAssetsDirectory` writes images, vectors, and fonts into `rawfile/nitro-assets/`, loaded through the ArkTS `ResourceManager`. |
-| Hot reload / dev server | Dev server | Gap | Standalone HAP host. `reload()` is a no-op and `reloadRuntime()` logs that restart is required. |
+| Hot reload / dev server | Dev server | Gap | Standalone HAP host with Static Hermes AOT. `reload()` is a no-op and `reloadRuntime()` logs that restart is required. Changing JavaScript requires rebuilding, signing and reinstalling the HAP; there is no JavaScript OTA path. |
 
 ### Renderer components and styles
 
@@ -191,5 +196,7 @@ Executed on the device listed above with the signed Static Hermes HAP installed 
    -Xasync-generators` on the `shermes -emit-c` command to match the production compiler
    flags and avoid a startup TypeError.
 7. `bundleStaticFramework` rejects the `harmony` platform, so the example uses the
-   whole-bundle Static Hermes unit path. The bundler's Harmony static unit path and the CLI
-   Harmony project template still need upstream support.
+   whole-bundle Static Hermes unit path through the CLI. `nitro-ui harmony build` bundles,
+   compiles and assembles the HAP and `nitro-ui harmony build --device` installs, starts
+   and prints filtered hilog lines; `nitro-ui harmony prepare` wires the template runtime
+   dependency. The bundler's generic Harmony static unit path still needs upstream support.

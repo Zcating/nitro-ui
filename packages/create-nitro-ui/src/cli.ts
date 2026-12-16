@@ -49,7 +49,7 @@ try {
         start: 'nitro-ui start',
         ios: 'nitro-ui ios',
         android: 'nitro-ui android',
-        harmony: 'nitro-ui harmony run',
+        harmony: 'nitro-ui harmony build --device',
         typecheck: 'tsc --noEmit',
       },
       dependencies: dependencies,

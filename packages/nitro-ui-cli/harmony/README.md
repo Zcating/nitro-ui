@@ -13,6 +13,15 @@ The template uses these placeholders, which `initializeHarmony` replaces:
 | `__PACKAGE_NAME__` | The app's display name, lowercased, for `oh-package.json5`. |
 | `__VERSION_NAME__` | The `nitro-ui-cli` package version. |
 
+The entry page hosts the NitroUI runtime through `NodeContent` and imports `nitro-ui-ohos`.
+Both `oh-package.json5` files depend on `nitro-ui-ohos` from `libs/nitro-ui-ohos.har`, which
+`nitro-ui harmony build` builds from the runtime package and copies into the app's
+`harmony/libs/` directory. No native sources are copied into the app project.
+
 `build-profile.json5` ships an empty `signingConfigs` array and no product selects a
-signing configuration, so the template builds an unsigned HAP. Signing material stays
-out of the repository; an app adds its own configuration to its `harmony/` project.
+signing configuration, so the template builds an unsigned HAP. Signing material stays out
+of the repository. Put local signing material in the untracked `harmony/signing.local.json`
+following `signing.local.example.json`; `nitro-ui harmony build` merges it into
+`build-profile.json5` only while hvigor runs and restores the file afterwards. If the
+signing profile's `.p7b` is bound to another bundle name, the CLI builds with that name for
+the local build unless `NITRO_UI_HARMONY_BUNDLE_NAME` is set.
