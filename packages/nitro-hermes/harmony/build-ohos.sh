@@ -120,8 +120,8 @@ build_static_framework() {
   local directory="${BUILD_ROOT}/framework"
   mkdir -p "${directory}"
   log "Compiling ${source} into a Static Hermes unit"
-  "${HOST_BUILD}/bin/shermes" -O -g0 -w -emit-c -exported-unit=nitro_framework \
-    -o "${directory}/framework.c" "${source}"
+  "${HOST_BUILD}/bin/shermes" -O -g0 -w -Xes6-block-scoping -Xasync-generators \
+    -emit-c -exported-unit=nitro_framework -o "${directory}/framework.c" "${source}"
   log "Static Hermes unit: ${directory}/framework.c"
 }
 
