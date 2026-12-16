@@ -13,6 +13,16 @@
           "className": "HybridLiquidGlass"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridLiquidGlass",
+          "include": "\"HybridLiquidGlass.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "NativeLiquidGlassContainerView": {
@@ -27,6 +37,16 @@
           "className": "HybridNativeLiquidGlassContainerView"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridNativeLiquidGlassContainerView",
+          "include": "\"HybridNativeLiquidGlassContainerView.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "NativeLiquidGlassView": {
@@ -41,6 +61,16 @@
           "className": "HybridNativeLiquidGlassView"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridNativeLiquidGlassView",
+          "include": "\"HybridNativeLiquidGlassView.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     }
   }

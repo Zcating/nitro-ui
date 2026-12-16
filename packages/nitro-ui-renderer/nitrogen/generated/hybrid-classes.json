@@ -14,6 +14,16 @@
           "className": "HybridAnimator"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridAnimator",
+          "include": "\"HybridAnimator.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Appearance": {
@@ -28,6 +38,16 @@
           "className": "HybridAppearance"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridAppearance",
+          "include": "\"HybridAppearance.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Application": {
@@ -42,6 +62,16 @@
           "className": "HybridApplication"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridApplication",
+          "include": "\"HybridApplication.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "ContainerView": {
@@ -56,6 +86,16 @@
           "className": "HybridContainerView"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridContainerView",
+          "include": "\"HybridContainerView.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Fonts": {
@@ -70,6 +110,16 @@
           "className": "HybridFonts"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridFonts",
+          "include": "\"HybridFonts.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "GestureRecognizer": {
@@ -87,6 +137,11 @@
             "protocol": "HybridGestureRecognizer"
           }
         ]
+      },
+      "harmony": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "c++"
       }
     },
     "Image": {
@@ -112,6 +167,16 @@
             "protocol": "NativeImage"
           }
         ]
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridImage",
+          "include": "\"HybridImage.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "ImageFactory": {
@@ -126,6 +191,16 @@
           "className": "HybridImageFactory"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridImageFactory",
+          "include": "\"HybridImageFactory.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "ImageLoader": {
@@ -140,6 +215,16 @@
           "className": "HybridImageLoader"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridImageLoader",
+          "include": "\"HybridImageLoader.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "ImageView": {
@@ -165,6 +250,16 @@
             "protocol": "NativeImageView"
           }
         ]
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridImageView",
+          "include": "\"HybridImageView.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Keyboard": {
@@ -179,6 +274,16 @@
           "className": "HybridKeyboard"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridKeyboard",
+          "include": "\"HybridKeyboard.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Label": {
@@ -193,6 +298,16 @@
           "className": "HybridLabel"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridLabel",
+          "include": "\"HybridLabel.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "ListView": {
@@ -207,6 +322,16 @@
           "className": "HybridListView"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridListView",
+          "include": "\"HybridListView.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "LongPressGestureRecognizer": {
@@ -222,6 +347,16 @@
           "className": "HybridLongPressGestureRecognizer"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridLongPressGestureRecognizer",
+          "include": "\"HybridLongPressGestureRecognizer.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "MaskedView": {
@@ -236,6 +371,16 @@
           "className": "HybridMaskedView"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridMaskedView",
+          "include": "\"HybridMaskedView.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "PanGestureRecognizer": {
@@ -251,6 +396,16 @@
           "className": "HybridPanGestureRecognizer"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridPanGestureRecognizer",
+          "include": "\"HybridPanGestureRecognizer.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Screen": {
@@ -265,6 +420,16 @@
           "className": "HybridScreen"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridScreen",
+          "include": "\"HybridScreen.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "ScrollView": {
@@ -279,6 +444,16 @@
           "className": "HybridScrollView"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridScrollView",
+          "include": "\"HybridScrollView.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "ScrollViewContent": {
@@ -293,6 +468,16 @@
           "className": "HybridScrollViewContent"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridScrollViewContent",
+          "include": "\"HybridScrollViewContent.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "TapGestureRecognizer": {
@@ -308,6 +493,16 @@
           "className": "HybridTapGestureRecognizer"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridTapGestureRecognizer",
+          "include": "\"HybridTapGestureRecognizer.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "TextInput": {
@@ -318,6 +513,10 @@
       "apple": {
         "allowMultipleImplementations": true,
         "language": "swift"
+      },
+      "harmony": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
       }
     },
     "View": {
@@ -335,6 +534,11 @@
             "protocol": "View"
           }
         ]
+      },
+      "harmony": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "c++"
       }
     },
     "ViewController": {
@@ -354,6 +558,16 @@
             "protocol": "ViewController"
           }
         ]
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridViewController",
+          "include": "\"HybridViewController.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Window": {
@@ -373,6 +587,16 @@
             "protocol": "Window"
           }
         ]
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridWindow",
+          "include": "\"HybridWindow.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "WindowScene": {
@@ -392,6 +616,16 @@
             "protocol": "WindowScene"
           }
         ]
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridWindowScene",
+          "include": "\"HybridWindowScene.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     }
   }
