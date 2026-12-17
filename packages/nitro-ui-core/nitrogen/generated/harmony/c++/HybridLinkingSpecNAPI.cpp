@@ -70,8 +70,8 @@ napi_value static_Linking_openURL(napi_env env, napi_callback_info info) {
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
     std::string arg0 = NapiConverter<std::string>::fromNapi(env, value0);
-        Promise<void> result = ::margelo::nitro::core::harmony::HybridLinking::openURL(arg0);
-    return NapiConverter<Promise<void>>::toNapi(env, result);
+        ::margelo::nitro::Promise<void> result = ::margelo::nitro::core::harmony::HybridLinking::openURL(arg0);
+    return NapiConverter<::margelo::nitro::Promise<void>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;

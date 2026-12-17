@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUIRendererTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 #include "HybridViewSpec.hpp"
 
 #include <cstdint>
@@ -26,16 +28,22 @@ namespace margelo::nitro::renderer::harmony { class HybridViewSpec; }
 
 namespace margelo::nitro::renderer::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `ListView` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridListView`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridListView`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridListViewSpec : public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
+  class HybridListViewSpec : public virtual ::margelo::nitro::HybridObject, public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::renderer::harmony::HybridViewSpec::Class;
+      static constexpr const char* name = "ListView";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridListViewSpec() = default;
     virtual ~HybridListViewSpec() = default;
 
     // Properties
@@ -46,13 +54,18 @@ namespace margelo::nitro::renderer::harmony {
 
     // Methods
     virtual void setHorizontal(bool horizontal) = 0;
-    virtual void setRefreshControl(const Callback<void()>& onRefresh, bool refreshing, double offset, const std::optional<double>& tint) = 0;
+    virtual void setRefreshControl(const ::margelo::nitro::Callback<void()>& onRefresh, bool refreshing, double offset, const std::optional<double>& tint) = 0;
     virtual void clearRefreshControl() = 0;
     virtual void setEstimatedItemSize(const std::optional<double>& size) = 0;
     virtual void setAnchorItemId(const std::optional<std::string>& id, const std::optional<double>& alignment) = 0;
     virtual void setContentPadding(const ::margelo::nitro::renderer::harmony::EdgeInsets& padding) = 0;
-    virtual void applySnapshot(const std::vector<::margelo::nitro::renderer::harmony::ListItemDescriptor>& items, bool animated, const Callback<void(double cellId, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& container, const std::string& itemId, double index)>& renderer, const Callback<void()>& onApplied) = 0;
+    virtual void applySnapshot(const std::vector<::margelo::nitro::renderer::harmony::ListItemDescriptor>& items, bool animated, const ::margelo::nitro::Callback<void(double cellId, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& container, const std::string& itemId, double index)>& renderer, const ::margelo::nitro::Callback<void()>& onApplied) = 0;
     virtual void clearDataSource() = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::renderer::harmony

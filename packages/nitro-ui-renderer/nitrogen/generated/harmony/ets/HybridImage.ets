@@ -50,7 +50,7 @@ export class HybridImage {
   /** `toRawPixelDataAsync(allowGpu: optional): promise` */
   toRawPixelDataAsync(allowGpu?: boolean): Promise<RawPixelData> {
     const raw = this.native.toRawPixelDataAsync(allowGpu);
-    return HybridImage.__fromNative_Promise___margelo__nitro__renderer__harmony__RawPixelData_(raw);
+    return HybridImage.__fromNative___margelo__nitro__Promise___margelo__nitro__renderer__harmony__RawPixelData_(raw);
   }
 
   /** `toEncodedImageData(format: enum, quality: optional): struct` */
@@ -62,7 +62,7 @@ export class HybridImage {
   /** `toEncodedImageDataAsync(format: enum, quality: optional): promise` */
   toEncodedImageDataAsync(format: ImageFormat, quality?: number): Promise<EncodedImageData> {
     const raw = this.native.toEncodedImageDataAsync(format, quality);
-    return HybridImage.__fromNative_Promise___margelo__nitro__renderer__harmony__EncodedImageData_(raw);
+    return HybridImage.__fromNative___margelo__nitro__Promise___margelo__nitro__renderer__harmony__EncodedImageData_(raw);
   }
 
   /** `toBase64Async(format: enum, quality: optional): promise` */
@@ -80,7 +80,7 @@ export class HybridImage {
   /** `resizeAsync(width: number, height: number): promise` */
   resizeAsync(width: number, height: number): Promise<HybridImage> {
     const raw = this.native.resizeAsync(width, height);
-    return HybridImage.__fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
+    return HybridImage.__fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
   }
 
   /** `rotate(degrees: number, allowFastFlagRotation: optional): hybrid-object` */
@@ -92,7 +92,7 @@ export class HybridImage {
   /** `rotateAsync(degrees: number, allowFastFlagRotation: optional): promise` */
   rotateAsync(degrees: number, allowFastFlagRotation?: boolean): Promise<HybridImage> {
     const raw = this.native.rotateAsync(degrees, allowFastFlagRotation);
-    return HybridImage.__fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
+    return HybridImage.__fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
   }
 
   /** `crop(startX: number, startY: number, endX: number, endY: number): hybrid-object` */
@@ -104,7 +104,7 @@ export class HybridImage {
   /** `cropAsync(startX: number, startY: number, endX: number, endY: number): promise` */
   cropAsync(startX: number, startY: number, endX: number, endY: number): Promise<HybridImage> {
     const raw = this.native.cropAsync(startX, startY, endX, endY);
-    return HybridImage.__fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
+    return HybridImage.__fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
   }
 
   /** `mirrorHorizontally(): hybrid-object` */
@@ -116,7 +116,7 @@ export class HybridImage {
   /** `mirrorHorizontallyAsync(): promise` */
   mirrorHorizontallyAsync(): Promise<HybridImage> {
     const raw = this.native.mirrorHorizontallyAsync();
-    return HybridImage.__fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
+    return HybridImage.__fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
   }
 
   /** `saveToFileAsync(path: string, format: enum, quality: optional): promise` */
@@ -140,14 +140,14 @@ export class HybridImage {
   /** `renderIntoAsync(image: hybrid-object, x: number, y: number, width: number, height: number): promise` */
   renderIntoAsync(image: HybridImage, x: number, y: number, width: number, height: number): Promise<HybridImage> {
     const raw = this.native.renderIntoAsync(HybridImage.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec_(image), x, y, width, height);
-    return HybridImage.__fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
+    return HybridImage.__fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
   }
 
   private static __fromNative___margelo__nitro__renderer__harmony__RawPixelData(value: Object): RawPixelData {
     return value as RawPixelData;
   }
 
-  private static __fromNative_Promise___margelo__nitro__renderer__harmony__RawPixelData_(value: Promise<Object>): Promise<RawPixelData> {
+  private static __fromNative___margelo__nitro__Promise___margelo__nitro__renderer__harmony__RawPixelData_(value: Promise<Object>): Promise<RawPixelData> {
     return value.then((result: Object): RawPixelData => HybridImage.__fromNative___margelo__nitro__renderer__harmony__RawPixelData(result));
   }
 
@@ -155,7 +155,7 @@ export class HybridImage {
     return value as EncodedImageData;
   }
 
-  private static __fromNative_Promise___margelo__nitro__renderer__harmony__EncodedImageData_(value: Promise<Object>): Promise<EncodedImageData> {
+  private static __fromNative___margelo__nitro__Promise___margelo__nitro__renderer__harmony__EncodedImageData_(value: Promise<Object>): Promise<EncodedImageData> {
     return value.then((result: Object): EncodedImageData => HybridImage.__fromNative___margelo__nitro__renderer__harmony__EncodedImageData(result));
   }
 
@@ -163,7 +163,7 @@ export class HybridImage {
     return HybridImage.__wrap(value);
   }
 
-  private static __fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(value: Promise<Object>): Promise<HybridImage> {
+  private static __fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(value: Promise<Object>): Promise<HybridImage> {
     return value.then((result: Object): HybridImage => HybridImage.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec_(result));
   }
 

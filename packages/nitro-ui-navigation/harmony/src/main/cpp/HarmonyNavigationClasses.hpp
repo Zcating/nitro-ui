@@ -23,12 +23,11 @@
 
 namespace margelo::nitro::navigation::harmony {
 
-using namespace ::margelo::nitro::harmony;
-using ::margelo::nitro::harmony::Callback;
-using ::margelo::nitro::harmony::Promise;
-using ::margelo::nitro::harmony::ArrayBuffer;
-using ::margelo::nitro::harmony::AnyJSON;
-using ::margelo::nitro::harmony::NullType;
+using ::margelo::nitro::AnyJSON;
+using ::margelo::nitro::ArrayBuffer;
+using ::margelo::nitro::Callback;
+using ::margelo::nitro::NullType;
+using ::margelo::nitro::Promise;
 
 namespace renderer = ::margelo::nitro::renderer::harmony;
 
@@ -79,7 +78,9 @@ class HybridNavigationScreen final
     : public virtual HybridNavigationScreenSpec,
       public virtual renderer::HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridNavigationScreen, "navigation.NavigationScreen", renderer::HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridNavigationScreenSpec::Class::get();
+  }
 
   HybridNavigationScreen();
   ~HybridNavigationScreen() override = default;
@@ -149,7 +150,9 @@ class HybridNavigationSharedElement final
     : public virtual HybridNavigationSharedElementSpec,
       public virtual renderer::HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridNavigationSharedElement, "navigation.NavigationSharedElement", renderer::HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridNavigationSharedElementSpec::Class::get();
+  }
 
   HybridNavigationSharedElement();
   ~HybridNavigationSharedElement() override = default;
@@ -167,7 +170,9 @@ class HybridNavigationStack final
     : public virtual HybridNavigationStackSpec,
       public virtual renderer::HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridNavigationStack, "navigation.NavigationStack", renderer::HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridNavigationStackSpec::Class::get();
+  }
 
   HybridNavigationStack();
   ~HybridNavigationStack() override = default;
@@ -211,7 +216,9 @@ class HybridNavigationTabs final
     : public virtual HybridNavigationTabsSpec,
       public virtual renderer::HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridNavigationTabs, "navigation.NavigationTabs", renderer::HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridNavigationTabsSpec::Class::get();
+  }
 
   HybridNavigationTabs();
   ~HybridNavigationTabs() override = default;
@@ -253,7 +260,9 @@ class HybridNavigationSplit final
     : public virtual HybridNavigationSplitSpec,
       public virtual renderer::HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridNavigationSplit, "navigation.NavigationSplit", renderer::HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridNavigationSplitSpec::Class::get();
+  }
 
   HybridNavigationSplit();
   ~HybridNavigationSplit() override = default;

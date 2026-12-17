@@ -96,18 +96,18 @@ export class HybridLongPressGestureRecognizer {
 
   get gestureRecognizerShouldBegin(): ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => boolean) | undefined {
     const raw = this.native.gestureRecognizerShouldBegin;
-    return HybridLongPressGestureRecognizer.__fromNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
+    return HybridLongPressGestureRecognizer.__fromNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
   }
   set gestureRecognizerShouldBegin(value: ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => boolean) | undefined) {
-    this.native.gestureRecognizerShouldBegin = HybridLongPressGestureRecognizer.__toNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
+    this.native.gestureRecognizerShouldBegin = HybridLongPressGestureRecognizer.__toNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
   }
 
   get onLongPress(): ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => void) | undefined {
     const raw = this.native.onLongPress;
-    return HybridLongPressGestureRecognizer.__fromNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
+    return HybridLongPressGestureRecognizer.__fromNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
   }
   set onLongPress(value: ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => void) | undefined) {
-    this.native.onLongPress = HybridLongPressGestureRecognizer.__toNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
+    this.native.onLongPress = HybridLongPressGestureRecognizer.__toNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
   }
 
   private static __fromNative___margelo__nitro__renderer__harmony__GestureRecognizerState(value: number): GestureRecognizerState {
@@ -122,18 +122,18 @@ export class HybridLongPressGestureRecognizer {
     return value.__nitroNative();
   }
 
-  private static __fromNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => boolean): ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => boolean) {
+  private static __fromNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => boolean): ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => boolean) {
     return (recognizer: HybridLongPressGestureRecognizer, view: HybridView): boolean => {
       const result: boolean = value(HybridLongPressGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec_(recognizer), HybridLongPressGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
       return result;
     };
   }
 
-  private static __fromNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => boolean) | undefined): (((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => boolean) | undefined) {
+  private static __fromNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => boolean) | undefined): (((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => boolean) | undefined) {
     if (value === undefined) {
       return undefined;
     }
-    return HybridLongPressGestureRecognizer.__fromNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridLongPressGestureRecognizer.__fromNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 
   private static __fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec_(value: Object): HybridLongPressGestureRecognizer {
@@ -144,43 +144,43 @@ export class HybridLongPressGestureRecognizer {
     return HybridView.__wrap(value);
   }
 
-  private static __toNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => boolean)): (recognizer: Object, view: Object) => boolean {
+  private static __toNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => boolean)): (recognizer: Object, view: Object) => boolean {
     return (recognizer: Object, view: Object): boolean => {
       const result: boolean = value(HybridLongPressGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec_(recognizer), HybridLongPressGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
       return result;
     };
   }
 
-  private static __toNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => boolean) | undefined)): ((recognizer: Object, view: Object) => boolean) | undefined {
+  private static __toNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => boolean) | undefined)): ((recognizer: Object, view: Object) => boolean) | undefined {
     if (value === undefined) {
       return undefined;
     }
-    return HybridLongPressGestureRecognizer.__toNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridLongPressGestureRecognizer.__toNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 
-  private static __fromNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => void): ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => void) {
+  private static __fromNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => void): ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => void) {
     return (recognizer: HybridLongPressGestureRecognizer, view: HybridView): void => {
       value(HybridLongPressGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec_(recognizer), HybridLongPressGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
     };
   }
 
-  private static __fromNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => void) | undefined): (((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => void) | undefined) {
+  private static __fromNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => void) | undefined): (((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => void) | undefined) {
     if (value === undefined) {
       return undefined;
     }
-    return HybridLongPressGestureRecognizer.__fromNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridLongPressGestureRecognizer.__fromNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 
-  private static __toNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => void)): (recognizer: Object, view: Object) => void {
+  private static __toNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => void)): (recognizer: Object, view: Object) => void {
     return (recognizer: Object, view: Object): void => {
       value(HybridLongPressGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec_(recognizer), HybridLongPressGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
     };
   }
 
-  private static __toNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => void) | undefined)): ((recognizer: Object, view: Object) => void) | undefined {
+  private static __toNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridLongPressGestureRecognizer, view: HybridView) => void) | undefined)): ((recognizer: Object, view: Object) => void) | undefined {
     if (value === undefined) {
       return undefined;
     }
-    return HybridLongPressGestureRecognizer.__toNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridLongPressGestureRecognizer.__toNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridLongPressGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 }

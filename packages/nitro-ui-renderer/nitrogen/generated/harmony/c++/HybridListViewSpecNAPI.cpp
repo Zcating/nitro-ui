@@ -921,7 +921,7 @@ napi_value callMethod_14(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     ::margelo::nitro::renderer::harmony::AnimationCurve arg1 = NapiConverter<::margelo::nitro::renderer::harmony::AnimationCurve>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
-    Callback<void()> arg2 = NapiConverter<Callback<void()>>::fromNapi(env, value2);
+    ::margelo::nitro::Callback<void()> arg2 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value2);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridListViewSpec>(env, thisArg);
         std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> result = self->animate(arg0, arg1, arg2);
     return NapiConverter<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec>>::toNapi(env, result);
@@ -948,7 +948,7 @@ napi_value callMethod_15(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     double arg1 = NapiConverter<double>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
-    Callback<void()> arg2 = NapiConverter<Callback<void()>>::fromNapi(env, value2);
+    ::margelo::nitro::Callback<void()> arg2 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value2);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridListViewSpec>(env, thisArg);
         std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> result = self->animateSpring(arg0, arg1, arg2);
     return NapiConverter<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec>>::toNapi(env, result);
@@ -994,7 +994,7 @@ napi_value callMethod_17(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void()> arg0 = NapiConverter<Callback<void()>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void()> arg0 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value0);
     napi_value value1 = 1 < argc ? args[1] : undefined;
     bool arg1 = NapiConverter<bool>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
@@ -1119,9 +1119,9 @@ napi_value callMethod_22(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     bool arg1 = NapiConverter<bool>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
-    Callback<void(double cellId, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& container, const std::string& itemId, double index)> arg2 = NapiConverter<Callback<void(double cellId, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& container, const std::string& itemId, double index)>>::fromNapi(env, value2);
+    ::margelo::nitro::Callback<void(double cellId, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& container, const std::string& itemId, double index)> arg2 = NapiConverter<::margelo::nitro::Callback<void(double cellId, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& container, const std::string& itemId, double index)>>::fromNapi(env, value2);
     napi_value value3 = 3 < argc ? args[3] : undefined;
-    Callback<void()> arg3 = NapiConverter<Callback<void()>>::fromNapi(env, value3);
+    ::margelo::nitro::Callback<void()> arg3 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value3);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridListViewSpec>(env, thisArg);
         self->applySnapshot(arg0, arg1, arg2, arg3);
     return undefinedToNapi(env);
@@ -1235,7 +1235,7 @@ napi_value createHybridListView(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void(const Callback<void()>& apply)> arg0 = NapiConverter<Callback<void(const Callback<void()>& apply)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void(const ::margelo::nitro::Callback<void()>& apply)> arg0 = NapiConverter<::margelo::nitro::Callback<void(const ::margelo::nitro::Callback<void()>& apply)>>::fromNapi(env, value0);
     auto instance = std::make_shared<::margelo::nitro::renderer::harmony::HybridListView>(arg0);
     return wrapHybridListView(env, instance);
   } catch (const std::exception& exception) {

@@ -21,10 +21,16 @@ include_directories(
 target_sources(
   NitroUINavigation PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/c++/NitroHarmonyModule.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/NitroUINavigationHarmonyAutolinking.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNavigationScreenSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNavigationScreenSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNavigationSharedElementSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNavigationSharedElementSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNavigationSplitSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNavigationSplitSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNavigationStackSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNavigationStackSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNavigationTabsSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNavigationTabsSpecNAPI.cpp"
 )
 

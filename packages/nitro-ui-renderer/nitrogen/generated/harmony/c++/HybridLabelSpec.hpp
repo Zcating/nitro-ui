@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUIRendererTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 #include "HybridViewSpec.hpp"
 
 #include <cstdint>
@@ -26,16 +28,22 @@
 
 namespace margelo::nitro::renderer::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `Label` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridLabel`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridLabel`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridLabelSpec : public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
+  class HybridLabelSpec : public virtual ::margelo::nitro::HybridObject, public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::renderer::harmony::HybridViewSpec::Class;
+      static constexpr const char* name = "Label";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridLabelSpec() = default;
     virtual ~HybridLabelSpec() = default;
 
     // Properties
@@ -60,6 +68,11 @@ namespace margelo::nitro::renderer::harmony {
 
     // Methods
 
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::renderer::harmony

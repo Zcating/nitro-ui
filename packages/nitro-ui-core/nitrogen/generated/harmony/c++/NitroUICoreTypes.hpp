@@ -8,6 +8,12 @@
 #pragma once
 
 #include "NitroHarmonyTypes.hpp"
+#include <NitroModules/JSIConverter.hpp>
+#include <NitroModules/JSIHelpers.hpp>
+#include <NitroModules/NitroDefines.hpp>
+#include <NitroModules/NitroHash.hpp>
+#include <NitroModules/NumberUtils.hpp>
+#include <NitroModules/PropNameIDCache.hpp>
 
 
 #include <cstdint>
@@ -15,17 +21,15 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <unordered_map>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 #include <vector>
 
 namespace margelo::nitro::core::harmony {
-
-  using namespace ::margelo::nitro::harmony;
 
   enum class PlatformOS {
     IOS = 0,
@@ -43,3 +47,45 @@ namespace margelo::nitro::core::harmony {
 
 
 } // namespace margelo::nitro::core::harmony
+
+namespace margelo::nitro {
+
+template <>
+struct JSIConverter<::margelo::nitro::core::harmony::PlatformOS> final {
+  static inline ::margelo::nitro::core::harmony::PlatformOS fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("ios"): return ::margelo::nitro::core::harmony::PlatformOS::IOS;
+      case hashString("android"): return ::margelo::nitro::core::harmony::PlatformOS::ANDROID;
+      case hashString("harmony"): return ::margelo::nitro::core::harmony::PlatformOS::HARMONY;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum PlatformOS - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::core::harmony::PlatformOS arg) {
+    switch (arg) {
+      case ::margelo::nitro::core::harmony::PlatformOS::IOS: return JSIConverter<std::string>::toJSI(runtime, "ios");
+      case ::margelo::nitro::core::harmony::PlatformOS::ANDROID: return JSIConverter<std::string>::toJSI(runtime, "android");
+      case ::margelo::nitro::core::harmony::PlatformOS::HARMONY: return JSIConverter<std::string>::toJSI(runtime, "harmony");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert PlatformOS to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("ios"):
+      case hashString("android"):
+      case hashString("harmony"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+} // namespace margelo::nitro

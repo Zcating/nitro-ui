@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUINavigationTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 #include "HybridViewSpec.hpp"
 #include "NitroUIRendererTypes.hpp"
 
@@ -27,16 +29,22 @@ namespace margelo::nitro::renderer::harmony { class HybridViewControllerSpec; }
 
 namespace margelo::nitro::navigation::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `NavigationStack` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridNavigationStack`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridNavigationStack`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridNavigationStackSpec : public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
+  class HybridNavigationStackSpec : public virtual ::margelo::nitro::HybridObject, public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::renderer::harmony::HybridViewSpec::Class;
+      static constexpr const char* name = "NavigationStack";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridNavigationStackSpec() = default;
     virtual ~HybridNavigationStackSpec() = default;
 
     // Properties
@@ -45,7 +53,12 @@ namespace margelo::nitro::navigation::harmony {
     // Methods
     virtual void attachTo(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewControllerSpec>& parent) = 0;
     virtual void removeFromParent() = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnPopListener(const Callback<void(double count)>& listener) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnPopListener(const ::margelo::nitro::Callback<void(double count)>& listener) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::navigation::harmony

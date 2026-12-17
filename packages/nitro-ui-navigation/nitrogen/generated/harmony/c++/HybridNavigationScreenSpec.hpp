@@ -9,7 +9,10 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUINavigationTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 #include "HybridViewSpec.hpp"
+#include "NitroUIRendererTypes.hpp"
 
 #include <cstdint>
 #include <exception>
@@ -28,16 +31,22 @@ namespace margelo::nitro::renderer::harmony { class HybridViewControllerSpec; }
 
 namespace margelo::nitro::navigation::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `NavigationScreen` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridNavigationScreen`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridNavigationScreen`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridNavigationScreenSpec : public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
+  class HybridNavigationScreenSpec : public virtual ::margelo::nitro::HybridObject, public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::renderer::harmony::HybridViewSpec::Class;
+      static constexpr const char* name = "NavigationScreen";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridNavigationScreenSpec() = default;
     virtual ~HybridNavigationScreenSpec() = default;
 
     // Properties
@@ -46,10 +55,10 @@ namespace margelo::nitro::navigation::harmony {
     virtual void setHeaderShown(bool headerShown) = 0;
     virtual ::margelo::nitro::navigation::harmony::ScreenPresentation getPresentation() = 0;
     virtual void setPresentation(::margelo::nitro::navigation::harmony::ScreenPresentation presentation) = 0;
-    virtual std::optional<Callback<void()>> getOnAndroidBackPress() = 0;
-    virtual void setOnAndroidBackPress(const std::optional<Callback<void()>>& onAndroidBackPress) = 0;
-    virtual std::optional<Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>> getAndroidBackTransition() = 0;
-    virtual void setAndroidBackTransition(const std::optional<Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>>& androidBackTransition) = 0;
+    virtual std::optional<::margelo::nitro::Callback<void()>> getOnAndroidBackPress() = 0;
+    virtual void setOnAndroidBackPress(const std::optional<::margelo::nitro::Callback<void()>>& onAndroidBackPress) = 0;
+    virtual std::optional<::margelo::nitro::Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>> getAndroidBackTransition() = 0;
+    virtual void setAndroidBackTransition(const std::optional<::margelo::nitro::Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>>& androidBackTransition) = 0;
     virtual std::optional<std::string> getTitle() = 0;
     virtual void setTitle(const std::optional<std::string>& title) = 0;
     virtual std::optional<double> getHeaderTintColor() = 0;
@@ -73,6 +82,11 @@ namespace margelo::nitro::navigation::harmony {
 
     // Methods
 
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::navigation::harmony

@@ -4,6 +4,7 @@
 
 #include "napi/native_api.h"
 #include "NitroHarmonyTypes.hpp"
+#include <NitroModules/HybridObject.hpp>
 
 #include <array>
 #include <cstring>
@@ -21,6 +22,25 @@
 #include <vector>
 
 namespace margelo::nitro::harmony {
+
+class HybridObjectHolder {
+public:
+  virtual ~HybridObjectHolder() = default;
+  virtual std::shared_ptr<::margelo::nitro::HybridObject> get() = 0;
+};
+
+template <typename T>
+class HybridObjectHandle final : public HybridObjectHolder {
+public:
+  explicit HybridObjectHandle(std::shared_ptr<T> value) : _value(std::move(value)) {}
+
+  std::shared_ptr<::margelo::nitro::HybridObject> get() override {
+    return _value;
+  }
+
+private:
+  std::shared_ptr<T> _value;
+};
 
 inline void throwNapiError(napi_env env, const std::string& message) {
   napi_throw_error(env, nullptr, message.c_str());
@@ -240,7 +260,7 @@ inline std::exception_ptr errorFromNapi(napi_env env, napi_value value) {
   } else {
     message = "Unknown transport error.";
   }
-  return makeException(message);
+  return std::make_exception_ptr(std::runtime_error(message));
 }
 
 inline napi_value errorToNapi(napi_env env, const std::exception_ptr& error) {
@@ -262,7 +282,7 @@ inline napi_value errorToNapi(napi_env env, const std::exception_ptr& error) {
   return errorObject;
 }
 
-inline std::shared_ptr<HybridObject> unwrapHybridObject(napi_env env, napi_value value) {
+inline std::shared_ptr<::margelo::nitro::HybridObject> unwrapHybridObject(napi_env env, napi_value value) {
   void* data = nullptr;
   napi_status status = napi_unwrap(env, value, &data);
   if (status != napi_ok || data == nullptr) {
@@ -451,7 +471,7 @@ struct NapiConverter<NullType> {
 template <>
 struct NapiConverter<AnyJSON> {
   static AnyJSON fromNapi(napi_env env, napi_value value) {
-    return AnyJSON{anyJsonFromNapi(env, value)};
+    return AnyJSON(anyJsonFromNapi(env, value));
   }
   static napi_value toNapi(napi_env env, const AnyJSON& value) {
     return anyJsonToNapi(env, value.stringRepresentation);
@@ -663,7 +683,7 @@ public:
       throw conversionError("Expected a function.");
     }
     auto state = std::make_shared<JsCallbackState>(env, value);
-    return Callback<R(Args...)>::make([state](Args... args) -> R {
+    std::function<R(Args...)> target = [state](Args... args) -> R {
       if constexpr (std::is_void_v<R>) {
         auto captured = std::make_shared<std::tuple<std::decay_t<Args>...>>(std::forward<Args>(args)...);
         state->post([state, captured](napi_env jsEnv) {
@@ -702,7 +722,8 @@ public:
         }
         return NapiConverter<R>::fromNapi(jsEnv, result);
       }
-    });
+    };
+    return Callback<R(Args...)>::make(std::move(target));
   }
 
   static napi_value toNapi(napi_env env, const Callback<R(Args...)>& callback) {
@@ -748,6 +769,55 @@ public:
       delete static_cast<Callback<R(Args...)>*>(data);
     }, nullptr, nullptr);
     return function;
+  }
+};
+
+template <typename R, typename... Args>
+struct NapiConverter<InlineCallback<R(Args...)>> {
+private:
+  template <typename... Types, size_t... Is>
+  static std::tuple<Types...> convertCallbackArgs(napi_env env, napi_value* jsArgs, size_t argc, std::index_sequence<Is...>) {
+    return std::tuple<Types...>(NapiConverter<Types>::fromNapi(
+        env, static_cast<size_t>(Is) < argc ? jsArgs[Is] : undefinedToNapi(env))...);
+  }
+
+public:
+  static InlineCallback<R(Args...)> fromNapi(napi_env env, napi_value value) {
+    napi_valuetype type = napi_undefined;
+    if (napi_typeof(env, value, &type) != napi_ok || type != napi_function) {
+      throw conversionError("Expected a function.");
+    }
+    auto state = std::make_shared<JsCallbackState>(env, value);
+    std::function<R(Args...)> target = [state](Args... args) -> R {
+      napi_env jsEnv = state->env();
+      napi_value function = state->function(jsEnv);
+      if (function == nullptr) {
+        throw conversionError("The JavaScript callback is no longer available.");
+      }
+      std::tuple<std::decay_t<Args>...> captured(std::forward<Args>(args)...);
+      napi_value jsArgs[(sizeof...(Args) == 0 ? 1 : sizeof...(Args))] = {};
+      size_t index = 0;
+      std::apply(
+          [&](const auto&... values) {
+            ((jsArgs[index++] = NapiConverter<std::decay_t<decltype(values)>>::toNapi(jsEnv, values)), ...);
+          },
+          captured);
+      napi_value result = nullptr;
+      napi_status status = napi_call_function(jsEnv, nullptr, function, sizeof...(Args), sizeof...(Args) == 0 ? nullptr : jsArgs, &result);
+      if (status != napi_ok) {
+        throw conversionError("Calling the JavaScript callback failed.");
+      }
+      if constexpr (std::is_void_v<R>) {
+        return;
+      } else {
+        return NapiConverter<R>::fromNapi(jsEnv, result);
+      }
+    };
+    return InlineCallback<R(Args...)>::make(std::move(target));
+  }
+
+  static napi_value toNapi(napi_env, const InlineCallback<R(Args...)>&) {
+    throw conversionError("Inline callbacks cannot be passed to ArkTS.");
   }
 };
 

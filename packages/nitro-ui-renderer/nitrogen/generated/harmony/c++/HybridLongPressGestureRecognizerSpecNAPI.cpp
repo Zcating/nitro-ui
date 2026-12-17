@@ -291,8 +291,8 @@ napi_value getProperty_7(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>(env, thisArg);
-    std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> result = self->getGestureRecognizerShouldBegin();
-    return NapiConverter<std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::toNapi(env, result);
+    std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> result = self->getGestureRecognizerShouldBegin();
+    return NapiConverter<std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -312,7 +312,7 @@ napi_value setProperty_7(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>(env, thisArg);
-    std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> value = NapiConverter<std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
+    std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> value = NapiConverter<std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
     self->setGestureRecognizerShouldBegin(value);
     return undefinedToNapi(env);
   } catch (const std::exception& exception) {
@@ -334,8 +334,8 @@ napi_value getProperty_8(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>(env, thisArg);
-    std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> result = self->getOnLongPress();
-    return NapiConverter<std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::toNapi(env, result);
+    std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> result = self->getOnLongPress();
+    return NapiConverter<std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -355,7 +355,7 @@ napi_value setProperty_8(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>(env, thisArg);
-    std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> value = NapiConverter<std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
+    std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> value = NapiConverter<std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
     self->setOnLongPress(value);
     return undefinedToNapi(env);
   } catch (const std::exception& exception) {

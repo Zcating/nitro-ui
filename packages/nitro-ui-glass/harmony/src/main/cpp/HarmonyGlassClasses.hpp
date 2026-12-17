@@ -14,18 +14,16 @@
 
 namespace margelo::nitro::glass::harmony {
 
-using namespace ::margelo::nitro::harmony;
-using ::margelo::nitro::harmony::Callback;
-using ::margelo::nitro::harmony::Promise;
-using ::margelo::nitro::harmony::ArrayBuffer;
-using ::margelo::nitro::harmony::AnyJSON;
-using ::margelo::nitro::harmony::NullType;
+using ::margelo::nitro::AnyJSON;
+using ::margelo::nitro::ArrayBuffer;
+using ::margelo::nitro::Callback;
+using ::margelo::nitro::NullType;
+using ::margelo::nitro::Promise;
 
 namespace renderer = ::margelo::nitro::renderer::harmony;
 
 class HybridLiquidGlass final {
 public:
-  NITRO_HARMONY_STATIC_CLASS_MEMBERS("glass.LiquidGlass")
   static bool getIsSupported();
 };
 
@@ -33,7 +31,9 @@ class HybridNativeLiquidGlassContainerView final
     : public virtual HybridNativeLiquidGlassContainerViewSpec,
       public virtual renderer::HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridNativeLiquidGlassContainerView, "glass.NativeLiquidGlassContainerView", renderer::HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridNativeLiquidGlassContainerViewSpec::Class::get();
+  }
 
   HybridNativeLiquidGlassContainerView();
   ~HybridNativeLiquidGlassContainerView() override = default;
@@ -51,7 +51,9 @@ class HybridNativeLiquidGlassView final
     : public virtual HybridNativeLiquidGlassViewSpec,
       public virtual renderer::HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridNativeLiquidGlassView, "glass.NativeLiquidGlassView", renderer::HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridNativeLiquidGlassViewSpec::Class::get();
+  }
 
   HybridNativeLiquidGlassView();
   ~HybridNativeLiquidGlassView() override = default;

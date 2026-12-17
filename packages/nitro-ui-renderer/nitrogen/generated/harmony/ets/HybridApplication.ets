@@ -50,7 +50,7 @@ export class HybridApplication {
   }
 
   static registerRoot(onSceneCreated: (scene: HybridWindowScene) => HybridWindow): void {
-    static_Application_registerRoot(HybridApplication.__toNative_Callback_std__shared_ptr___margelo__nitro__renderer__harmony__HybridWindowSpec__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridWindowSceneSpec___scene__(onSceneCreated));
+    static_Application_registerRoot(HybridApplication.__toNative___margelo__nitro__Callback_std__shared_ptr___margelo__nitro__renderer__harmony__HybridWindowSpec__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridWindowSceneSpec___scene__(onSceneCreated));
   }
 
   static reloadRuntime(): void {
@@ -73,7 +73,7 @@ export class HybridApplication {
     return value.__nitroNative();
   }
 
-  private static __toNative_Callback_std__shared_ptr___margelo__nitro__renderer__harmony__HybridWindowSpec__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridWindowSceneSpec___scene__(value: ((scene: HybridWindowScene) => HybridWindow)): (scene: Object) => Object {
+  private static __toNative___margelo__nitro__Callback_std__shared_ptr___margelo__nitro__renderer__harmony__HybridWindowSpec__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridWindowSceneSpec___scene__(value: ((scene: HybridWindowScene) => HybridWindow)): (scene: Object) => Object {
     return (scene: Object): Object => {
       const result: HybridWindow = value(HybridApplication.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridWindowSceneSpec_(scene));
       return HybridApplication.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridWindowSpec_(result);

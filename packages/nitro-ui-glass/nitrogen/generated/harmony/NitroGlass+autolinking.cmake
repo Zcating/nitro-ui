@@ -21,8 +21,12 @@ include_directories(
 target_sources(
   NitroGlass PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/c++/NitroHarmonyModule.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/NitroGlassHarmonyAutolinking.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridLiquidGlassSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridLiquidGlassSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNativeLiquidGlassContainerViewSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNativeLiquidGlassContainerViewSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNativeLiquidGlassViewSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNativeLiquidGlassViewSpecNAPI.cpp"
 )
 

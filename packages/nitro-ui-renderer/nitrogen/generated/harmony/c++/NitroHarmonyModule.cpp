@@ -6,6 +6,7 @@
 ///
 
 #include "napi/native_api.h"
+#include "NitroUIRendererHarmonyAutolinking.hpp"
 
 #include "HybridAnimatorSpecNAPI.hpp"
 #include "HybridAppearanceSpecNAPI.hpp"
@@ -34,6 +35,7 @@
 #include "HybridWindowSceneSpecNAPI.hpp"
 
 static napi_value Init(napi_env env, napi_value exports) {
+  margelo::nitro::renderer::harmony::registerHarmonyClasses();
   napi_property_descriptor properties[] = {
     { "createHybridAppearance", nullptr, margelo::nitro::renderer::harmony::createHybridAppearance, nullptr, nullptr, nullptr, napi_default_method, nullptr },
     { "static_Application_createView", nullptr, margelo::nitro::renderer::harmony::static_Application_createView, nullptr, nullptr, nullptr, napi_default_method, nullptr },

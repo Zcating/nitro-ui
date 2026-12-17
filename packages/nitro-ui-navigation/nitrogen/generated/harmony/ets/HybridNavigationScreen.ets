@@ -181,10 +181,10 @@ export class HybridNavigationScreen {
 
   get androidBackTransition(): ((input: AndroidBackTransitionInput) => AndroidBackTransitionFrame) | undefined {
     const raw = this.native.androidBackTransition;
-    return HybridNavigationScreen.__fromNative_std__optional_Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input___(raw);
+    return HybridNavigationScreen.__fromNative_std__optional___margelo__nitro__Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input___(raw);
   }
   set androidBackTransition(value: ((input: AndroidBackTransitionInput) => AndroidBackTransitionFrame) | undefined) {
-    this.native.androidBackTransition = HybridNavigationScreen.__toNative_std__optional_Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input___(value);
+    this.native.androidBackTransition = HybridNavigationScreen.__toNative_std__optional___margelo__nitro__Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input___(value);
   }
 
   get title(): string | undefined {
@@ -394,36 +394,36 @@ export class HybridNavigationScreen {
     return value as AndroidBackTransitionFrame;
   }
 
-  private static __fromNative_Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input__(value: (input: Object) => Object): ((input: AndroidBackTransitionInput) => AndroidBackTransitionFrame) {
+  private static __fromNative___margelo__nitro__Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input__(value: (input: Object) => Object): ((input: AndroidBackTransitionInput) => AndroidBackTransitionFrame) {
     return (input: AndroidBackTransitionInput): AndroidBackTransitionFrame => {
       const result: Object = value(input);
       return HybridNavigationScreen.__fromNative___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame(result);
     };
   }
 
-  private static __fromNative_std__optional_Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input___(value: ((input: Object) => Object) | undefined): (((input: AndroidBackTransitionInput) => AndroidBackTransitionFrame) | undefined) {
+  private static __fromNative_std__optional___margelo__nitro__Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input___(value: ((input: Object) => Object) | undefined): (((input: AndroidBackTransitionInput) => AndroidBackTransitionFrame) | undefined) {
     if (value === undefined) {
       return undefined;
     }
-    return HybridNavigationScreen.__fromNative_Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input__(value);
+    return HybridNavigationScreen.__fromNative___margelo__nitro__Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input__(value);
   }
 
   private static __fromNative___margelo__nitro__navigation__harmony__AndroidBackTransitionInput(value: Object): AndroidBackTransitionInput {
     return value as AndroidBackTransitionInput;
   }
 
-  private static __toNative_Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input__(value: ((input: AndroidBackTransitionInput) => AndroidBackTransitionFrame)): (input: Object) => Object {
+  private static __toNative___margelo__nitro__Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input__(value: ((input: AndroidBackTransitionInput) => AndroidBackTransitionFrame)): (input: Object) => Object {
     return (input: Object): Object => {
       const result: AndroidBackTransitionFrame = value(HybridNavigationScreen.__fromNative___margelo__nitro__navigation__harmony__AndroidBackTransitionInput(input));
       return result;
     };
   }
 
-  private static __toNative_std__optional_Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input___(value: (((input: AndroidBackTransitionInput) => AndroidBackTransitionFrame) | undefined)): ((input: Object) => Object) | undefined {
+  private static __toNative_std__optional___margelo__nitro__Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input___(value: (((input: AndroidBackTransitionInput) => AndroidBackTransitionFrame) | undefined)): ((input: Object) => Object) | undefined {
     if (value === undefined) {
       return undefined;
     }
-    return HybridNavigationScreen.__toNative_Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input__(value);
+    return HybridNavigationScreen.__toNative___margelo__nitro__Callback___margelo__nitro__navigation__harmony__AndroidBackTransitionFrame_const___margelo__nitro__navigation__harmony__AndroidBackTransitionInput__input__(value);
   }
 
   private static __fromNative_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec___std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageLoaderSpec__(value: Object): (HybridImage | HybridImageLoader) {

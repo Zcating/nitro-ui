@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUICoreTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -25,16 +27,22 @@
 
 namespace margelo::nitro::core::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `NativeURLSearchParams` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridNativeURLSearchParams`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridNativeURLSearchParams`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridNativeURLSearchParamsSpec : public virtual ::margelo::nitro::harmony::HybridObject {
+  class HybridNativeURLSearchParamsSpec : public virtual ::margelo::nitro::HybridObject {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::HybridObject::Class;
+      static constexpr const char* name = "NativeURLSearchParams";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridNativeURLSearchParamsSpec() = default;
     virtual ~HybridNativeURLSearchParamsSpec() = default;
 
     // Properties
@@ -51,6 +59,11 @@ namespace margelo::nitro::core::harmony {
     virtual void sort() = 0;
     virtual std::string serialize() = 0;
     virtual std::tuple<std::string, std::string> entry(double index) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::core::harmony

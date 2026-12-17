@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUIRendererTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -27,16 +29,22 @@ namespace margelo::nitro::renderer::harmony { class HybridAnimatorSpec; }
 
 namespace margelo::nitro::renderer::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `View` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridView`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridView`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridViewSpec : public virtual ::margelo::nitro::harmony::HybridObject {
+  class HybridViewSpec : public virtual ::margelo::nitro::HybridObject {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::HybridObject::Class;
+      static constexpr const char* name = "View";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridViewSpec() = default;
     virtual ~HybridViewSpec() = default;
 
     // Properties
@@ -78,8 +86,13 @@ namespace margelo::nitro::renderer::harmony {
     virtual void removeChild(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& child) = 0;
     virtual void afterUpdate() = 0;
     virtual void setGestureRecognizers(const std::optional<std::vector<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridGestureRecognizerSpec>>>& gestureRecognizers) = 0;
-    virtual std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> animate(double duration, ::margelo::nitro::renderer::harmony::AnimationCurve curve, const Callback<void()>& animations) = 0;
-    virtual std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> animateSpring(double duration, double dampingRatio, const Callback<void()>& animations) = 0;
+    virtual std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> animate(double duration, ::margelo::nitro::renderer::harmony::AnimationCurve curve, const ::margelo::nitro::Callback<void()>& animations) = 0;
+    virtual std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> animateSpring(double duration, double dampingRatio, const ::margelo::nitro::Callback<void()>& animations) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::renderer::harmony

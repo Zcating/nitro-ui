@@ -36,7 +36,7 @@ napi_value callMethod_0(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void()> arg0 = NapiConverter<Callback<void()>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void()> arg0 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value0);
     napi_value value1 = 1 < argc ? args[1] : undefined;
     double arg1 = NapiConverter<double>::fromNapi(env, value1);
     auto self = unwrapHybrid<::margelo::nitro::core::harmony::HybridTimersSpec>(env, thisArg);
@@ -84,7 +84,7 @@ napi_value callMethod_2(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void()> arg0 = NapiConverter<Callback<void()>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void()> arg0 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value0);
     napi_value value1 = 1 < argc ? args[1] : undefined;
     double arg1 = NapiConverter<double>::fromNapi(env, value1);
     auto self = unwrapHybrid<::margelo::nitro::core::harmony::HybridTimersSpec>(env, thisArg);

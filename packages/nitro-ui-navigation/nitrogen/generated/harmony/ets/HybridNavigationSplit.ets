@@ -347,7 +347,7 @@ export class HybridNavigationSplit {
 
   /** `addOnDisplayModeChangedListener(listener: callback): struct` */
   addOnDisplayModeChangedListener(listener: (displayMode: SplitDisplayMode) => void): ListenerSubscription {
-    const raw = this.native.addOnDisplayModeChangedListener(HybridNavigationSplit.__toNative_Callback_void___margelo__nitro__navigation__harmony__SplitDisplayMode_displayMode__(listener));
+    const raw = this.native.addOnDisplayModeChangedListener(HybridNavigationSplit.__toNative___margelo__nitro__Callback_void___margelo__nitro__navigation__harmony__SplitDisplayMode_displayMode__(listener));
     return HybridNavigationSplit.__fromNative___margelo__nitro__renderer__harmony__ListenerSubscription(raw);
   }
 
@@ -441,7 +441,7 @@ export class HybridNavigationSplit {
     return value as ListenerSubscription;
   }
 
-  private static __toNative_Callback_void___margelo__nitro__navigation__harmony__SplitDisplayMode_displayMode__(value: ((displayMode: SplitDisplayMode) => void)): (displayMode: string) => void {
+  private static __toNative___margelo__nitro__Callback_void___margelo__nitro__navigation__harmony__SplitDisplayMode_displayMode__(value: ((displayMode: SplitDisplayMode) => void)): (displayMode: string) => void {
     return (displayMode: string): void => {
       value(HybridNavigationSplit.__fromNative___margelo__nitro__navigation__harmony__SplitDisplayMode(displayMode));
     };

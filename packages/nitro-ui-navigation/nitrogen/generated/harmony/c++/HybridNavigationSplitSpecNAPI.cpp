@@ -1308,7 +1308,7 @@ napi_value callMethod_14(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     ::margelo::nitro::renderer::harmony::AnimationCurve arg1 = NapiConverter<::margelo::nitro::renderer::harmony::AnimationCurve>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
-    Callback<void()> arg2 = NapiConverter<Callback<void()>>::fromNapi(env, value2);
+    ::margelo::nitro::Callback<void()> arg2 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value2);
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationSplitSpec>(env, thisArg);
         std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> result = self->animate(arg0, arg1, arg2);
     return NapiConverter<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec>>::toNapi(env, result);
@@ -1335,7 +1335,7 @@ napi_value callMethod_15(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     double arg1 = NapiConverter<double>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
-    Callback<void()> arg2 = NapiConverter<Callback<void()>>::fromNapi(env, value2);
+    ::margelo::nitro::Callback<void()> arg2 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value2);
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationSplitSpec>(env, thisArg);
         std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> result = self->animateSpring(arg0, arg1, arg2);
     return NapiConverter<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec>>::toNapi(env, result);
@@ -1402,7 +1402,7 @@ napi_value callMethod_18(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void(bool isCollapsed)> arg0 = NapiConverter<Callback<void(bool isCollapsed)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void(bool isCollapsed)> arg0 = NapiConverter<::margelo::nitro::Callback<void(bool isCollapsed)>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationSplitSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnCollapsedChangedListener(arg0);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);
@@ -1425,7 +1425,7 @@ napi_value callMethod_19(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void(double count)> arg0 = NapiConverter<Callback<void(double count)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void(double count)> arg0 = NapiConverter<::margelo::nitro::Callback<void(double count)>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationSplitSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnPopListener(arg0);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);
@@ -1469,7 +1469,7 @@ napi_value callMethod_21(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void(::margelo::nitro::navigation::harmony::SplitDisplayMode displayMode)> arg0 = NapiConverter<Callback<void(::margelo::nitro::navigation::harmony::SplitDisplayMode displayMode)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void(::margelo::nitro::navigation::harmony::SplitDisplayMode displayMode)> arg0 = NapiConverter<::margelo::nitro::Callback<void(::margelo::nitro::navigation::harmony::SplitDisplayMode displayMode)>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationSplitSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnDisplayModeChangedListener(arg0);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);
@@ -1534,7 +1534,7 @@ napi_value callMethod_24(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void()> arg0 = NapiConverter<Callback<void()>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void()> arg0 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationSplitSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnInspectorHiddenListener(arg0);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);

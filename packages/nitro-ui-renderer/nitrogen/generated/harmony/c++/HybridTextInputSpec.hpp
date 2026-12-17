@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUIRendererTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 #include "HybridViewSpec.hpp"
 
 #include <cstdint>
@@ -26,16 +28,22 @@
 
 namespace margelo::nitro::renderer::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `TextInput` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridTextInput`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridTextInput`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridTextInputSpec : public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
+  class HybridTextInputSpec : public virtual ::margelo::nitro::HybridObject, public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::renderer::harmony::HybridViewSpec::Class;
+      static constexpr const char* name = "TextInput";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridTextInputSpec() = default;
     virtual ~HybridTextInputSpec() = default;
 
     // Properties
@@ -49,12 +57,17 @@ namespace margelo::nitro::renderer::harmony {
 
     // Methods
     virtual void setText(const std::string& text) = 0;
-    virtual void setOnBeforeTextChange(const std::optional<Callback<std::string(const ::margelo::nitro::renderer::harmony::TextInputEdit& edit)>>& callback) = 0;
+    virtual void setOnBeforeTextChange(const std::optional<::margelo::nitro::Callback<std::string(const ::margelo::nitro::renderer::harmony::TextInputEdit& edit)>>& callback) = 0;
     virtual bool focus() = 0;
     virtual bool blur() = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnTextChangedListener(const Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)>& listener) = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnSelectionChangedListener(const Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)>& listener) = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnLayoutInvalidatedListener(const Callback<void()>& listener) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnTextChangedListener(const ::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)>& listener) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnSelectionChangedListener(const ::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)>& listener) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnLayoutInvalidatedListener(const ::margelo::nitro::Callback<void()>& listener) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::renderer::harmony

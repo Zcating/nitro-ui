@@ -39,7 +39,7 @@ export class HybridImageFactory {
 
   static createBlankImageAsync(width: number, height: number, enableAlpha: boolean, fill?: Color): Promise<HybridImage> {
     const raw = static_ImageFactory_createBlankImageAsync(width, height, enableAlpha, fill);
-    return HybridImageFactory.__fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
+    return HybridImageFactory.__fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
   }
 
   static loadFromFile(filePath: string): HybridImage {
@@ -49,7 +49,7 @@ export class HybridImageFactory {
 
   static loadFromFileAsync(filePath: string): Promise<HybridImage> {
     const raw = static_ImageFactory_loadFromFileAsync(filePath);
-    return HybridImageFactory.__fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
+    return HybridImageFactory.__fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
   }
 
   static loadFromResources(name: string): HybridImage {
@@ -59,7 +59,7 @@ export class HybridImageFactory {
 
   static loadFromResourcesAsync(name: string): Promise<HybridImage> {
     const raw = static_ImageFactory_loadFromResourcesAsync(name);
-    return HybridImageFactory.__fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
+    return HybridImageFactory.__fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
   }
 
   static hasResource(name: string): boolean {
@@ -79,7 +79,7 @@ export class HybridImageFactory {
 
   static loadFromRawPixelDataAsync(data: RawPixelData, allowGpu?: boolean): Promise<HybridImage> {
     const raw = static_ImageFactory_loadFromRawPixelDataAsync(data, allowGpu);
-    return HybridImageFactory.__fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
+    return HybridImageFactory.__fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
   }
 
   static loadFromEncodedImageData(data: ArrayBuffer): HybridImage {
@@ -89,14 +89,14 @@ export class HybridImageFactory {
 
   static loadFromEncodedImageDataAsync(data: ArrayBuffer): Promise<HybridImage> {
     const raw = static_ImageFactory_loadFromEncodedImageDataAsync(data);
-    return HybridImageFactory.__fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
+    return HybridImageFactory.__fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
   }
 
   private static __fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec_(value: Object): HybridImage {
     return HybridImage.__wrap(value);
   }
 
-  private static __fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(value: Promise<Object>): Promise<HybridImage> {
+  private static __fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(value: Promise<Object>): Promise<HybridImage> {
     return value.then((result: Object): HybridImage => HybridImageFactory.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec_(result));
   }
 }

@@ -51,7 +51,7 @@ export class HybridAppearance {
 
   /** `addOnColorSchemeChangedListener(listener: callback): struct` */
   addOnColorSchemeChangedListener(listener: (colorScheme: ColorSchemeName) => void): ListenerSubscription {
-    const raw = this.native.addOnColorSchemeChangedListener(HybridAppearance.__toNative_Callback_void___margelo__nitro__renderer__harmony__ColorSchemeName_colorScheme__(listener));
+    const raw = this.native.addOnColorSchemeChangedListener(HybridAppearance.__toNative___margelo__nitro__Callback_void___margelo__nitro__renderer__harmony__ColorSchemeName_colorScheme__(listener));
     return HybridAppearance.__fromNative___margelo__nitro__renderer__harmony__ListenerSubscription(raw);
   }
 
@@ -64,7 +64,7 @@ export class HybridAppearance {
     return value as ColorSchemeName;
   }
 
-  private static __toNative_Callback_void___margelo__nitro__renderer__harmony__ColorSchemeName_colorScheme__(value: ((colorScheme: ColorSchemeName) => void)): (colorScheme: string) => void {
+  private static __toNative___margelo__nitro__Callback_void___margelo__nitro__renderer__harmony__ColorSchemeName_colorScheme__(value: ((colorScheme: ColorSchemeName) => void)): (colorScheme: string) => void {
     return (colorScheme: string): void => {
       value(HybridAppearance.__fromNative___margelo__nitro__renderer__harmony__ColorSchemeName(colorScheme));
     };

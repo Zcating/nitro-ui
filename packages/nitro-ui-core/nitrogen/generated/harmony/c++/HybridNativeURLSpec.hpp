@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUICoreTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -25,16 +27,22 @@ namespace margelo::nitro::core::harmony { class HybridNativeURLSpec; }
 
 namespace margelo::nitro::core::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `NativeURL` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridNativeURL`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridNativeURL`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridNativeURLSpec : public virtual ::margelo::nitro::harmony::HybridObject {
+  class HybridNativeURLSpec : public virtual ::margelo::nitro::HybridObject {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::HybridObject::Class;
+      static constexpr const char* name = "NativeURL";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridNativeURLSpec() = default;
     virtual ~HybridNativeURLSpec() = default;
 
     // Properties
@@ -61,6 +69,11 @@ namespace margelo::nitro::core::harmony {
 
     // Methods
     virtual bool setHref(const std::string& value) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::core::harmony

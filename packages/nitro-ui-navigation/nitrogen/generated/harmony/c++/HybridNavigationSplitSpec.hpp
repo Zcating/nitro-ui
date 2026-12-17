@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUINavigationTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 #include "HybridViewSpec.hpp"
 #include "NitroUIRendererTypes.hpp"
 
@@ -27,16 +29,22 @@ namespace margelo::nitro::renderer::harmony { class HybridViewControllerSpec; }
 
 namespace margelo::nitro::navigation::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `NavigationSplit` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridNavigationSplit`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridNavigationSplit`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridNavigationSplitSpec : public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
+  class HybridNavigationSplitSpec : public virtual ::margelo::nitro::HybridObject, public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::renderer::harmony::HybridViewSpec::Class;
+      static constexpr const char* name = "NavigationSplit";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridNavigationSplitSpec() = default;
     virtual ~HybridNavigationSplitSpec() = default;
 
     // Properties
@@ -66,13 +74,18 @@ namespace margelo::nitro::navigation::harmony {
     // Methods
     virtual void attachTo(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewControllerSpec>& parent) = 0;
     virtual void removeFromParent() = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnCollapsedChangedListener(const Callback<void(bool isCollapsed)>& listener) = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnPopListener(const Callback<void(double count)>& listener) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnCollapsedChangedListener(const ::margelo::nitro::Callback<void(bool isCollapsed)>& listener) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnPopListener(const ::margelo::nitro::Callback<void(double count)>& listener) = 0;
     virtual void restoreScreens() = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnDisplayModeChangedListener(const Callback<void(::margelo::nitro::navigation::harmony::SplitDisplayMode displayMode)>& listener) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnDisplayModeChangedListener(const ::margelo::nitro::Callback<void(::margelo::nitro::navigation::harmony::SplitDisplayMode displayMode)>& listener) = 0;
     virtual void showSidebar() = 0;
     virtual void hideSidebar() = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnInspectorHiddenListener(const Callback<void()>& listener) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnInspectorHiddenListener(const ::margelo::nitro::Callback<void()>& listener) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::navigation::harmony

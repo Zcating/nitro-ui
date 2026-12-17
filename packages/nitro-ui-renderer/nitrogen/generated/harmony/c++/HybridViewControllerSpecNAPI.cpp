@@ -76,7 +76,7 @@ napi_value callMethod_0(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void(double inset)> arg0 = NapiConverter<Callback<void(double inset)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void(double inset)> arg0 = NapiConverter<::margelo::nitro::Callback<void(double inset)>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridViewControllerSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnKeyboardInsetChangedListener(arg0);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);
@@ -99,7 +99,7 @@ napi_value callMethod_1(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void(const ::margelo::nitro::renderer::harmony::EdgeInsets& insets)> arg0 = NapiConverter<Callback<void(const ::margelo::nitro::renderer::harmony::EdgeInsets& insets)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::EdgeInsets& insets)> arg0 = NapiConverter<::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::EdgeInsets& insets)>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridViewControllerSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnSafeAreaInsetsChangedListener(arg0);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);
@@ -122,7 +122,7 @@ napi_value callMethod_2(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void(const ::margelo::nitro::renderer::harmony::Size& size)> arg0 = NapiConverter<Callback<void(const ::margelo::nitro::renderer::harmony::Size& size)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::Size& size)> arg0 = NapiConverter<::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::Size& size)>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridViewControllerSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnSizeChangedListener(arg0);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);
@@ -149,7 +149,7 @@ napi_value callMethod_3(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     bool arg1 = NapiConverter<bool>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
-    Callback<void()> arg2 = NapiConverter<Callback<void()>>::fromNapi(env, value2);
+    ::margelo::nitro::Callback<void()> arg2 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value2);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridViewControllerSpec>(env, thisArg);
         self->present(arg0, arg1, arg2);
     return undefinedToNapi(env);
@@ -174,7 +174,7 @@ napi_value callMethod_4(napi_env env, napi_callback_info info) {
     napi_value value0 = 0 < argc ? args[0] : undefined;
     bool arg0 = NapiConverter<bool>::fromNapi(env, value0);
     napi_value value1 = 1 < argc ? args[1] : undefined;
-    Callback<void()> arg1 = NapiConverter<Callback<void()>>::fromNapi(env, value1);
+    ::margelo::nitro::Callback<void()> arg1 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value1);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridViewControllerSpec>(env, thisArg);
         self->dismiss(arg0, arg1);
     return undefinedToNapi(env);
@@ -201,7 +201,7 @@ napi_value callMethod_5(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     std::vector<::margelo::nitro::renderer::harmony::ModifierKey> arg1 = NapiConverter<std::vector<::margelo::nitro::renderer::harmony::ModifierKey>>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
-    Callback<void()> arg2 = NapiConverter<Callback<void()>>::fromNapi(env, value2);
+    ::margelo::nitro::Callback<void()> arg2 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value2);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridViewControllerSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnKeyPressedListener(arg0, arg1, arg2);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);

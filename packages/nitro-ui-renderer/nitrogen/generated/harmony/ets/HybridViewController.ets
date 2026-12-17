@@ -62,13 +62,13 @@ export class HybridViewController {
 
   /** `addOnSafeAreaInsetsChangedListener(listener: callback): struct` */
   addOnSafeAreaInsetsChangedListener(listener: (insets: EdgeInsets) => void): ListenerSubscription {
-    const raw = this.native.addOnSafeAreaInsetsChangedListener(HybridViewController.__toNative_Callback_void_const___margelo__nitro__renderer__harmony__EdgeInsets__insets__(listener));
+    const raw = this.native.addOnSafeAreaInsetsChangedListener(HybridViewController.__toNative___margelo__nitro__Callback_void_const___margelo__nitro__renderer__harmony__EdgeInsets__insets__(listener));
     return HybridViewController.__fromNative___margelo__nitro__renderer__harmony__ListenerSubscription(raw);
   }
 
   /** `addOnSizeChangedListener(listener: callback): struct` */
   addOnSizeChangedListener(listener: (size: Size) => void): ListenerSubscription {
-    const raw = this.native.addOnSizeChangedListener(HybridViewController.__toNative_Callback_void_const___margelo__nitro__renderer__harmony__Size__size__(listener));
+    const raw = this.native.addOnSizeChangedListener(HybridViewController.__toNative___margelo__nitro__Callback_void_const___margelo__nitro__renderer__harmony__Size__size__(listener));
     return HybridViewController.__fromNative___margelo__nitro__renderer__harmony__ListenerSubscription(raw);
   }
 
@@ -100,7 +100,7 @@ export class HybridViewController {
     return value as EdgeInsets;
   }
 
-  private static __toNative_Callback_void_const___margelo__nitro__renderer__harmony__EdgeInsets__insets__(value: ((insets: EdgeInsets) => void)): (insets: Object) => void {
+  private static __toNative___margelo__nitro__Callback_void_const___margelo__nitro__renderer__harmony__EdgeInsets__insets__(value: ((insets: EdgeInsets) => void)): (insets: Object) => void {
     return (insets: Object): void => {
       value(HybridViewController.__fromNative___margelo__nitro__renderer__harmony__EdgeInsets(insets));
     };
@@ -110,7 +110,7 @@ export class HybridViewController {
     return value as Size;
   }
 
-  private static __toNative_Callback_void_const___margelo__nitro__renderer__harmony__Size__size__(value: ((size: Size) => void)): (size: Object) => void {
+  private static __toNative___margelo__nitro__Callback_void_const___margelo__nitro__renderer__harmony__Size__size__(value: ((size: Size) => void)): (size: Object) => void {
     return (size: Object): void => {
       value(HybridViewController.__fromNative___margelo__nitro__renderer__harmony__Size(size));
     };

@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUICoreTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -25,16 +27,22 @@
 
 namespace margelo::nitro::core::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `Linking` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridLinking`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridLinking`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridLinkingSpec : public virtual ::margelo::nitro::harmony::HybridObject {
+  class HybridLinkingSpec : public virtual ::margelo::nitro::HybridObject {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::HybridObject::Class;
+      static constexpr const char* name = "Linking";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridLinkingSpec() = default;
     virtual ~HybridLinkingSpec() = default;
 
     // Properties
@@ -42,6 +50,11 @@ namespace margelo::nitro::core::harmony {
 
     // Methods
 
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::core::harmony

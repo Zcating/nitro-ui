@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUICoreTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -25,26 +27,37 @@
 
 namespace margelo::nitro::core::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `Timers` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridTimers`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridTimers`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridTimersSpec : public virtual ::margelo::nitro::harmony::HybridObject {
+  class HybridTimersSpec : public virtual ::margelo::nitro::HybridObject {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::HybridObject::Class;
+      static constexpr const char* name = "Timers";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridTimersSpec() = default;
     virtual ~HybridTimersSpec() = default;
 
     // Properties
 
 
     // Methods
-    virtual double setTimeout(const Callback<void()>& callback, double ms) = 0;
+    virtual double setTimeout(const ::margelo::nitro::Callback<void()>& callback, double ms) = 0;
     virtual void clearTimeout(double id) = 0;
-    virtual double setInterval(const Callback<void()>& callback, double ms) = 0;
+    virtual double setInterval(const ::margelo::nitro::Callback<void()>& callback, double ms) = 0;
     virtual void clearInterval(double id) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::core::harmony

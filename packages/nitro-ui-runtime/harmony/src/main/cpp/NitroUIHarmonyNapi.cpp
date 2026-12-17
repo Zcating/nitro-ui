@@ -3,10 +3,10 @@
 #include "HarmonyDispatcher.hpp"
 #include "HarmonyPlatform.hpp"
 
-#include "NitroUIRendererMeta.generated.hpp"
-#include "NitroUICoreMeta.generated.hpp"
-#include "NitroUINavigationMeta.generated.hpp"
-#include "NitroUIGlassMeta.generated.hpp"
+#include "NitroUICoreHarmonyAutolinking.hpp"
+#include "NitroGlassHarmonyAutolinking.hpp"
+#include "NitroUINavigationHarmonyAutolinking.hpp"
+#include "NitroUIRendererHarmonyAutolinking.hpp"
 
 #include <NitroModules/InstallNitro.hpp>
 #include <NitroUILayout/InstallHermesBindings.hpp>

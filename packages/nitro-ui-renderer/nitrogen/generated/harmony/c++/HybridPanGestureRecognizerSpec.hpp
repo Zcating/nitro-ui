@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUIRendererTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 #include "HybridGestureRecognizerSpec.hpp"
 
 #include <cstdint>
@@ -27,16 +29,22 @@ namespace margelo::nitro::renderer::harmony { class HybridPanGestureRecognizerSp
 
 namespace margelo::nitro::renderer::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `PanGestureRecognizer` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridPanGestureRecognizer`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridPanGestureRecognizer`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridPanGestureRecognizerSpec : public virtual ::margelo::nitro::renderer::harmony::HybridGestureRecognizerSpec {
+  class HybridPanGestureRecognizerSpec : public virtual ::margelo::nitro::HybridObject, public virtual ::margelo::nitro::renderer::harmony::HybridGestureRecognizerSpec {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::renderer::harmony::HybridGestureRecognizerSpec::Class;
+      static constexpr const char* name = "PanGestureRecognizer";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridPanGestureRecognizerSpec() = default;
     virtual ~HybridPanGestureRecognizerSpec() = default;
 
     // Properties
@@ -44,14 +52,19 @@ namespace margelo::nitro::renderer::harmony {
     virtual void setMaximumNumberOfTouches(double maximumNumberOfTouches) = 0;
     virtual double getMinimumNumberOfTouches() = 0;
     virtual void setMinimumNumberOfTouches(double minimumNumberOfTouches) = 0;
-    virtual std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridPanGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> getGestureRecognizerShouldBegin() = 0;
-    virtual void setGestureRecognizerShouldBegin(const std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridPanGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>& gestureRecognizerShouldBegin) = 0;
-    virtual std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridPanGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> getOnPan() = 0;
-    virtual void setOnPan(const std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridPanGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>& onPan) = 0;
+    virtual std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridPanGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> getGestureRecognizerShouldBegin() = 0;
+    virtual void setGestureRecognizerShouldBegin(const std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridPanGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>& gestureRecognizerShouldBegin) = 0;
+    virtual std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridPanGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> getOnPan() = 0;
+    virtual void setOnPan(const std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridPanGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>& onPan) = 0;
 
     // Methods
     virtual ::margelo::nitro::renderer::harmony::Point translation(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& inParent) = 0;
     virtual ::margelo::nitro::renderer::harmony::Point velocity(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& inParent) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::renderer::harmony

@@ -8,6 +8,12 @@
 #pragma once
 
 #include "NitroHarmonyTypes.hpp"
+#include <NitroModules/JSIConverter.hpp>
+#include <NitroModules/JSIHelpers.hpp>
+#include <NitroModules/NitroDefines.hpp>
+#include <NitroModules/NitroHash.hpp>
+#include <NitroModules/NumberUtils.hpp>
+#include <NitroModules/PropNameIDCache.hpp>
 #include "NitroUIRendererTypes.hpp"
 
 #include <cstdint>
@@ -15,17 +21,15 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <unordered_map>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 #include <vector>
 
 namespace margelo::nitro::navigation::harmony {
-
-  using namespace ::margelo::nitro::harmony;
 
   enum class SplitDisplayMode {
     AUTOMATIC = 0,
@@ -74,25 +78,308 @@ namespace margelo::nitro::navigation::harmony {
   }
 
   struct AndroidBackTransitionInput final {
+  public:
     double progress{};
     double completion{};
     ::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge swipeEdge{};
     double touchOffsetY{};
     double width{};
     double height{};
+
+  public:
+    explicit AndroidBackTransitionInput(double progress, double completion, ::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge swipeEdge, double touchOffsetY, double width, double height) : progress(progress), completion(completion), swipeEdge(swipeEdge), touchOffsetY(touchOffsetY), width(width), height(height) {}
+    AndroidBackTransitionInput() = default;
   };
 
   struct AndroidBackTransitionStyle final {
+  public:
     std::optional<double> scale{};
     std::optional<double> translateX{};
     std::optional<double> translateY{};
     std::optional<double> opacity{};
     std::optional<double> cornerRadius{};
+
+  public:
+    explicit AndroidBackTransitionStyle(std::optional<double> scale, std::optional<double> translateX, std::optional<double> translateY, std::optional<double> opacity, std::optional<double> cornerRadius) : scale(std::move(scale)), translateX(std::move(translateX)), translateY(std::move(translateY)), opacity(std::move(opacity)), cornerRadius(std::move(cornerRadius)) {}
+    AndroidBackTransitionStyle() = default;
   };
 
   struct AndroidBackTransitionFrame final {
+  public:
     std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle> outgoing{};
     std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle> incoming{};
+
+  public:
+    explicit AndroidBackTransitionFrame(std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle> outgoing, std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle> incoming) : outgoing(std::move(outgoing)), incoming(std::move(incoming)) {}
+    AndroidBackTransitionFrame() = default;
   };
 
 } // namespace margelo::nitro::navigation::harmony
+
+namespace margelo::nitro {
+
+template <>
+struct JSIConverter<::margelo::nitro::navigation::harmony::SplitDisplayMode> final {
+  static inline ::margelo::nitro::navigation::harmony::SplitDisplayMode fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("automatic"): return ::margelo::nitro::navigation::harmony::SplitDisplayMode::AUTOMATIC;
+      case hashString("detailOnly"): return ::margelo::nitro::navigation::harmony::SplitDisplayMode::DETAILONLY;
+      case hashString("sidebarBesideDetail"): return ::margelo::nitro::navigation::harmony::SplitDisplayMode::SIDEBARBESIDEDETAIL;
+      case hashString("sidebarOverDetail"): return ::margelo::nitro::navigation::harmony::SplitDisplayMode::SIDEBAROVERDETAIL;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum SplitDisplayMode - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::navigation::harmony::SplitDisplayMode arg) {
+    switch (arg) {
+      case ::margelo::nitro::navigation::harmony::SplitDisplayMode::AUTOMATIC: return JSIConverter<std::string>::toJSI(runtime, "automatic");
+      case ::margelo::nitro::navigation::harmony::SplitDisplayMode::DETAILONLY: return JSIConverter<std::string>::toJSI(runtime, "detailOnly");
+      case ::margelo::nitro::navigation::harmony::SplitDisplayMode::SIDEBARBESIDEDETAIL: return JSIConverter<std::string>::toJSI(runtime, "sidebarBesideDetail");
+      case ::margelo::nitro::navigation::harmony::SplitDisplayMode::SIDEBAROVERDETAIL: return JSIConverter<std::string>::toJSI(runtime, "sidebarOverDetail");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert SplitDisplayMode to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("automatic"):
+      case hashString("detailOnly"):
+      case hashString("sidebarBesideDetail"):
+      case hashString("sidebarOverDetail"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::navigation::harmony::SplitBehavior> final {
+  static inline ::margelo::nitro::navigation::harmony::SplitBehavior fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("automatic"): return ::margelo::nitro::navigation::harmony::SplitBehavior::AUTOMATIC;
+      case hashString("tile"): return ::margelo::nitro::navigation::harmony::SplitBehavior::TILE;
+      case hashString("overlay"): return ::margelo::nitro::navigation::harmony::SplitBehavior::OVERLAY;
+      case hashString("displace"): return ::margelo::nitro::navigation::harmony::SplitBehavior::DISPLACE;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum SplitBehavior - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::navigation::harmony::SplitBehavior arg) {
+    switch (arg) {
+      case ::margelo::nitro::navigation::harmony::SplitBehavior::AUTOMATIC: return JSIConverter<std::string>::toJSI(runtime, "automatic");
+      case ::margelo::nitro::navigation::harmony::SplitBehavior::TILE: return JSIConverter<std::string>::toJSI(runtime, "tile");
+      case ::margelo::nitro::navigation::harmony::SplitBehavior::OVERLAY: return JSIConverter<std::string>::toJSI(runtime, "overlay");
+      case ::margelo::nitro::navigation::harmony::SplitBehavior::DISPLACE: return JSIConverter<std::string>::toJSI(runtime, "displace");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert SplitBehavior to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("automatic"):
+      case hashString("tile"):
+      case hashString("overlay"):
+      case hashString("displace"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge> final {
+  static inline ::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    int integer = doubleToInt(arg.asNumber());
+    switch (integer) {
+      case 0: return ::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge::LEFT;
+      case 1: return ::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge::RIGHT;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert " + arg.toString(runtime).utf8(runtime) + " to enum AndroidBackSwipeEdge - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge arg) {
+    int enumValue = static_cast<int>(arg);
+    return JSIConverter<int>::toJSI(runtime, enumValue);
+  }
+  static inline bool canConvert(jsi::Runtime&, const jsi::Value& value) {
+    if (!value.isNumber()) {
+      return false;
+    }
+    auto integer = tryDoubleToInt(value.getNumber());
+    if (!integer.has_value()) {
+      return false;
+    }
+    switch (*integer) {
+      case 0:
+      case 1:
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::navigation::harmony::ScreenPresentation> final {
+  static inline ::margelo::nitro::navigation::harmony::ScreenPresentation fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("card"): return ::margelo::nitro::navigation::harmony::ScreenPresentation::CARD;
+      case hashString("modal"): return ::margelo::nitro::navigation::harmony::ScreenPresentation::MODAL;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum ScreenPresentation - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::navigation::harmony::ScreenPresentation arg) {
+    switch (arg) {
+      case ::margelo::nitro::navigation::harmony::ScreenPresentation::CARD: return JSIConverter<std::string>::toJSI(runtime, "card");
+      case ::margelo::nitro::navigation::harmony::ScreenPresentation::MODAL: return JSIConverter<std::string>::toJSI(runtime, "modal");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert ScreenPresentation to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("card"):
+      case hashString("modal"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::navigation::harmony::AndroidBackTransitionInput> final {
+  static ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput(
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "progress"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "completion"))),
+      JSIConverter<::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "swipeEdge"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "touchOffsetY"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "progress"), JSIConverter<double>::toJSI(runtime, arg.progress));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "completion"), JSIConverter<double>::toJSI(runtime, arg.completion));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "swipeEdge"), JSIConverter<::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge>::toJSI(runtime, arg.swipeEdge));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "touchOffsetY"), JSIConverter<double>::toJSI(runtime, arg.touchOffsetY));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "width"), JSIConverter<double>::toJSI(runtime, arg.width));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "height"), JSIConverter<double>::toJSI(runtime, arg.height));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "progress")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "completion")))) return false;
+    if (!JSIConverter<::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "swipeEdge")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "touchOffsetY")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle> final {
+  static ::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle(
+      JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "scale"))),
+      JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "translateX"))),
+      JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "translateY"))),
+      JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "opacity"))),
+      JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "cornerRadius")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "scale"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.scale));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "translateX"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.translateX));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "translateY"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.translateY));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "opacity"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.opacity));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "cornerRadius"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.cornerRadius));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "scale")))) return false;
+    if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "translateX")))) return false;
+    if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "translateY")))) return false;
+    if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "opacity")))) return false;
+    if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "cornerRadius")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame> final {
+  static ::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(
+      JSIConverter<std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "outgoing"))),
+      JSIConverter<std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "incoming")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "outgoing"), JSIConverter<std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle>>::toJSI(runtime, arg.outgoing));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "incoming"), JSIConverter<std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle>>::toJSI(runtime, arg.incoming));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "outgoing")))) return false;
+    if (!JSIConverter<std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "incoming")))) return false;
+    return true;
+  }
+};
+
+} // namespace margelo::nitro

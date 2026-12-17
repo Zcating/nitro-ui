@@ -80,18 +80,18 @@ export class HybridTapGestureRecognizer {
 
   get gestureRecognizerShouldBegin(): ((recognizer: HybridTapGestureRecognizer, view: HybridView) => boolean) | undefined {
     const raw = this.native.gestureRecognizerShouldBegin;
-    return HybridTapGestureRecognizer.__fromNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
+    return HybridTapGestureRecognizer.__fromNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
   }
   set gestureRecognizerShouldBegin(value: ((recognizer: HybridTapGestureRecognizer, view: HybridView) => boolean) | undefined) {
-    this.native.gestureRecognizerShouldBegin = HybridTapGestureRecognizer.__toNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
+    this.native.gestureRecognizerShouldBegin = HybridTapGestureRecognizer.__toNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
   }
 
   get onTap(): ((recognizer: HybridTapGestureRecognizer, view: HybridView) => void) | undefined {
     const raw = this.native.onTap;
-    return HybridTapGestureRecognizer.__fromNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
+    return HybridTapGestureRecognizer.__fromNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
   }
   set onTap(value: ((recognizer: HybridTapGestureRecognizer, view: HybridView) => void) | undefined) {
-    this.native.onTap = HybridTapGestureRecognizer.__toNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
+    this.native.onTap = HybridTapGestureRecognizer.__toNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
   }
 
   private static __fromNative___margelo__nitro__renderer__harmony__GestureRecognizerState(value: number): GestureRecognizerState {
@@ -106,18 +106,18 @@ export class HybridTapGestureRecognizer {
     return value.__nitroNative();
   }
 
-  private static __fromNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => boolean): ((recognizer: HybridTapGestureRecognizer, view: HybridView) => boolean) {
+  private static __fromNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => boolean): ((recognizer: HybridTapGestureRecognizer, view: HybridView) => boolean) {
     return (recognizer: HybridTapGestureRecognizer, view: HybridView): boolean => {
       const result: boolean = value(HybridTapGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec_(recognizer), HybridTapGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
       return result;
     };
   }
 
-  private static __fromNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => boolean) | undefined): (((recognizer: HybridTapGestureRecognizer, view: HybridView) => boolean) | undefined) {
+  private static __fromNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => boolean) | undefined): (((recognizer: HybridTapGestureRecognizer, view: HybridView) => boolean) | undefined) {
     if (value === undefined) {
       return undefined;
     }
-    return HybridTapGestureRecognizer.__fromNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridTapGestureRecognizer.__fromNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 
   private static __fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec_(value: Object): HybridTapGestureRecognizer {
@@ -128,43 +128,43 @@ export class HybridTapGestureRecognizer {
     return HybridView.__wrap(value);
   }
 
-  private static __toNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridTapGestureRecognizer, view: HybridView) => boolean)): (recognizer: Object, view: Object) => boolean {
+  private static __toNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridTapGestureRecognizer, view: HybridView) => boolean)): (recognizer: Object, view: Object) => boolean {
     return (recognizer: Object, view: Object): boolean => {
       const result: boolean = value(HybridTapGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec_(recognizer), HybridTapGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
       return result;
     };
   }
 
-  private static __toNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridTapGestureRecognizer, view: HybridView) => boolean) | undefined)): ((recognizer: Object, view: Object) => boolean) | undefined {
+  private static __toNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridTapGestureRecognizer, view: HybridView) => boolean) | undefined)): ((recognizer: Object, view: Object) => boolean) | undefined {
     if (value === undefined) {
       return undefined;
     }
-    return HybridTapGestureRecognizer.__toNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridTapGestureRecognizer.__toNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 
-  private static __fromNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => void): ((recognizer: HybridTapGestureRecognizer, view: HybridView) => void) {
+  private static __fromNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => void): ((recognizer: HybridTapGestureRecognizer, view: HybridView) => void) {
     return (recognizer: HybridTapGestureRecognizer, view: HybridView): void => {
       value(HybridTapGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec_(recognizer), HybridTapGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
     };
   }
 
-  private static __fromNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => void) | undefined): (((recognizer: HybridTapGestureRecognizer, view: HybridView) => void) | undefined) {
+  private static __fromNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => void) | undefined): (((recognizer: HybridTapGestureRecognizer, view: HybridView) => void) | undefined) {
     if (value === undefined) {
       return undefined;
     }
-    return HybridTapGestureRecognizer.__fromNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridTapGestureRecognizer.__fromNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 
-  private static __toNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridTapGestureRecognizer, view: HybridView) => void)): (recognizer: Object, view: Object) => void {
+  private static __toNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridTapGestureRecognizer, view: HybridView) => void)): (recognizer: Object, view: Object) => void {
     return (recognizer: Object, view: Object): void => {
       value(HybridTapGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec_(recognizer), HybridTapGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
     };
   }
 
-  private static __toNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridTapGestureRecognizer, view: HybridView) => void) | undefined)): ((recognizer: Object, view: Object) => void) | undefined {
+  private static __toNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridTapGestureRecognizer, view: HybridView) => void) | undefined)): ((recognizer: Object, view: Object) => void) | undefined {
     if (value === undefined) {
       return undefined;
     }
-    return HybridTapGestureRecognizer.__toNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridTapGestureRecognizer.__toNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridTapGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 }

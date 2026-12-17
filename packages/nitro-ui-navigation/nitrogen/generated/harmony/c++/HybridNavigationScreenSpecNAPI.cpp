@@ -615,8 +615,8 @@ napi_value getProperty_18(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationScreenSpec>(env, thisArg);
-    std::optional<Callback<void()>> result = self->getOnAndroidBackPress();
-    return NapiConverter<std::optional<Callback<void()>>>::toNapi(env, result);
+    std::optional<::margelo::nitro::Callback<void()>> result = self->getOnAndroidBackPress();
+    return NapiConverter<std::optional<::margelo::nitro::Callback<void()>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -636,7 +636,7 @@ napi_value setProperty_18(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationScreenSpec>(env, thisArg);
-    std::optional<Callback<void()>> value = NapiConverter<std::optional<Callback<void()>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
+    std::optional<::margelo::nitro::Callback<void()>> value = NapiConverter<std::optional<::margelo::nitro::Callback<void()>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
     self->setOnAndroidBackPress(value);
     return undefinedToNapi(env);
   } catch (const std::exception& exception) {
@@ -658,8 +658,8 @@ napi_value getProperty_19(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationScreenSpec>(env, thisArg);
-    std::optional<Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>> result = self->getAndroidBackTransition();
-    return NapiConverter<std::optional<Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>>>::toNapi(env, result);
+    std::optional<::margelo::nitro::Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>> result = self->getAndroidBackTransition();
+    return NapiConverter<std::optional<::margelo::nitro::Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -679,7 +679,7 @@ napi_value setProperty_19(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationScreenSpec>(env, thisArg);
-    std::optional<Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>> value = NapiConverter<std::optional<Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
+    std::optional<::margelo::nitro::Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>> value = NapiConverter<std::optional<::margelo::nitro::Callback<::margelo::nitro::navigation::harmony::AndroidBackTransitionFrame(const ::margelo::nitro::navigation::harmony::AndroidBackTransitionInput& input)>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
     self->setAndroidBackTransition(value);
     return undefinedToNapi(env);
   } catch (const std::exception& exception) {
@@ -1461,7 +1461,7 @@ napi_value callMethod_14(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     ::margelo::nitro::renderer::harmony::AnimationCurve arg1 = NapiConverter<::margelo::nitro::renderer::harmony::AnimationCurve>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
-    Callback<void()> arg2 = NapiConverter<Callback<void()>>::fromNapi(env, value2);
+    ::margelo::nitro::Callback<void()> arg2 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value2);
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationScreenSpec>(env, thisArg);
         std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> result = self->animate(arg0, arg1, arg2);
     return NapiConverter<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec>>::toNapi(env, result);
@@ -1488,7 +1488,7 @@ napi_value callMethod_15(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     double arg1 = NapiConverter<double>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
-    Callback<void()> arg2 = NapiConverter<Callback<void()>>::fromNapi(env, value2);
+    ::margelo::nitro::Callback<void()> arg2 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value2);
     auto self = unwrapHybrid<::margelo::nitro::navigation::harmony::HybridNavigationScreenSpec>(env, thisArg);
         std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> result = self->animateSpring(arg0, arg1, arg2);
     return NapiConverter<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec>>::toNapi(env, result);

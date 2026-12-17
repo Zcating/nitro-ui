@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUICoreTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -25,16 +27,22 @@
 
 namespace margelo::nitro::core::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `Performance` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridPerformance`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridPerformance`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridPerformanceSpec : public virtual ::margelo::nitro::harmony::HybridObject {
+  class HybridPerformanceSpec : public virtual ::margelo::nitro::HybridObject {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::HybridObject::Class;
+      static constexpr const char* name = "Performance";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridPerformanceSpec() = default;
     virtual ~HybridPerformanceSpec() = default;
 
     // Properties
@@ -42,6 +50,11 @@ namespace margelo::nitro::core::harmony {
 
     // Methods
     virtual double now() = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::core::harmony

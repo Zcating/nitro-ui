@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUIRendererTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -26,25 +28,36 @@ namespace margelo::nitro::renderer::harmony { class HybridImageViewSpec; }
 
 namespace margelo::nitro::renderer::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `ImageLoader` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridImageLoader`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridImageLoader`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridImageLoaderSpec : public virtual ::margelo::nitro::harmony::HybridObject {
+  class HybridImageLoaderSpec : public virtual ::margelo::nitro::HybridObject {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::HybridObject::Class;
+      static constexpr const char* name = "ImageLoader";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridImageLoaderSpec() = default;
     virtual ~HybridImageLoaderSpec() = default;
 
     // Properties
 
 
     // Methods
-    virtual Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> loadImage() = 0;
+    virtual ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> loadImage() = 0;
     virtual void requestImage(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageViewSpec>& forView) = 0;
     virtual void dropImage(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageViewSpec>& forView) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::renderer::harmony

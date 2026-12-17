@@ -8,6 +8,12 @@
 #pragma once
 
 #include "NitroHarmonyTypes.hpp"
+#include <NitroModules/JSIConverter.hpp>
+#include <NitroModules/JSIHelpers.hpp>
+#include <NitroModules/NitroDefines.hpp>
+#include <NitroModules/NitroHash.hpp>
+#include <NitroModules/NumberUtils.hpp>
+#include <NitroModules/PropNameIDCache.hpp>
 
 
 #include <cstdint>
@@ -15,17 +21,15 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <unordered_map>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 #include <vector>
 
 namespace margelo::nitro::renderer::harmony {
-
-  using namespace ::margelo::nitro::harmony;
 
   enum class ModifierKey {
     COMMAND = 0,
@@ -233,119 +237,1470 @@ namespace margelo::nitro::renderer::harmony {
   }
 
   struct Size final {
+  public:
     double width{};
     double height{};
+
+  public:
+    explicit Size(double width, double height) : width(width), height(height) {}
+    Size() = default;
   };
 
   struct EdgeInsets final {
+  public:
     double top{};
     double right{};
     double bottom{};
     double left{};
+
+  public:
+    explicit EdgeInsets(double top, double right, double bottom, double left) : top(top), right(right), bottom(bottom), left(left) {}
+    EdgeInsets() = default;
   };
 
   struct ListenerSubscription final {
-    Callback<void()> remove{};
+  public:
+    ::margelo::nitro::Callback<void()> remove{};
+
+  public:
+    explicit ListenerSubscription(::margelo::nitro::Callback<void()> remove) : remove(std::move(remove)) {}
+    ListenerSubscription() = default;
   };
 
   struct Frame final {
+  public:
     double x{};
     double y{};
     double width{};
     double height{};
+
+  public:
+    explicit Frame(double x, double y, double width, double height) : x(x), y(y), width(width), height(height) {}
+    Frame() = default;
   };
 
   struct Point3D final {
+  public:
     double x{};
     double y{};
     double z{};
+
+  public:
+    explicit Point3D(double x, double y, double z) : x(x), y(y), z(z) {}
+    Point3D() = default;
   };
 
   struct TextRange final {
+  public:
     double start{};
     double end{};
+
+  public:
+    explicit TextRange(double start, double end) : start(start), end(end) {}
+    TextRange() = default;
   };
 
   struct TextInputChange final {
+  public:
     std::string text{};
     std::optional<::margelo::nitro::renderer::harmony::TextRange> selectedTextRange{};
     std::optional<::margelo::nitro::renderer::harmony::TextRange> markedTextRange{};
+
+  public:
+    explicit TextInputChange(std::string text, std::optional<::margelo::nitro::renderer::harmony::TextRange> selectedTextRange, std::optional<::margelo::nitro::renderer::harmony::TextRange> markedTextRange) : text(std::move(text)), selectedTextRange(std::move(selectedTextRange)), markedTextRange(std::move(markedTextRange)) {}
+    TextInputChange() = default;
   };
 
   struct TextInputEdit final {
+  public:
     std::string text{};
     std::string proposedText{};
+
+  public:
+    explicit TextInputEdit(std::string text, std::string proposedText) : text(std::move(text)), proposedText(std::move(proposedText)) {}
+    TextInputEdit() = default;
   };
 
   struct ListItemDescriptor final {
+  public:
     std::string id{};
     std::string type{};
     double version{};
     std::optional<double> width{};
     std::optional<double> height{};
+
+  public:
+    explicit ListItemDescriptor(std::string id, std::string type, double version, std::optional<double> width, std::optional<double> height) : id(std::move(id)), type(std::move(type)), version(version), width(std::move(width)), height(std::move(height)) {}
+    ListItemDescriptor() = default;
   };
 
   struct KeyboardDismissOptions final {
+  public:
     std::optional<bool> animated{};
     std::optional<bool> keepFocus{};
+
+  public:
+    explicit KeyboardDismissOptions(std::optional<bool> animated, std::optional<bool> keepFocus) : animated(std::move(animated)), keepFocus(std::move(keepFocus)) {}
+    KeyboardDismissOptions() = default;
   };
 
   struct DropShadowOptions final {
+  public:
     double offsetX{};
     double offsetY{};
     double standardDeviation{};
     double color{};
+
+  public:
+    explicit DropShadowOptions(double offsetX, double offsetY, double standardDeviation, double color) : offsetX(offsetX), offsetY(offsetY), standardDeviation(standardDeviation), color(color) {}
+    DropShadowOptions() = default;
   };
 
   struct ImageLoaderOptions final {
+  public:
     std::optional<bool> allowCaching{};
     std::optional<bool> decodeOnLoad{};
+
+  public:
+    explicit ImageLoaderOptions(std::optional<bool> allowCaching, std::optional<bool> decodeOnLoad) : allowCaching(std::move(allowCaching)), decodeOnLoad(std::move(decodeOnLoad)) {}
+    ImageLoaderOptions() = default;
   };
 
   struct ImageResource final {
+  public:
     std::string resourceName{};
+
+  public:
+    explicit ImageResource(std::string resourceName) : resourceName(std::move(resourceName)) {}
+    ImageResource() = default;
   };
 
   struct RawPixelData final {
-    ArrayBuffer buffer{};
+  public:
+    ::margelo::nitro::ArrayBuffer buffer;
     double width{};
     double height{};
     ::margelo::nitro::renderer::harmony::PixelFormat pixelFormat{};
+
+  public:
+    explicit RawPixelData(::margelo::nitro::ArrayBuffer buffer, double width, double height, ::margelo::nitro::renderer::harmony::PixelFormat pixelFormat) : buffer(std::move(buffer)), width(width), height(height), pixelFormat(pixelFormat) {}
   };
 
   struct Color final {
+  public:
     double r{};
     double g{};
     double b{};
     std::optional<double> a{};
+
+  public:
+    explicit Color(double r, double g, double b, std::optional<double> a) : r(r), g(g), b(b), a(std::move(a)) {}
+    Color() = default;
   };
 
   struct EncodedImageData final {
-    ArrayBuffer buffer{};
+  public:
+    ::margelo::nitro::ArrayBuffer buffer;
     double width{};
     double height{};
     ::margelo::nitro::renderer::harmony::ImageFormat imageFormat{};
+
+  public:
+    explicit EncodedImageData(::margelo::nitro::ArrayBuffer buffer, double width, double height, ::margelo::nitro::renderer::harmony::ImageFormat imageFormat) : buffer(std::move(buffer)), width(width), height(height), imageFormat(imageFormat) {}
   };
 
   struct Point final {
+  public:
     double x{};
     double y{};
+
+  public:
+    explicit Point(double x, double y) : x(x), y(y) {}
+    Point() = default;
   };
 
   struct BoxShadowOptions final {
+  public:
     double offsetX{};
     double offsetY{};
     double blurRadius{};
     double spreadDistance{};
     double color{};
     bool inset{};
+
+  public:
+    explicit BoxShadowOptions(double offsetX, double offsetY, double blurRadius, double spreadDistance, double color, bool inset) : offsetX(offsetX), offsetY(offsetY), blurRadius(blurRadius), spreadDistance(spreadDistance), color(color), inset(inset) {}
+    BoxShadowOptions() = default;
   };
 
   struct LinearGradientOptions final {
+  public:
     std::vector<double> colors{};
     std::optional<std::vector<double>> locations{};
     std::optional<::margelo::nitro::renderer::harmony::Point> start{};
     std::optional<::margelo::nitro::renderer::harmony::Point> end{};
+
+  public:
+    explicit LinearGradientOptions(std::vector<double> colors, std::optional<std::vector<double>> locations, std::optional<::margelo::nitro::renderer::harmony::Point> start, std::optional<::margelo::nitro::renderer::harmony::Point> end) : colors(std::move(colors)), locations(std::move(locations)), start(std::move(start)), end(std::move(end)) {}
+    LinearGradientOptions() = default;
   };
 
 } // namespace margelo::nitro::renderer::harmony
+
+namespace margelo::nitro {
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::ModifierKey> final {
+  static inline ::margelo::nitro::renderer::harmony::ModifierKey fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("command"): return ::margelo::nitro::renderer::harmony::ModifierKey::COMMAND;
+      case hashString("alternate"): return ::margelo::nitro::renderer::harmony::ModifierKey::ALTERNATE;
+      case hashString("control"): return ::margelo::nitro::renderer::harmony::ModifierKey::CONTROL;
+      case hashString("shift"): return ::margelo::nitro::renderer::harmony::ModifierKey::SHIFT;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum ModifierKey - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::ModifierKey arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::ModifierKey::COMMAND: return JSIConverter<std::string>::toJSI(runtime, "command");
+      case ::margelo::nitro::renderer::harmony::ModifierKey::ALTERNATE: return JSIConverter<std::string>::toJSI(runtime, "alternate");
+      case ::margelo::nitro::renderer::harmony::ModifierKey::CONTROL: return JSIConverter<std::string>::toJSI(runtime, "control");
+      case ::margelo::nitro::renderer::harmony::ModifierKey::SHIFT: return JSIConverter<std::string>::toJSI(runtime, "shift");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert ModifierKey to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("command"):
+      case hashString("alternate"):
+      case hashString("control"):
+      case hashString("shift"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::AnimationCurve> final {
+  static inline ::margelo::nitro::renderer::harmony::AnimationCurve fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    int integer = doubleToInt(arg.asNumber());
+    switch (integer) {
+      case 0: return ::margelo::nitro::renderer::harmony::AnimationCurve::LINEAR;
+      case 1: return ::margelo::nitro::renderer::harmony::AnimationCurve::EASEIN;
+      case 2: return ::margelo::nitro::renderer::harmony::AnimationCurve::EASEOUT;
+      case 3: return ::margelo::nitro::renderer::harmony::AnimationCurve::EASEINOUT;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert " + arg.toString(runtime).utf8(runtime) + " to enum AnimationCurve - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::AnimationCurve arg) {
+    int enumValue = static_cast<int>(arg);
+    return JSIConverter<int>::toJSI(runtime, enumValue);
+  }
+  static inline bool canConvert(jsi::Runtime&, const jsi::Value& value) {
+    if (!value.isNumber()) {
+      return false;
+    }
+    auto integer = tryDoubleToInt(value.getNumber());
+    if (!integer.has_value()) {
+      return false;
+    }
+    switch (*integer) {
+      case 0:
+      case 1:
+      case 2:
+      case 3:
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::CornerCurve> final {
+  static inline ::margelo::nitro::renderer::harmony::CornerCurve fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("circular"): return ::margelo::nitro::renderer::harmony::CornerCurve::CIRCULAR;
+      case hashString("continuous"): return ::margelo::nitro::renderer::harmony::CornerCurve::CONTINUOUS;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum CornerCurve - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::CornerCurve arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::CornerCurve::CIRCULAR: return JSIConverter<std::string>::toJSI(runtime, "circular");
+      case ::margelo::nitro::renderer::harmony::CornerCurve::CONTINUOUS: return JSIConverter<std::string>::toJSI(runtime, "continuous");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert CornerCurve to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("circular"):
+      case hashString("continuous"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::Corner> final {
+  static inline ::margelo::nitro::renderer::harmony::Corner fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("topLeft"): return ::margelo::nitro::renderer::harmony::Corner::TOPLEFT;
+      case hashString("topRight"): return ::margelo::nitro::renderer::harmony::Corner::TOPRIGHT;
+      case hashString("bottomLeft"): return ::margelo::nitro::renderer::harmony::Corner::BOTTOMLEFT;
+      case hashString("bottomRight"): return ::margelo::nitro::renderer::harmony::Corner::BOTTOMRIGHT;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum Corner - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::Corner arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::Corner::TOPLEFT: return JSIConverter<std::string>::toJSI(runtime, "topLeft");
+      case ::margelo::nitro::renderer::harmony::Corner::TOPRIGHT: return JSIConverter<std::string>::toJSI(runtime, "topRight");
+      case ::margelo::nitro::renderer::harmony::Corner::BOTTOMLEFT: return JSIConverter<std::string>::toJSI(runtime, "bottomLeft");
+      case ::margelo::nitro::renderer::harmony::Corner::BOTTOMRIGHT: return JSIConverter<std::string>::toJSI(runtime, "bottomRight");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert Corner to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("topLeft"):
+      case hashString("topRight"):
+      case hashString("bottomLeft"):
+      case hashString("bottomRight"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::ContentInsetAdjustmentBehavior> final {
+  static inline ::margelo::nitro::renderer::harmony::ContentInsetAdjustmentBehavior fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("automatic"): return ::margelo::nitro::renderer::harmony::ContentInsetAdjustmentBehavior::AUTOMATIC;
+      case hashString("scrollableAxes"): return ::margelo::nitro::renderer::harmony::ContentInsetAdjustmentBehavior::SCROLLABLEAXES;
+      case hashString("never"): return ::margelo::nitro::renderer::harmony::ContentInsetAdjustmentBehavior::NEVER;
+      case hashString("always"): return ::margelo::nitro::renderer::harmony::ContentInsetAdjustmentBehavior::ALWAYS;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum ContentInsetAdjustmentBehavior - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::ContentInsetAdjustmentBehavior arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::ContentInsetAdjustmentBehavior::AUTOMATIC: return JSIConverter<std::string>::toJSI(runtime, "automatic");
+      case ::margelo::nitro::renderer::harmony::ContentInsetAdjustmentBehavior::SCROLLABLEAXES: return JSIConverter<std::string>::toJSI(runtime, "scrollableAxes");
+      case ::margelo::nitro::renderer::harmony::ContentInsetAdjustmentBehavior::NEVER: return JSIConverter<std::string>::toJSI(runtime, "never");
+      case ::margelo::nitro::renderer::harmony::ContentInsetAdjustmentBehavior::ALWAYS: return JSIConverter<std::string>::toJSI(runtime, "always");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert ContentInsetAdjustmentBehavior to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("automatic"):
+      case hashString("scrollableAxes"):
+      case hashString("never"):
+      case hashString("always"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::EllipsizeMode> final {
+  static inline ::margelo::nitro::renderer::harmony::EllipsizeMode fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("tail"): return ::margelo::nitro::renderer::harmony::EllipsizeMode::TAIL;
+      case hashString("clip"): return ::margelo::nitro::renderer::harmony::EllipsizeMode::CLIP;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum EllipsizeMode - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::EllipsizeMode arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::EllipsizeMode::TAIL: return JSIConverter<std::string>::toJSI(runtime, "tail");
+      case ::margelo::nitro::renderer::harmony::EllipsizeMode::CLIP: return JSIConverter<std::string>::toJSI(runtime, "clip");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert EllipsizeMode to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("tail"):
+      case hashString("clip"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::TextAlignment> final {
+  static inline ::margelo::nitro::renderer::harmony::TextAlignment fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("center"): return ::margelo::nitro::renderer::harmony::TextAlignment::CENTER;
+      case hashString("start"): return ::margelo::nitro::renderer::harmony::TextAlignment::START;
+      case hashString("end"): return ::margelo::nitro::renderer::harmony::TextAlignment::END;
+      case hashString("justify"): return ::margelo::nitro::renderer::harmony::TextAlignment::JUSTIFY;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum TextAlignment - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::TextAlignment arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::TextAlignment::CENTER: return JSIConverter<std::string>::toJSI(runtime, "center");
+      case ::margelo::nitro::renderer::harmony::TextAlignment::START: return JSIConverter<std::string>::toJSI(runtime, "start");
+      case ::margelo::nitro::renderer::harmony::TextAlignment::END: return JSIConverter<std::string>::toJSI(runtime, "end");
+      case ::margelo::nitro::renderer::harmony::TextAlignment::JUSTIFY: return JSIConverter<std::string>::toJSI(runtime, "justify");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert TextAlignment to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("center"):
+      case hashString("start"):
+      case hashString("end"):
+      case hashString("justify"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::FontWeight> final {
+  static inline ::margelo::nitro::renderer::harmony::FontWeight fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("regular"): return ::margelo::nitro::renderer::harmony::FontWeight::REGULAR;
+      case hashString("medium"): return ::margelo::nitro::renderer::harmony::FontWeight::MEDIUM;
+      case hashString("semibold"): return ::margelo::nitro::renderer::harmony::FontWeight::SEMIBOLD;
+      case hashString("bold"): return ::margelo::nitro::renderer::harmony::FontWeight::BOLD;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum FontWeight - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::FontWeight arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::FontWeight::REGULAR: return JSIConverter<std::string>::toJSI(runtime, "regular");
+      case ::margelo::nitro::renderer::harmony::FontWeight::MEDIUM: return JSIConverter<std::string>::toJSI(runtime, "medium");
+      case ::margelo::nitro::renderer::harmony::FontWeight::SEMIBOLD: return JSIConverter<std::string>::toJSI(runtime, "semibold");
+      case ::margelo::nitro::renderer::harmony::FontWeight::BOLD: return JSIConverter<std::string>::toJSI(runtime, "bold");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert FontWeight to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("regular"):
+      case hashString("medium"):
+      case hashString("semibold"):
+      case hashString("bold"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::ImageDecodeSize> final {
+  static inline ::margelo::nitro::renderer::harmony::ImageDecodeSize fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("view"): return ::margelo::nitro::renderer::harmony::ImageDecodeSize::VIEW;
+      case hashString("original"): return ::margelo::nitro::renderer::harmony::ImageDecodeSize::ORIGINAL;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum ImageDecodeSize - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::ImageDecodeSize arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::ImageDecodeSize::VIEW: return JSIConverter<std::string>::toJSI(runtime, "view");
+      case ::margelo::nitro::renderer::harmony::ImageDecodeSize::ORIGINAL: return JSIConverter<std::string>::toJSI(runtime, "original");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert ImageDecodeSize to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("view"):
+      case hashString("original"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::ResizeMode> final {
+  static inline ::margelo::nitro::renderer::harmony::ResizeMode fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("cover"): return ::margelo::nitro::renderer::harmony::ResizeMode::COVER;
+      case hashString("contain"): return ::margelo::nitro::renderer::harmony::ResizeMode::CONTAIN;
+      case hashString("center"): return ::margelo::nitro::renderer::harmony::ResizeMode::CENTER;
+      case hashString("stretch"): return ::margelo::nitro::renderer::harmony::ResizeMode::STRETCH;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum ResizeMode - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::ResizeMode arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::ResizeMode::COVER: return JSIConverter<std::string>::toJSI(runtime, "cover");
+      case ::margelo::nitro::renderer::harmony::ResizeMode::CONTAIN: return JSIConverter<std::string>::toJSI(runtime, "contain");
+      case ::margelo::nitro::renderer::harmony::ResizeMode::CENTER: return JSIConverter<std::string>::toJSI(runtime, "center");
+      case ::margelo::nitro::renderer::harmony::ResizeMode::STRETCH: return JSIConverter<std::string>::toJSI(runtime, "stretch");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert ResizeMode to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("cover"):
+      case hashString("contain"):
+      case hashString("center"):
+      case hashString("stretch"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::PixelFormat> final {
+  static inline ::margelo::nitro::renderer::harmony::PixelFormat fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("ARGB"): return ::margelo::nitro::renderer::harmony::PixelFormat::ARGB;
+      case hashString("BGRA"): return ::margelo::nitro::renderer::harmony::PixelFormat::BGRA;
+      case hashString("ABGR"): return ::margelo::nitro::renderer::harmony::PixelFormat::ABGR;
+      case hashString("RGBA"): return ::margelo::nitro::renderer::harmony::PixelFormat::RGBA;
+      case hashString("XRGB"): return ::margelo::nitro::renderer::harmony::PixelFormat::XRGB;
+      case hashString("BGRX"): return ::margelo::nitro::renderer::harmony::PixelFormat::BGRX;
+      case hashString("XBGR"): return ::margelo::nitro::renderer::harmony::PixelFormat::XBGR;
+      case hashString("RGBX"): return ::margelo::nitro::renderer::harmony::PixelFormat::RGBX;
+      case hashString("RGB"): return ::margelo::nitro::renderer::harmony::PixelFormat::RGB;
+      case hashString("BGR"): return ::margelo::nitro::renderer::harmony::PixelFormat::BGR;
+      case hashString("unknown"): return ::margelo::nitro::renderer::harmony::PixelFormat::UNKNOWN;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum PixelFormat - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::PixelFormat arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::PixelFormat::ARGB: return JSIConverter<std::string>::toJSI(runtime, "ARGB");
+      case ::margelo::nitro::renderer::harmony::PixelFormat::BGRA: return JSIConverter<std::string>::toJSI(runtime, "BGRA");
+      case ::margelo::nitro::renderer::harmony::PixelFormat::ABGR: return JSIConverter<std::string>::toJSI(runtime, "ABGR");
+      case ::margelo::nitro::renderer::harmony::PixelFormat::RGBA: return JSIConverter<std::string>::toJSI(runtime, "RGBA");
+      case ::margelo::nitro::renderer::harmony::PixelFormat::XRGB: return JSIConverter<std::string>::toJSI(runtime, "XRGB");
+      case ::margelo::nitro::renderer::harmony::PixelFormat::BGRX: return JSIConverter<std::string>::toJSI(runtime, "BGRX");
+      case ::margelo::nitro::renderer::harmony::PixelFormat::XBGR: return JSIConverter<std::string>::toJSI(runtime, "XBGR");
+      case ::margelo::nitro::renderer::harmony::PixelFormat::RGBX: return JSIConverter<std::string>::toJSI(runtime, "RGBX");
+      case ::margelo::nitro::renderer::harmony::PixelFormat::RGB: return JSIConverter<std::string>::toJSI(runtime, "RGB");
+      case ::margelo::nitro::renderer::harmony::PixelFormat::BGR: return JSIConverter<std::string>::toJSI(runtime, "BGR");
+      case ::margelo::nitro::renderer::harmony::PixelFormat::UNKNOWN: return JSIConverter<std::string>::toJSI(runtime, "unknown");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert PixelFormat to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("ARGB"):
+      case hashString("BGRA"):
+      case hashString("ABGR"):
+      case hashString("RGBA"):
+      case hashString("XRGB"):
+      case hashString("BGRX"):
+      case hashString("XBGR"):
+      case hashString("RGBX"):
+      case hashString("RGB"):
+      case hashString("BGR"):
+      case hashString("unknown"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::ImageFormat> final {
+  static inline ::margelo::nitro::renderer::harmony::ImageFormat fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("jpg"): return ::margelo::nitro::renderer::harmony::ImageFormat::JPG;
+      case hashString("png"): return ::margelo::nitro::renderer::harmony::ImageFormat::PNG;
+      case hashString("heic"): return ::margelo::nitro::renderer::harmony::ImageFormat::HEIC;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum ImageFormat - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::ImageFormat arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::ImageFormat::JPG: return JSIConverter<std::string>::toJSI(runtime, "jpg");
+      case ::margelo::nitro::renderer::harmony::ImageFormat::PNG: return JSIConverter<std::string>::toJSI(runtime, "png");
+      case ::margelo::nitro::renderer::harmony::ImageFormat::HEIC: return JSIConverter<std::string>::toJSI(runtime, "heic");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert ImageFormat to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("jpg"):
+      case hashString("png"):
+      case hashString("heic"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::GestureRecognizerState> final {
+  static inline ::margelo::nitro::renderer::harmony::GestureRecognizerState fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    int integer = doubleToInt(arg.asNumber());
+    switch (integer) {
+      case 0: return ::margelo::nitro::renderer::harmony::GestureRecognizerState::POSSIBLE;
+      case 1: return ::margelo::nitro::renderer::harmony::GestureRecognizerState::BEGAN;
+      case 2: return ::margelo::nitro::renderer::harmony::GestureRecognizerState::CHANGED;
+      case 3: return ::margelo::nitro::renderer::harmony::GestureRecognizerState::ENDED;
+      case 4: return ::margelo::nitro::renderer::harmony::GestureRecognizerState::CANCELLED;
+      case 5: return ::margelo::nitro::renderer::harmony::GestureRecognizerState::FAILED;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert " + arg.toString(runtime).utf8(runtime) + " to enum GestureRecognizerState - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::GestureRecognizerState arg) {
+    int enumValue = static_cast<int>(arg);
+    return JSIConverter<int>::toJSI(runtime, enumValue);
+  }
+  static inline bool canConvert(jsi::Runtime&, const jsi::Value& value) {
+    if (!value.isNumber()) {
+      return false;
+    }
+    auto integer = tryDoubleToInt(value.getNumber());
+    if (!integer.has_value()) {
+      return false;
+    }
+    switch (*integer) {
+      case 0:
+      case 1:
+      case 2:
+      case 3:
+      case 4:
+      case 5:
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::ColorSchemeOverride> final {
+  static inline ::margelo::nitro::renderer::harmony::ColorSchemeOverride fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("light"): return ::margelo::nitro::renderer::harmony::ColorSchemeOverride::LIGHT;
+      case hashString("dark"): return ::margelo::nitro::renderer::harmony::ColorSchemeOverride::DARK;
+      case hashString("auto"): return ::margelo::nitro::renderer::harmony::ColorSchemeOverride::AUTO;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum ColorSchemeOverride - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::ColorSchemeOverride arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::ColorSchemeOverride::LIGHT: return JSIConverter<std::string>::toJSI(runtime, "light");
+      case ::margelo::nitro::renderer::harmony::ColorSchemeOverride::DARK: return JSIConverter<std::string>::toJSI(runtime, "dark");
+      case ::margelo::nitro::renderer::harmony::ColorSchemeOverride::AUTO: return JSIConverter<std::string>::toJSI(runtime, "auto");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert ColorSchemeOverride to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("light"):
+      case hashString("dark"):
+      case hashString("auto"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::ColorSchemeName> final {
+  static inline ::margelo::nitro::renderer::harmony::ColorSchemeName fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("light"): return ::margelo::nitro::renderer::harmony::ColorSchemeName::LIGHT;
+      case hashString("dark"): return ::margelo::nitro::renderer::harmony::ColorSchemeName::DARK;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum ColorSchemeName - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::renderer::harmony::ColorSchemeName arg) {
+    switch (arg) {
+      case ::margelo::nitro::renderer::harmony::ColorSchemeName::LIGHT: return JSIConverter<std::string>::toJSI(runtime, "light");
+      case ::margelo::nitro::renderer::harmony::ColorSchemeName::DARK: return JSIConverter<std::string>::toJSI(runtime, "dark");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert ColorSchemeName to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("light"):
+      case hashString("dark"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::Size> final {
+  static ::margelo::nitro::renderer::harmony::Size fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::Size(
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::Size& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "width"), JSIConverter<double>::toJSI(runtime, arg.width));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "height"), JSIConverter<double>::toJSI(runtime, arg.height));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::EdgeInsets> final {
+  static ::margelo::nitro::renderer::harmony::EdgeInsets fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::EdgeInsets(
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "top"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "right"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "bottom"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "left")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::EdgeInsets& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "top"), JSIConverter<double>::toJSI(runtime, arg.top));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "right"), JSIConverter<double>::toJSI(runtime, arg.right));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "bottom"), JSIConverter<double>::toJSI(runtime, arg.bottom));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "left"), JSIConverter<double>::toJSI(runtime, arg.left));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "top")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "right")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "bottom")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "left")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::ListenerSubscription> final {
+  static ::margelo::nitro::renderer::harmony::ListenerSubscription fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::ListenerSubscription(
+      JSIConverter<::margelo::nitro::Callback<void()>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "remove")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::ListenerSubscription& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "remove"), JSIConverter<::margelo::nitro::Callback<void()>>::toJSI(runtime, arg.remove));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<::margelo::nitro::Callback<void()>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "remove")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::Frame> final {
+  static ::margelo::nitro::renderer::harmony::Frame fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::Frame(
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "x"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "y"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::Frame& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "x"), JSIConverter<double>::toJSI(runtime, arg.x));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "y"), JSIConverter<double>::toJSI(runtime, arg.y));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "width"), JSIConverter<double>::toJSI(runtime, arg.width));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "height"), JSIConverter<double>::toJSI(runtime, arg.height));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "x")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "y")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::Point3D> final {
+  static ::margelo::nitro::renderer::harmony::Point3D fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::Point3D(
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "x"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "y"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "z")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::Point3D& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "x"), JSIConverter<double>::toJSI(runtime, arg.x));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "y"), JSIConverter<double>::toJSI(runtime, arg.y));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "z"), JSIConverter<double>::toJSI(runtime, arg.z));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "x")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "y")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "z")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::TextRange> final {
+  static ::margelo::nitro::renderer::harmony::TextRange fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::TextRange(
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "start"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "end")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::TextRange& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "start"), JSIConverter<double>::toJSI(runtime, arg.start));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "end"), JSIConverter<double>::toJSI(runtime, arg.end));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "start")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "end")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::TextInputChange> final {
+  static ::margelo::nitro::renderer::harmony::TextInputChange fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::TextInputChange(
+      JSIConverter<std::string>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "text"))),
+      JSIConverter<std::optional<::margelo::nitro::renderer::harmony::TextRange>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "selectedTextRange"))),
+      JSIConverter<std::optional<::margelo::nitro::renderer::harmony::TextRange>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "markedTextRange")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::TextInputChange& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "text"), JSIConverter<std::string>::toJSI(runtime, arg.text));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "selectedTextRange"), JSIConverter<std::optional<::margelo::nitro::renderer::harmony::TextRange>>::toJSI(runtime, arg.selectedTextRange));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "markedTextRange"), JSIConverter<std::optional<::margelo::nitro::renderer::harmony::TextRange>>::toJSI(runtime, arg.markedTextRange));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<std::string>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "text")))) return false;
+    if (!JSIConverter<std::optional<::margelo::nitro::renderer::harmony::TextRange>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "selectedTextRange")))) return false;
+    if (!JSIConverter<std::optional<::margelo::nitro::renderer::harmony::TextRange>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "markedTextRange")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::TextInputEdit> final {
+  static ::margelo::nitro::renderer::harmony::TextInputEdit fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::TextInputEdit(
+      JSIConverter<std::string>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "text"))),
+      JSIConverter<std::string>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "proposedText")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::TextInputEdit& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "text"), JSIConverter<std::string>::toJSI(runtime, arg.text));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "proposedText"), JSIConverter<std::string>::toJSI(runtime, arg.proposedText));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<std::string>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "text")))) return false;
+    if (!JSIConverter<std::string>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "proposedText")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::ListItemDescriptor> final {
+  static ::margelo::nitro::renderer::harmony::ListItemDescriptor fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::ListItemDescriptor(
+      JSIConverter<std::string>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "id"))),
+      JSIConverter<std::string>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "type"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "version"))),
+      JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width"))),
+      JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::ListItemDescriptor& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "id"), JSIConverter<std::string>::toJSI(runtime, arg.id));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "type"), JSIConverter<std::string>::toJSI(runtime, arg.type));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "version"), JSIConverter<double>::toJSI(runtime, arg.version));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "width"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.width));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "height"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.height));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<std::string>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "id")))) return false;
+    if (!JSIConverter<std::string>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "type")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "version")))) return false;
+    if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width")))) return false;
+    if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::KeyboardDismissOptions> final {
+  static ::margelo::nitro::renderer::harmony::KeyboardDismissOptions fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::KeyboardDismissOptions(
+      JSIConverter<std::optional<bool>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "animated"))),
+      JSIConverter<std::optional<bool>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "keepFocus")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::KeyboardDismissOptions& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "animated"), JSIConverter<std::optional<bool>>::toJSI(runtime, arg.animated));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "keepFocus"), JSIConverter<std::optional<bool>>::toJSI(runtime, arg.keepFocus));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<std::optional<bool>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "animated")))) return false;
+    if (!JSIConverter<std::optional<bool>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "keepFocus")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::DropShadowOptions> final {
+  static ::margelo::nitro::renderer::harmony::DropShadowOptions fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::DropShadowOptions(
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "offsetX"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "offsetY"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "standardDeviation"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "color")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::DropShadowOptions& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "offsetX"), JSIConverter<double>::toJSI(runtime, arg.offsetX));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "offsetY"), JSIConverter<double>::toJSI(runtime, arg.offsetY));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "standardDeviation"), JSIConverter<double>::toJSI(runtime, arg.standardDeviation));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "color"), JSIConverter<double>::toJSI(runtime, arg.color));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "offsetX")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "offsetY")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "standardDeviation")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "color")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::ImageLoaderOptions> final {
+  static ::margelo::nitro::renderer::harmony::ImageLoaderOptions fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::ImageLoaderOptions(
+      JSIConverter<std::optional<bool>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "allowCaching"))),
+      JSIConverter<std::optional<bool>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "decodeOnLoad")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::ImageLoaderOptions& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "allowCaching"), JSIConverter<std::optional<bool>>::toJSI(runtime, arg.allowCaching));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "decodeOnLoad"), JSIConverter<std::optional<bool>>::toJSI(runtime, arg.decodeOnLoad));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<std::optional<bool>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "allowCaching")))) return false;
+    if (!JSIConverter<std::optional<bool>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "decodeOnLoad")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::ImageResource> final {
+  static ::margelo::nitro::renderer::harmony::ImageResource fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::ImageResource(
+      JSIConverter<std::string>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "resourceName")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::ImageResource& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "resourceName"), JSIConverter<std::string>::toJSI(runtime, arg.resourceName));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<std::string>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "resourceName")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::RawPixelData> final {
+  static ::margelo::nitro::renderer::harmony::RawPixelData fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::RawPixelData(
+      JSIConverter<::margelo::nitro::ArrayBuffer>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "buffer"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height"))),
+      JSIConverter<::margelo::nitro::renderer::harmony::PixelFormat>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "pixelFormat")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::RawPixelData& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "buffer"), JSIConverter<::margelo::nitro::ArrayBuffer>::toJSI(runtime, arg.buffer));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "width"), JSIConverter<double>::toJSI(runtime, arg.width));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "height"), JSIConverter<double>::toJSI(runtime, arg.height));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "pixelFormat"), JSIConverter<::margelo::nitro::renderer::harmony::PixelFormat>::toJSI(runtime, arg.pixelFormat));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<::margelo::nitro::ArrayBuffer>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "buffer")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height")))) return false;
+    if (!JSIConverter<::margelo::nitro::renderer::harmony::PixelFormat>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "pixelFormat")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::Color> final {
+  static ::margelo::nitro::renderer::harmony::Color fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::Color(
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "r"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "g"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "b"))),
+      JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "a")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::Color& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "r"), JSIConverter<double>::toJSI(runtime, arg.r));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "g"), JSIConverter<double>::toJSI(runtime, arg.g));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "b"), JSIConverter<double>::toJSI(runtime, arg.b));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "a"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.a));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "r")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "g")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "b")))) return false;
+    if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "a")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::EncodedImageData> final {
+  static ::margelo::nitro::renderer::harmony::EncodedImageData fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::EncodedImageData(
+      JSIConverter<::margelo::nitro::ArrayBuffer>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "buffer"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height"))),
+      JSIConverter<::margelo::nitro::renderer::harmony::ImageFormat>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "imageFormat")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::EncodedImageData& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "buffer"), JSIConverter<::margelo::nitro::ArrayBuffer>::toJSI(runtime, arg.buffer));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "width"), JSIConverter<double>::toJSI(runtime, arg.width));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "height"), JSIConverter<double>::toJSI(runtime, arg.height));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "imageFormat"), JSIConverter<::margelo::nitro::renderer::harmony::ImageFormat>::toJSI(runtime, arg.imageFormat));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<::margelo::nitro::ArrayBuffer>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "buffer")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height")))) return false;
+    if (!JSIConverter<::margelo::nitro::renderer::harmony::ImageFormat>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "imageFormat")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::Point> final {
+  static ::margelo::nitro::renderer::harmony::Point fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::Point(
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "x"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "y")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::Point& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "x"), JSIConverter<double>::toJSI(runtime, arg.x));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "y"), JSIConverter<double>::toJSI(runtime, arg.y));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "x")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "y")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::BoxShadowOptions> final {
+  static ::margelo::nitro::renderer::harmony::BoxShadowOptions fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::BoxShadowOptions(
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "offsetX"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "offsetY"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "blurRadius"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "spreadDistance"))),
+      JSIConverter<double>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "color"))),
+      JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "inset")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::BoxShadowOptions& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "offsetX"), JSIConverter<double>::toJSI(runtime, arg.offsetX));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "offsetY"), JSIConverter<double>::toJSI(runtime, arg.offsetY));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "blurRadius"), JSIConverter<double>::toJSI(runtime, arg.blurRadius));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "spreadDistance"), JSIConverter<double>::toJSI(runtime, arg.spreadDistance));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "color"), JSIConverter<double>::toJSI(runtime, arg.color));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "inset"), JSIConverter<bool>::toJSI(runtime, arg.inset));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "offsetX")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "offsetY")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "blurRadius")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "spreadDistance")))) return false;
+    if (!JSIConverter<double>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "color")))) return false;
+    if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "inset")))) return false;
+    return true;
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::renderer::harmony::LinearGradientOptions> final {
+  static ::margelo::nitro::renderer::harmony::LinearGradientOptions fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    jsi::Object obj = arg.asObject(runtime);
+    return ::margelo::nitro::renderer::harmony::LinearGradientOptions(
+      JSIConverter<std::vector<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "colors"))),
+      JSIConverter<std::optional<std::vector<double>>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "locations"))),
+      JSIConverter<std::optional<::margelo::nitro::renderer::harmony::Point>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "start"))),
+      JSIConverter<std::optional<::margelo::nitro::renderer::harmony::Point>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "end")))
+    );
+  }
+
+  static jsi::Value toJSI(jsi::Runtime& runtime, const ::margelo::nitro::renderer::harmony::LinearGradientOptions& arg) {
+    jsi::Object obj(runtime);
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "colors"), JSIConverter<std::vector<double>>::toJSI(runtime, arg.colors));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "locations"), JSIConverter<std::optional<std::vector<double>>>::toJSI(runtime, arg.locations));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "start"), JSIConverter<std::optional<::margelo::nitro::renderer::harmony::Point>>::toJSI(runtime, arg.start));
+    obj.setProperty(runtime, PropNameIDCache::get(runtime, "end"), JSIConverter<std::optional<::margelo::nitro::renderer::harmony::Point>>::toJSI(runtime, arg.end));
+    return obj;
+  }
+
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) {
+      return false;
+    }
+    jsi::Object obj = value.getObject(runtime);
+    if (!nitro::isPlainObject(runtime, obj)) {
+      return false;
+    }
+    if (!JSIConverter<std::vector<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "colors")))) return false;
+    if (!JSIConverter<std::optional<std::vector<double>>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "locations")))) return false;
+    if (!JSIConverter<std::optional<::margelo::nitro::renderer::harmony::Point>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "start")))) return false;
+    if (!JSIConverter<std::optional<::margelo::nitro::renderer::harmony::Point>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "end")))) return false;
+    return true;
+  }
+};
+
+} // namespace margelo::nitro

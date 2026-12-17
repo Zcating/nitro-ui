@@ -9,7 +9,10 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroGlassTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 #include "HybridViewSpec.hpp"
+#include "NitroUIRendererTypes.hpp"
 
 #include <cstdint>
 #include <exception>
@@ -26,16 +29,22 @@
 
 namespace margelo::nitro::glass::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `NativeLiquidGlassContainerView` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridNativeLiquidGlassContainerView`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridNativeLiquidGlassContainerView`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridNativeLiquidGlassContainerViewSpec : public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
+  class HybridNativeLiquidGlassContainerViewSpec : public virtual ::margelo::nitro::HybridObject, public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::renderer::harmony::HybridViewSpec::Class;
+      static constexpr const char* name = "NativeLiquidGlassContainerView";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridNativeLiquidGlassContainerViewSpec() = default;
     virtual ~HybridNativeLiquidGlassContainerViewSpec() = default;
 
     // Properties
@@ -44,6 +53,11 @@ namespace margelo::nitro::glass::harmony {
 
     // Methods
 
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::glass::harmony

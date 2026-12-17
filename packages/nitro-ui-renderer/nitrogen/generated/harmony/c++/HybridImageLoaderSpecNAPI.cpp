@@ -37,8 +37,8 @@ napi_value callMethod_0(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridImageLoaderSpec>(env, thisArg);
-        Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->loadImage();
-    return NapiConverter<Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->loadImage();
+    return NapiConverter<::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -136,7 +136,7 @@ napi_value createHybridImageLoader(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<Promise<std::variant<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>, ArrayBuffer, ::margelo::nitro::renderer::harmony::ImageResource>>()> arg0 = NapiConverter<Callback<Promise<std::variant<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>, ArrayBuffer, ::margelo::nitro::renderer::harmony::ImageResource>>()>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<::margelo::nitro::Promise<std::variant<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>, ::margelo::nitro::ArrayBuffer, ::margelo::nitro::renderer::harmony::ImageResource>>()> arg0 = NapiConverter<::margelo::nitro::Callback<::margelo::nitro::Promise<std::variant<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>, ::margelo::nitro::ArrayBuffer, ::margelo::nitro::renderer::harmony::ImageResource>>()>>::fromNapi(env, value0);
     napi_value value1 = 1 < argc ? args[1] : undefined;
     std::optional<::margelo::nitro::renderer::harmony::ImageLoaderOptions> arg1 = NapiConverter<std::optional<::margelo::nitro::renderer::harmony::ImageLoaderOptions>>::fromNapi(env, value1);
     auto instance = std::make_shared<::margelo::nitro::renderer::harmony::HybridImageLoader>(arg0, arg1);

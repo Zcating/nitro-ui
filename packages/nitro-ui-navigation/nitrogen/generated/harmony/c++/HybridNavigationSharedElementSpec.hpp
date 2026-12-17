@@ -9,7 +9,10 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUINavigationTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 #include "HybridViewSpec.hpp"
+#include "NitroUIRendererTypes.hpp"
 
 #include <cstdint>
 #include <exception>
@@ -26,16 +29,22 @@
 
 namespace margelo::nitro::navigation::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `NavigationSharedElement` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridNavigationSharedElement`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridNavigationSharedElement`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridNavigationSharedElementSpec : public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
+  class HybridNavigationSharedElementSpec : public virtual ::margelo::nitro::HybridObject, public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::renderer::harmony::HybridViewSpec::Class;
+      static constexpr const char* name = "NavigationSharedElement";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridNavigationSharedElementSpec() = default;
     virtual ~HybridNavigationSharedElementSpec() = default;
 
     // Properties
@@ -44,6 +53,11 @@ namespace margelo::nitro::navigation::harmony {
 
     // Methods
 
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::navigation::harmony

@@ -983,7 +983,7 @@ napi_value callMethod_14(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     ::margelo::nitro::renderer::harmony::AnimationCurve arg1 = NapiConverter<::margelo::nitro::renderer::harmony::AnimationCurve>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
-    Callback<void()> arg2 = NapiConverter<Callback<void()>>::fromNapi(env, value2);
+    ::margelo::nitro::Callback<void()> arg2 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value2);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridTextInputSpec>(env, thisArg);
         std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> result = self->animate(arg0, arg1, arg2);
     return NapiConverter<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec>>::toNapi(env, result);
@@ -1010,7 +1010,7 @@ napi_value callMethod_15(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     double arg1 = NapiConverter<double>::fromNapi(env, value1);
     napi_value value2 = 2 < argc ? args[2] : undefined;
-    Callback<void()> arg2 = NapiConverter<Callback<void()>>::fromNapi(env, value2);
+    ::margelo::nitro::Callback<void()> arg2 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value2);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridTextInputSpec>(env, thisArg);
         std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec> result = self->animateSpring(arg0, arg1, arg2);
     return NapiConverter<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridAnimatorSpec>>::toNapi(env, result);
@@ -1056,7 +1056,7 @@ napi_value callMethod_17(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    std::optional<Callback<std::string(const ::margelo::nitro::renderer::harmony::TextInputEdit& edit)>> arg0 = NapiConverter<std::optional<Callback<std::string(const ::margelo::nitro::renderer::harmony::TextInputEdit& edit)>>>::fromNapi(env, value0);
+    std::optional<::margelo::nitro::Callback<std::string(const ::margelo::nitro::renderer::harmony::TextInputEdit& edit)>> arg0 = NapiConverter<std::optional<::margelo::nitro::Callback<std::string(const ::margelo::nitro::renderer::harmony::TextInputEdit& edit)>>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridTextInputSpec>(env, thisArg);
         self->setOnBeforeTextChange(arg0);
     return undefinedToNapi(env);
@@ -1121,7 +1121,7 @@ napi_value callMethod_20(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)> arg0 = NapiConverter<Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)> arg0 = NapiConverter<::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridTextInputSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnTextChangedListener(arg0);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);
@@ -1144,7 +1144,7 @@ napi_value callMethod_21(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)> arg0 = NapiConverter<Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)> arg0 = NapiConverter<::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::TextInputChange& change)>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridTextInputSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnSelectionChangedListener(arg0);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);
@@ -1167,7 +1167,7 @@ napi_value callMethod_22(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void()> arg0 = NapiConverter<Callback<void()>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void()> arg0 = NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridTextInputSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnLayoutInvalidatedListener(arg0);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);

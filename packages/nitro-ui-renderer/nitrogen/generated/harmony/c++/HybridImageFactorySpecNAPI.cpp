@@ -104,8 +104,8 @@ napi_value static_ImageFactory_createBlankImageAsync(napi_env env, napi_callback
     bool arg2 = NapiConverter<bool>::fromNapi(env, value2);
     napi_value value3 = 3 < argc ? args[3] : undefined;
     std::optional<::margelo::nitro::renderer::harmony::Color> arg3 = NapiConverter<std::optional<::margelo::nitro::renderer::harmony::Color>>::fromNapi(env, value3);
-        Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = ::margelo::nitro::renderer::harmony::HybridImageFactory::createBlankImageAsync(arg0, arg1, arg2, arg3);
-    return NapiConverter<Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = ::margelo::nitro::renderer::harmony::HybridImageFactory::createBlankImageAsync(arg0, arg1, arg2, arg3);
+    return NapiConverter<::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -148,8 +148,8 @@ napi_value static_ImageFactory_loadFromFileAsync(napi_env env, napi_callback_inf
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
     std::string arg0 = NapiConverter<std::string>::fromNapi(env, value0);
-        Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = ::margelo::nitro::renderer::harmony::HybridImageFactory::loadFromFileAsync(arg0);
-    return NapiConverter<Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = ::margelo::nitro::renderer::harmony::HybridImageFactory::loadFromFileAsync(arg0);
+    return NapiConverter<::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -192,8 +192,8 @@ napi_value static_ImageFactory_loadFromResourcesAsync(napi_env env, napi_callbac
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
     std::string arg0 = NapiConverter<std::string>::fromNapi(env, value0);
-        Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = ::margelo::nitro::renderer::harmony::HybridImageFactory::loadFromResourcesAsync(arg0);
-    return NapiConverter<Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = ::margelo::nitro::renderer::harmony::HybridImageFactory::loadFromResourcesAsync(arg0);
+    return NapiConverter<::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -284,8 +284,8 @@ napi_value static_ImageFactory_loadFromRawPixelDataAsync(napi_env env, napi_call
     ::margelo::nitro::renderer::harmony::RawPixelData arg0 = NapiConverter<::margelo::nitro::renderer::harmony::RawPixelData>::fromNapi(env, value0);
     napi_value value1 = 1 < argc ? args[1] : undefined;
     std::optional<bool> arg1 = NapiConverter<std::optional<bool>>::fromNapi(env, value1);
-        Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = ::margelo::nitro::renderer::harmony::HybridImageFactory::loadFromRawPixelDataAsync(arg0, arg1);
-    return NapiConverter<Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = ::margelo::nitro::renderer::harmony::HybridImageFactory::loadFromRawPixelDataAsync(arg0, arg1);
+    return NapiConverter<::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -305,7 +305,7 @@ napi_value static_ImageFactory_loadFromEncodedImageData(napi_env env, napi_callb
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    ArrayBuffer arg0 = NapiConverter<ArrayBuffer>::fromNapi(env, value0);
+    ::margelo::nitro::ArrayBuffer arg0 = NapiConverter<::margelo::nitro::ArrayBuffer>::fromNapi(env, value0);
         std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec> result = ::margelo::nitro::renderer::harmony::HybridImageFactory::loadFromEncodedImageData(arg0);
     return NapiConverter<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>::toNapi(env, result);
   } catch (const std::exception& exception) {
@@ -327,9 +327,9 @@ napi_value static_ImageFactory_loadFromEncodedImageDataAsync(napi_env env, napi_
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    ArrayBuffer arg0 = NapiConverter<ArrayBuffer>::fromNapi(env, value0);
-        Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = ::margelo::nitro::renderer::harmony::HybridImageFactory::loadFromEncodedImageDataAsync(arg0);
-    return NapiConverter<Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
+    ::margelo::nitro::ArrayBuffer arg0 = NapiConverter<::margelo::nitro::ArrayBuffer>::fromNapi(env, value0);
+        ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = ::margelo::nitro::renderer::harmony::HybridImageFactory::loadFromEncodedImageDataAsync(arg0);
+    return NapiConverter<::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;

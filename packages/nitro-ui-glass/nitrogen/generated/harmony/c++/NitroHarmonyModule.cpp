@@ -6,12 +6,14 @@
 ///
 
 #include "napi/native_api.h"
+#include "NitroGlassHarmonyAutolinking.hpp"
 
 #include "HybridLiquidGlassSpecNAPI.hpp"
 #include "HybridNativeLiquidGlassContainerViewSpecNAPI.hpp"
 #include "HybridNativeLiquidGlassViewSpecNAPI.hpp"
 
 static napi_value Init(napi_env env, napi_value exports) {
+  margelo::nitro::glass::harmony::registerHarmonyClasses();
   napi_property_descriptor properties[] = {
     { "static_LiquidGlass_get_isSupported", nullptr, margelo::nitro::glass::harmony::static_LiquidGlass_get_isSupported, nullptr, nullptr, nullptr, napi_default_method, nullptr },
     { "createHybridNativeLiquidGlassContainerView", nullptr, margelo::nitro::glass::harmony::createHybridNativeLiquidGlassContainerView, nullptr, nullptr, nullptr, napi_default_method, nullptr },

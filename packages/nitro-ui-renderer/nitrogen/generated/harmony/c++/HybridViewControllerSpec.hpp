@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUIRendererTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -26,16 +28,22 @@ namespace margelo::nitro::renderer::harmony { class HybridViewSpec; }
 
 namespace margelo::nitro::renderer::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `ViewController` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridViewController`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridViewController`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridViewControllerSpec : public virtual ::margelo::nitro::harmony::HybridObject {
+  class HybridViewControllerSpec : public virtual ::margelo::nitro::HybridObject {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::HybridObject::Class;
+      static constexpr const char* name = "ViewController";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridViewControllerSpec() = default;
     virtual ~HybridViewControllerSpec() = default;
 
     // Properties
@@ -43,12 +51,17 @@ namespace margelo::nitro::renderer::harmony {
     virtual double getKeyboardInset() = 0;
 
     // Methods
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnKeyboardInsetChangedListener(const Callback<void(double inset)>& listener) = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnSafeAreaInsetsChangedListener(const Callback<void(const ::margelo::nitro::renderer::harmony::EdgeInsets& insets)>& listener) = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnSizeChangedListener(const Callback<void(const ::margelo::nitro::renderer::harmony::Size& size)>& listener) = 0;
-    virtual void present(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewControllerSpec>& other, bool animated, const Callback<void()>& completion) = 0;
-    virtual void dismiss(bool animated, const Callback<void()>& completion) = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnKeyPressedListener(const std::string& key, const std::vector<::margelo::nitro::renderer::harmony::ModifierKey>& modifiers, const Callback<void()>& onPress) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnKeyboardInsetChangedListener(const ::margelo::nitro::Callback<void(double inset)>& listener) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnSafeAreaInsetsChangedListener(const ::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::EdgeInsets& insets)>& listener) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnSizeChangedListener(const ::margelo::nitro::Callback<void(const ::margelo::nitro::renderer::harmony::Size& size)>& listener) = 0;
+    virtual void present(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewControllerSpec>& other, bool animated, const ::margelo::nitro::Callback<void()>& completion) = 0;
+    virtual void dismiss(bool animated, const ::margelo::nitro::Callback<void()>& completion) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnKeyPressedListener(const std::string& key, const std::vector<::margelo::nitro::renderer::harmony::ModifierKey>& modifiers, const ::margelo::nitro::Callback<void()>& onPress) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::renderer::harmony

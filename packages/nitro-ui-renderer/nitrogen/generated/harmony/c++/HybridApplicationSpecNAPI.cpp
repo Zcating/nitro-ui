@@ -133,7 +133,7 @@ napi_value static_Application_registerRoot(napi_env env, napi_callback_info info
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridWindowSpec>(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridWindowSceneSpec>& scene)> arg0 = NapiConverter<Callback<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridWindowSpec>(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridWindowSceneSpec>& scene)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridWindowSpec>(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridWindowSceneSpec>& scene)> arg0 = NapiConverter<::margelo::nitro::Callback<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridWindowSpec>(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridWindowSceneSpec>& scene)>>::fromNapi(env, value0);
         ::margelo::nitro::renderer::harmony::HybridApplication::registerRoot(arg0);
     return undefinedToNapi(env);
   } catch (const std::exception& exception) {

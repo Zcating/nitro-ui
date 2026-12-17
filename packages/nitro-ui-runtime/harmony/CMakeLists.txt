@@ -37,7 +37,17 @@ set(NITRO_UI_GLASS "${NITRO_UI_ROOT}/packages/nitro-ui-glass")
 set(NITRO_UI_LAYOUT "${NITRO_UI_ROOT}/packages/nitro-ui-layout")
 set(NITRO_UI_LAYOUT_YOGA "${NITRO_UI_ROOT}/packages/nitro-ui-layout-yoga")
 set(NITRO_CORE "${NITRO_UI_ROOT}/node_modules/nitro-core/native")
-set(NITRO_UI_COMPAT_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/src/main/cpp/NitroCoreCompat.hpp")
+# Nitro core's Compat.hpp shims OpenHarmony libc++ 15 (<ranges>,
+# make_unique_for_overwrite). Force-include it because third-party ada.cpp calls
+# std::ranges algorithms without including NitroModules/NitroDefines.hpp.
+# TODO: Remove once the OpenHarmony SDK ships libc++ 16
+# (https://github.com/Zcating/nitro/issues/2).
+set(NITRO_UI_COMPAT_HEADER "${NITRO_CORE}/cpp/include/NitroModules/Compat.hpp")
+
+set(NITRO_UI_CORE_HARMONY_GENERATED "${NITRO_UI_CORE}/nitrogen/generated/harmony/c++")
+set(NITRO_UI_RENDERER_HARMONY_GENERATED "${NITRO_UI_RENDERER}/nitrogen/generated/harmony/c++")
+set(NITRO_UI_NAVIGATION_HARMONY_GENERATED "${NITRO_UI_NAVIGATION}/nitrogen/generated/harmony/c++")
+set(NITRO_UI_GLASS_HARMONY_GENERATED "${NITRO_UI_GLASS}/nitrogen/generated/harmony/c++")
 
 add_library(hermesvm SHARED IMPORTED)
 set_target_properties(hermesvm PROPERTIES
@@ -66,13 +76,54 @@ add_library(nitroui SHARED
   "${NITRO_UI_RENDERER}/harmony/src/main/cpp/HarmonyRenderer.cpp"
   "${NITRO_UI_RENDERER}/harmony/src/main/cpp/HarmonyRendererExtra.cpp"
   "${NITRO_UI_RENDERER}/harmony/src/main/cpp/HarmonyRendererRuntime.cpp"
-  "${NITRO_UI_RENDERER}/harmony/src/main/cpp/generated/NitroUIRendererMeta.generated.cpp"
   "${NITRO_UI_CORE}/harmony/src/main/cpp/HarmonyCoreClasses.cpp"
-  "${NITRO_UI_CORE}/harmony/src/main/cpp/generated/NitroUICoreMeta.generated.cpp"
   "${NITRO_UI_NAVIGATION}/harmony/src/main/cpp/HarmonyNavigationClasses.cpp"
-  "${NITRO_UI_NAVIGATION}/harmony/src/main/cpp/generated/NitroUINavigationMeta.generated.cpp"
   "${NITRO_UI_GLASS}/harmony/src/main/cpp/HarmonyGlassClasses.cpp"
-  "${NITRO_UI_GLASS}/harmony/src/main/cpp/generated/NitroUIGlassMeta.generated.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridAnimatorSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridAppearanceSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridApplicationSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridContainerViewSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridFontsSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridGestureRecognizerSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridImageFactorySpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridImageLoaderSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridImageSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridImageViewSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridKeyboardSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridLabelSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridListViewSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridLongPressGestureRecognizerSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridMaskedViewSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridPanGestureRecognizerSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridScreenSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridScrollViewContentSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridScrollViewSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridTapGestureRecognizerSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridTextInputSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridViewControllerSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridViewSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridWindowSceneSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/HybridWindowSpecClass.cpp"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}/NitroUIRendererHarmonyAutolinking.cpp"
+  "${NITRO_UI_CORE_HARMONY_GENERATED}/HybridAnimationFrameSchedulerSpecClass.cpp"
+  "${NITRO_UI_CORE_HARMONY_GENERATED}/HybridLinkingSpecClass.cpp"
+  "${NITRO_UI_CORE_HARMONY_GENERATED}/HybridLoggerSpecClass.cpp"
+  "${NITRO_UI_CORE_HARMONY_GENERATED}/HybridNativeURLSearchParamsSpecClass.cpp"
+  "${NITRO_UI_CORE_HARMONY_GENERATED}/HybridNativeURLSpecClass.cpp"
+  "${NITRO_UI_CORE_HARMONY_GENERATED}/HybridPerformanceSpecClass.cpp"
+  "${NITRO_UI_CORE_HARMONY_GENERATED}/HybridPlatformSpecClass.cpp"
+  "${NITRO_UI_CORE_HARMONY_GENERATED}/HybridTimersSpecClass.cpp"
+  "${NITRO_UI_CORE_HARMONY_GENERATED}/NitroUICoreHarmonyAutolinking.cpp"
+  "${NITRO_UI_NAVIGATION_HARMONY_GENERATED}/HybridNavigationScreenSpecClass.cpp"
+  "${NITRO_UI_NAVIGATION_HARMONY_GENERATED}/HybridNavigationSharedElementSpecClass.cpp"
+  "${NITRO_UI_NAVIGATION_HARMONY_GENERATED}/HybridNavigationSplitSpecClass.cpp"
+  "${NITRO_UI_NAVIGATION_HARMONY_GENERATED}/HybridNavigationStackSpecClass.cpp"
+  "${NITRO_UI_NAVIGATION_HARMONY_GENERATED}/HybridNavigationTabsSpecClass.cpp"
+  "${NITRO_UI_NAVIGATION_HARMONY_GENERATED}/NitroUINavigationHarmonyAutolinking.cpp"
+  "${NITRO_UI_GLASS_HARMONY_GENERATED}/HybridLiquidGlassSpecClass.cpp"
+  "${NITRO_UI_GLASS_HARMONY_GENERATED}/HybridNativeLiquidGlassContainerViewSpecClass.cpp"
+  "${NITRO_UI_GLASS_HARMONY_GENERATED}/HybridNativeLiquidGlassViewSpecClass.cpp"
+  "${NITRO_UI_GLASS_HARMONY_GENERATED}/NitroGlassHarmonyAutolinking.cpp"
   "${NITRO_LAYOUT_C}"
   "${NITRO_UI_LAYOUT}/Sources/NitroUILayout/InstallHermesBindings.cpp"
   "${NITRO_ADA_C}"
@@ -92,21 +143,16 @@ target_compile_options(nitroui PRIVATE
 )
 
 target_include_directories(nitroui PRIVATE
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/main/cpp/compat"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/main/cpp"
   "${NITRO_CORE}/cpp/include"
   "${NITRO_UI_RENDERER}/harmony/src/main/cpp"
-  "${NITRO_UI_RENDERER}/harmony/src/main/cpp/generated"
-  "${NITRO_UI_RENDERER}/nitrogen/generated/harmony/c++"
+  "${NITRO_UI_RENDERER_HARMONY_GENERATED}"
   "${NITRO_UI_CORE}/harmony/src/main/cpp"
-  "${NITRO_UI_CORE}/harmony/src/main/cpp/generated"
-  "${NITRO_UI_CORE}/nitrogen/generated/harmony/c++"
+  "${NITRO_UI_CORE_HARMONY_GENERATED}"
   "${NITRO_UI_NAVIGATION}/harmony/src/main/cpp"
-  "${NITRO_UI_NAVIGATION}/harmony/src/main/cpp/generated"
-  "${NITRO_UI_NAVIGATION}/nitrogen/generated/harmony/c++"
+  "${NITRO_UI_NAVIGATION_HARMONY_GENERATED}"
   "${NITRO_UI_GLASS}/harmony/src/main/cpp"
-  "${NITRO_UI_GLASS}/harmony/src/main/cpp/generated"
-  "${NITRO_UI_GLASS}/nitrogen/generated/harmony/c++"
+  "${NITRO_UI_GLASS_HARMONY_GENERATED}"
   "${NITRO_UI_LAYOUT}/include"
   "${NITRO_UI_LAYOUT}/Generated"
   "${NITRO_UI_LAYOUT}/Sources/NitroUILayout/include"

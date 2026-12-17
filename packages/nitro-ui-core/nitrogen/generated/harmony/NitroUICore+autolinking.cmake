@@ -20,13 +20,22 @@ include_directories(
 target_sources(
   NitroUICore PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/c++/NitroHarmonyModule.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/NitroUICoreHarmonyAutolinking.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridAnimationFrameSchedulerSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridAnimationFrameSchedulerSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridLinkingSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridLinkingSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridLoggerSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridLoggerSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNativeURLSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNativeURLSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNativeURLSearchParamsSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridNativeURLSearchParamsSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridPerformanceSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridPerformanceSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridPlatformSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridPlatformSpecNAPI.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/c++/HybridTimersSpecClass.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/c++/HybridTimersSpecNAPI.cpp"
 )
 

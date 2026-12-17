@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUIRendererTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -25,16 +27,22 @@
 
 namespace margelo::nitro::renderer::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `Appearance` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridAppearance`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridAppearance`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridAppearanceSpec : public virtual ::margelo::nitro::harmony::HybridObject {
+  class HybridAppearanceSpec : public virtual ::margelo::nitro::HybridObject {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::HybridObject::Class;
+      static constexpr const char* name = "Appearance";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridAppearanceSpec() = default;
     virtual ~HybridAppearanceSpec() = default;
 
     // Properties
@@ -42,8 +50,13 @@ namespace margelo::nitro::renderer::harmony {
 
     // Methods
     virtual ::margelo::nitro::renderer::harmony::ColorSchemeName getColorScheme() = 0;
-    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnColorSchemeChangedListener(const Callback<void(::margelo::nitro::renderer::harmony::ColorSchemeName colorScheme)>& listener) = 0;
+    virtual ::margelo::nitro::renderer::harmony::ListenerSubscription addOnColorSchemeChangedListener(const ::margelo::nitro::Callback<void(::margelo::nitro::renderer::harmony::ColorSchemeName colorScheme)>& listener) = 0;
     virtual void setColorScheme(::margelo::nitro::renderer::harmony::ColorSchemeOverride colorScheme) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::renderer::harmony

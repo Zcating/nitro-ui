@@ -71,7 +71,7 @@ napi_value static_Fonts_registerFont(napi_env env, napi_callback_info info) {
     napi_value value0 = 0 < argc ? args[0] : undefined;
     std::string arg0 = NapiConverter<std::string>::fromNapi(env, value0);
     napi_value value1 = 1 < argc ? args[1] : undefined;
-    ArrayBuffer arg1 = NapiConverter<ArrayBuffer>::fromNapi(env, value1);
+    ::margelo::nitro::ArrayBuffer arg1 = NapiConverter<::margelo::nitro::ArrayBuffer>::fromNapi(env, value1);
         ::margelo::nitro::renderer::harmony::HybridFonts::registerFont(arg0, arg1);
     return undefinedToNapi(env);
   } catch (const std::exception& exception) {

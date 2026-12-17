@@ -5,8 +5,6 @@
 
 namespace margelo::nitro::glass::harmony {
 
-using namespace ::margelo::nitro::harmony;
-
 namespace renderer = ::margelo::nitro::renderer::harmony;
 
 // ---------------------------------------------------------------------------

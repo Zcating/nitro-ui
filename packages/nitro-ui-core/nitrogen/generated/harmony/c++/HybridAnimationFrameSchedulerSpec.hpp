@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUICoreTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -25,24 +27,35 @@
 
 namespace margelo::nitro::core::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `AnimationFrameScheduler` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridAnimationFrameScheduler`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridAnimationFrameScheduler`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridAnimationFrameSchedulerSpec : public virtual ::margelo::nitro::harmony::HybridObject {
+  class HybridAnimationFrameSchedulerSpec : public virtual ::margelo::nitro::HybridObject {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::HybridObject::Class;
+      static constexpr const char* name = "AnimationFrameScheduler";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridAnimationFrameSchedulerSpec() = default;
     virtual ~HybridAnimationFrameSchedulerSpec() = default;
 
     // Properties
 
 
     // Methods
-    virtual double requestAnimationFrame(const Callback<void(double timestamp)>& callback) = 0;
+    virtual double requestAnimationFrame(const ::margelo::nitro::Callback<void(double timestamp)>& callback) = 0;
     virtual void cancelAnimationFrame(double id) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::core::harmony

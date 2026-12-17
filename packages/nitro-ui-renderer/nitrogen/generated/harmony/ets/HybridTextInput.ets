@@ -254,7 +254,7 @@ export class HybridTextInput {
 
   /** `setOnBeforeTextChange(callback: optional): void` */
   setOnBeforeTextChange(callback?: (edit: TextInputEdit) => string): void {
-    this.native.setOnBeforeTextChange(HybridTextInput.__toNative_std__optional_Callback_std__string_const___margelo__nitro__renderer__harmony__TextInputEdit__edit___(callback));
+    this.native.setOnBeforeTextChange(HybridTextInput.__toNative_std__optional___margelo__nitro__Callback_std__string_const___margelo__nitro__renderer__harmony__TextInputEdit__edit___(callback));
   }
 
   /** `focus(): boolean` */
@@ -271,13 +271,13 @@ export class HybridTextInput {
 
   /** `addOnTextChangedListener(listener: callback): struct` */
   addOnTextChangedListener(listener: (change: TextInputChange) => void): ListenerSubscription {
-    const raw = this.native.addOnTextChangedListener(HybridTextInput.__toNative_Callback_void_const___margelo__nitro__renderer__harmony__TextInputChange__change__(listener));
+    const raw = this.native.addOnTextChangedListener(HybridTextInput.__toNative___margelo__nitro__Callback_void_const___margelo__nitro__renderer__harmony__TextInputChange__change__(listener));
     return HybridTextInput.__fromNative___margelo__nitro__renderer__harmony__ListenerSubscription(raw);
   }
 
   /** `addOnSelectionChangedListener(listener: callback): struct` */
   addOnSelectionChangedListener(listener: (change: TextInputChange) => void): ListenerSubscription {
-    const raw = this.native.addOnSelectionChangedListener(HybridTextInput.__toNative_Callback_void_const___margelo__nitro__renderer__harmony__TextInputChange__change__(listener));
+    const raw = this.native.addOnSelectionChangedListener(HybridTextInput.__toNative___margelo__nitro__Callback_void_const___margelo__nitro__renderer__harmony__TextInputChange__change__(listener));
     return HybridTextInput.__fromNative___margelo__nitro__renderer__harmony__ListenerSubscription(raw);
   }
 
@@ -360,25 +360,25 @@ export class HybridTextInput {
     return value as TextInputEdit;
   }
 
-  private static __toNative_Callback_std__string_const___margelo__nitro__renderer__harmony__TextInputEdit__edit__(value: ((edit: TextInputEdit) => string)): (edit: Object) => string {
+  private static __toNative___margelo__nitro__Callback_std__string_const___margelo__nitro__renderer__harmony__TextInputEdit__edit__(value: ((edit: TextInputEdit) => string)): (edit: Object) => string {
     return (edit: Object): string => {
       const result: string = value(HybridTextInput.__fromNative___margelo__nitro__renderer__harmony__TextInputEdit(edit));
       return result;
     };
   }
 
-  private static __toNative_std__optional_Callback_std__string_const___margelo__nitro__renderer__harmony__TextInputEdit__edit___(value: (((edit: TextInputEdit) => string) | undefined)): ((edit: Object) => string) | undefined {
+  private static __toNative_std__optional___margelo__nitro__Callback_std__string_const___margelo__nitro__renderer__harmony__TextInputEdit__edit___(value: (((edit: TextInputEdit) => string) | undefined)): ((edit: Object) => string) | undefined {
     if (value === undefined) {
       return undefined;
     }
-    return HybridTextInput.__toNative_Callback_std__string_const___margelo__nitro__renderer__harmony__TextInputEdit__edit__(value);
+    return HybridTextInput.__toNative___margelo__nitro__Callback_std__string_const___margelo__nitro__renderer__harmony__TextInputEdit__edit__(value);
   }
 
   private static __fromNative___margelo__nitro__renderer__harmony__TextInputChange(value: Object): TextInputChange {
     return value as TextInputChange;
   }
 
-  private static __toNative_Callback_void_const___margelo__nitro__renderer__harmony__TextInputChange__change__(value: ((change: TextInputChange) => void)): (change: Object) => void {
+  private static __toNative___margelo__nitro__Callback_void_const___margelo__nitro__renderer__harmony__TextInputChange__change__(value: ((change: TextInputChange) => void)): (change: Object) => void {
     return (change: Object): void => {
       value(HybridTextInput.__fromNative___margelo__nitro__renderer__harmony__TextInputChange(change));
     };

@@ -6,6 +6,7 @@
 ///
 
 #include "napi/native_api.h"
+#include "NitroUICoreHarmonyAutolinking.hpp"
 
 #include "HybridAnimationFrameSchedulerSpecNAPI.hpp"
 #include "HybridLinkingSpecNAPI.hpp"
@@ -17,6 +18,7 @@
 #include "HybridTimersSpecNAPI.hpp"
 
 static napi_value Init(napi_env env, napi_value exports) {
+  margelo::nitro::core::harmony::registerHarmonyClasses();
   napi_property_descriptor properties[] = {
     { "createHybridAnimationFrameScheduler", nullptr, margelo::nitro::core::harmony::createHybridAnimationFrameScheduler, nullptr, nullptr, nullptr, napi_default_method, nullptr },
     { "static_Linking_openURL", nullptr, margelo::nitro::core::harmony::static_Linking_openURL, nullptr, nullptr, nullptr, napi_default_method, nullptr },

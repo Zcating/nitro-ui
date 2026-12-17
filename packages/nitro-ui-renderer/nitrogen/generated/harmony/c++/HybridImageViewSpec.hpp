@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUIRendererTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 #include "HybridViewSpec.hpp"
 
 #include <cstdint>
@@ -27,16 +29,22 @@ namespace margelo::nitro::renderer::harmony { class HybridImageSpec; }
 
 namespace margelo::nitro::renderer::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `ImageView` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridImageView`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridImageView`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridImageViewSpec : public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
+  class HybridImageViewSpec : public virtual ::margelo::nitro::HybridObject, public virtual ::margelo::nitro::renderer::harmony::HybridViewSpec {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::renderer::harmony::HybridViewSpec::Class;
+      static constexpr const char* name = "ImageView";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridImageViewSpec() = default;
     virtual ~HybridImageViewSpec() = default;
 
     // Properties
@@ -52,6 +60,11 @@ namespace margelo::nitro::renderer::harmony {
     // Methods
     virtual void setDropShadows(const std::vector<::margelo::nitro::renderer::harmony::DropShadowOptions>& shadows) = 0;
     virtual void setTintColor(const std::optional<double>& color) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::renderer::harmony

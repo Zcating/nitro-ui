@@ -6,6 +6,7 @@
 ///
 
 #include "napi/native_api.h"
+#include "NitroUINavigationHarmonyAutolinking.hpp"
 
 #include "HybridNavigationScreenSpecNAPI.hpp"
 #include "HybridNavigationSharedElementSpecNAPI.hpp"
@@ -14,6 +15,7 @@
 #include "HybridNavigationTabsSpecNAPI.hpp"
 
 static napi_value Init(napi_env env, napi_value exports) {
+  margelo::nitro::navigation::harmony::registerHarmonyClasses();
   napi_property_descriptor properties[] = {
     { "createHybridNavigationScreen", nullptr, margelo::nitro::navigation::harmony::createHybridNavigationScreen, nullptr, nullptr, nullptr, napi_default_method, nullptr },
     { "createHybridNavigationSharedElement", nullptr, margelo::nitro::navigation::harmony::createHybridNavigationSharedElement, nullptr, nullptr, nullptr, napi_default_method, nullptr },

@@ -18,11 +18,6 @@
 #include <variant>
 #include <vector>
 
-// The Nitrogen HarmonyOS headers put their shared types (`Callback`, `Promise`,
-// `ArrayBuffer`, ...) in `margelo::nitro::harmony` and import them into each
-// package namespace. Parse them before Nitro core's same-named JSI types in
-// `margelo::nitro` enter scope; the aliases below then keep that lookup
-// unambiguous for the concrete HarmonyOS classes.
 #include "NitroUIRendererTypes.hpp"
 #include "NitroHarmonyTypes.hpp"
 #include "HybridAnimatorSpec.hpp"
@@ -54,17 +49,13 @@
 #include <NitroLayout/Layout.h>
 #include <NitroModules/HybridObject.hpp>
 
-#include "NitroHarmonyJsiBridge.hpp"
-#include "NitroUIRendererJsiConverters.generated.hpp"
-
 namespace margelo::nitro::renderer::harmony {
 
-using namespace ::margelo::nitro::harmony;
-using ::margelo::nitro::harmony::Callback;
-using ::margelo::nitro::harmony::Promise;
-using ::margelo::nitro::harmony::ArrayBuffer;
-using ::margelo::nitro::harmony::AnyJSON;
-using ::margelo::nitro::harmony::NullType;
+using ::margelo::nitro::AnyJSON;
+using ::margelo::nitro::ArrayBuffer;
+using ::margelo::nitro::Callback;
+using ::margelo::nitro::NullType;
+using ::margelo::nitro::Promise;
 
 class HybridView;
 class HybridWindow;
@@ -151,10 +142,8 @@ struct ViewState {
 };
 
 // Shared base concrete view implementation.
-class HybridView : public virtual HybridViewSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridView : public virtual HybridViewSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridView, "renderer.View", void)
-
   explicit HybridView(ArkUI_NodeType nodeType = ARKUI_NODE_STACK);
   explicit HybridView(std::shared_ptr<ViewState> state);
   ~HybridView() override;
@@ -223,7 +212,10 @@ protected:
 
 class HybridContainerView final : public virtual HybridContainerViewSpec, public HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridContainerView, "renderer.ContainerView", HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridContainerViewSpec::Class::get();
+  }
+
   HybridContainerView();
   void setBackgroundGradient(const LinearGradientOptions& gradient) override;
   void setBoxShadows(const std::vector<BoxShadowOptions>& shadows) override;
@@ -235,7 +227,10 @@ private:
 
 class HybridLabel final : public virtual HybridLabelSpec, public HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridLabel, "renderer.Label", HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridLabelSpec::Class::get();
+  }
+
   HybridLabel();
   static std::shared_ptr<HybridLabel> constructor();
 
@@ -277,7 +272,10 @@ private:
 
 class HybridImageView final : public virtual HybridImageViewSpec, public HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridImageView, "renderer.ImageView", HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridImageViewSpec::Class::get();
+  }
+
   HybridImageView();
   static std::shared_ptr<HybridImageView> constructor();
 
@@ -308,9 +306,8 @@ private:
   void applyResizeMode();
 };
 
-class HybridImage final : public virtual HybridImageSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridImage final : public virtual HybridImageSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridImage, "renderer.Image", void)
   explicit HybridImage(std::vector<uint8_t> encoded = {}, double width = 0, double height = 0, std::string filePath = {});
   explicit HybridImage(std::string resourceName);
 
@@ -350,9 +347,8 @@ private:
   void detectSize();
 };
 
-class HybridImageLoader final : public virtual HybridImageLoaderSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridImageLoader final : public virtual HybridImageLoaderSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridImageLoader, "renderer.ImageLoader", void)
   HybridImageLoader(
       Callback<Promise<std::variant<std::shared_ptr<HybridImageSpec>, ArrayBuffer, ImageResource>>()> load,
       const std::optional<ImageLoaderOptions>& options);
@@ -374,9 +370,8 @@ private:
   uint64_t _generation = 0;
 };
 
-class HybridImageFactory final : public virtual HybridImageFactorySpec, public virtual ::margelo::nitro::HybridObject {
+class HybridImageFactory final : public virtual HybridImageFactorySpec {
 public:
-  NITRO_HARMONY_STATIC_CLASS_MEMBERS("renderer.ImageFactory")
   static std::shared_ptr<HybridImageSpec> createBlankImage(double width, double height, bool enableAlpha, const std::optional<Color>& fill);
   static Promise<std::shared_ptr<HybridImageSpec>> createBlankImageAsync(double width, double height, bool enableAlpha, const std::optional<Color>& fill);
   static std::shared_ptr<HybridImageSpec> loadFromFile(const std::string& filePath);
@@ -393,7 +388,10 @@ public:
 
 class HybridScrollView final : public virtual HybridScrollViewSpec, public HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridScrollView, "renderer.ScrollView", HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridScrollViewSpec::Class::get();
+  }
+
   HybridScrollView();
   static std::shared_ptr<HybridScrollView> constructor();
 
@@ -418,14 +416,20 @@ private:
 
 class HybridScrollViewContent final : public virtual HybridScrollViewContentSpec, public HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridScrollViewContent, "renderer.ScrollViewContent", HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridScrollViewContentSpec::Class::get();
+  }
+
   HybridScrollViewContent();
   static std::shared_ptr<HybridScrollViewContent> constructor();
 };
 
 class HybridListView final : public virtual HybridListViewSpec, public HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridListView, "renderer.ListView", HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridListViewSpec::Class::get();
+  }
+
   explicit HybridListView(Callback<void(const Callback<void()>&)> queueMicrotask);
   static std::shared_ptr<HybridListView> constructor(const Callback<void(const Callback<void()>&)>& queueMicrotask);
 
@@ -506,14 +510,16 @@ private:
 
 class HybridMaskedView final : public virtual HybridMaskedViewSpec, public HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridMaskedView, "renderer.MaskedView", HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridMaskedViewSpec::Class::get();
+  }
+
   HybridMaskedView();
   static std::shared_ptr<HybridMaskedView> constructor();
 };
 
-class HybridGestureRecognizer : public virtual HybridGestureRecognizerSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridGestureRecognizer : public virtual HybridGestureRecognizerSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridGestureRecognizer, "renderer.GestureRecognizer", void)
   HybridGestureRecognizer() = default;
   ~HybridGestureRecognizer() override = default;
 
@@ -561,7 +567,10 @@ protected:
 
 class HybridTapGestureRecognizer final : public virtual HybridTapGestureRecognizerSpec, public HybridGestureRecognizer {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridTapGestureRecognizer, "renderer.TapGestureRecognizer", HybridGestureRecognizer::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridTapGestureRecognizerSpec::Class::get();
+  }
+
   HybridTapGestureRecognizer() = default;
   static std::shared_ptr<HybridTapGestureRecognizer> constructor();
 
@@ -590,7 +599,10 @@ private:
 
 class HybridLongPressGestureRecognizer final : public virtual HybridLongPressGestureRecognizerSpec, public HybridGestureRecognizer {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridLongPressGestureRecognizer, "renderer.LongPressGestureRecognizer", HybridGestureRecognizer::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridLongPressGestureRecognizerSpec::Class::get();
+  }
+
   HybridLongPressGestureRecognizer() = default;
   ~HybridLongPressGestureRecognizer() override;
   static std::shared_ptr<HybridLongPressGestureRecognizer> constructor();
@@ -627,7 +639,10 @@ private:
 
 class HybridPanGestureRecognizer final : public virtual HybridPanGestureRecognizerSpec, public HybridGestureRecognizer {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridPanGestureRecognizer, "renderer.PanGestureRecognizer", HybridGestureRecognizer::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridPanGestureRecognizerSpec::Class::get();
+  }
+
   HybridPanGestureRecognizer() = default;
   static std::shared_ptr<HybridPanGestureRecognizer> constructor();
 
@@ -666,7 +681,10 @@ private:
 
 class HybridTextInput final : public virtual HybridTextInputSpec, public HybridView {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridTextInput, "renderer.TextInput", HybridView::Class)
+  const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+    return HybridTextInputSpec::Class::get();
+  }
+
   explicit HybridTextInput(bool multiline);
   ~HybridTextInput() override;
   static std::shared_ptr<HybridTextInput> create(bool multiline);
@@ -701,10 +719,9 @@ private:
   void notifyLayoutInvalidated();
 };
 
-class HybridAnimator final : public virtual HybridAnimatorSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridAnimator final : public virtual HybridAnimatorSpec {
 public:
   struct Run;
-  NITRO_HARMONY_CLASS_MEMBERS(HybridAnimator, "renderer.Animator", void)
   HybridAnimator(double duration, AnimationCurve curve, std::optional<double> dampingRatio, const Callback<void()>& animations);
   ~HybridAnimator() override;
 
@@ -751,9 +768,8 @@ private:
   void tick(double now);
 };
 
-class HybridAppearance final : public virtual HybridAppearanceSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridAppearance final : public virtual HybridAppearanceSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridAppearance, "renderer.Appearance", void)
   HybridAppearance() = default;
   static std::shared_ptr<HybridAppearance> constructor();
 
@@ -767,9 +783,8 @@ private:
   std::vector<std::shared_ptr<Callback<void(ColorSchemeName)>>> _listeners;
 };
 
-class HybridApplication final : public virtual HybridApplicationSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridApplication final : public virtual HybridApplicationSpec {
 public:
-  NITRO_HARMONY_STATIC_CLASS_MEMBERS("renderer.Application")
   static bool getSupportsShadows();
   static std::shared_ptr<HybridContainerViewSpec> createView();
   static std::shared_ptr<HybridTextInputSpec> createTextInput(bool multiline);
@@ -779,37 +794,32 @@ public:
   static void clearRoot();
 };
 
-class HybridFonts final : public virtual HybridFontsSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridFonts final : public virtual HybridFontsSpec {
 public:
-  NITRO_HARMONY_STATIC_CLASS_MEMBERS("renderer.Fonts")
   static void registerFont(const std::string& name, const ArrayBuffer& data);
 };
 
-class HybridKeyboard final : public virtual HybridKeyboardSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridKeyboard final : public virtual HybridKeyboardSpec {
 public:
-  NITRO_HARMONY_STATIC_CLASS_MEMBERS("renderer.Keyboard")
   static Promise<void> dismiss(const std::optional<KeyboardDismissOptions>& options);
 };
 
-class HybridScreen final : public virtual HybridScreenSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridScreen final : public virtual HybridScreenSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridScreen, "renderer.Screen", void)
   HybridScreen() = default;
   Size getSize() override;
   double getDisplayScale() override;
   double getBrightness() override;
 };
 
-class HybridWindowScene final : public virtual HybridWindowSceneSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridWindowScene final : public virtual HybridWindowSceneSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridWindowScene, "renderer.WindowScene", void)
   std::vector<std::shared_ptr<HybridWindowSpec>> getWindows() override;
   std::vector<std::shared_ptr<HybridWindow>> windows;
 };
 
-class HybridWindow final : public virtual HybridWindowSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridWindow final : public virtual HybridWindowSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridWindow, "renderer.Window", void)
   HybridWindow(const std::shared_ptr<HybridWindowSceneSpec>& scene, const std::shared_ptr<HybridViewControllerSpec>& controller);
   static std::shared_ptr<HybridWindow> constructor(const std::shared_ptr<HybridWindowSceneSpec>& scene, const std::shared_ptr<HybridViewControllerSpec>& controller);
   std::shared_ptr<HybridScreenSpec> getScreen() override;
@@ -823,9 +833,8 @@ private:
   std::shared_ptr<HybridWindowScene> _scene;
 };
 
-class HybridViewController final : public virtual HybridViewControllerSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridViewController final : public virtual HybridViewControllerSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridViewController, "renderer.ViewController", void)
   HybridViewController();
   ~HybridViewController() override;
   static std::shared_ptr<HybridViewController> constructor();

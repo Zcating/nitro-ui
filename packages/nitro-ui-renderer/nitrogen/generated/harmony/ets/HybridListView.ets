@@ -274,7 +274,7 @@ export class HybridListView {
 
   /** `applySnapshot(items: array, animated: boolean, renderer: callback, onApplied: callback): void` */
   applySnapshot(items: ListItemDescriptor[], animated: boolean, renderer: (cellId: number, container: HybridView, itemId: string, index: number) => void, onApplied: () => void): void {
-    this.native.applySnapshot(items, animated, HybridListView.__toNative_Callback_void_double_cellId__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___container__const_std__string__itemId__double_index__(renderer), onApplied);
+    this.native.applySnapshot(items, animated, HybridListView.__toNative___margelo__nitro__Callback_void_double_cellId__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___container__const_std__string__itemId__double_index__(renderer), onApplied);
   }
 
   /** `clearDataSource(): void` */
@@ -340,7 +340,7 @@ export class HybridListView {
     return HybridAnimator.__wrap(value);
   }
 
-  private static __toNative_Callback_void_double_cellId__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___container__const_std__string__itemId__double_index__(value: ((cellId: number, container: HybridView, itemId: string, index: number) => void)): (cellId: number, container: Object, itemId: string, index: number) => void {
+  private static __toNative___margelo__nitro__Callback_void_double_cellId__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___container__const_std__string__itemId__double_index__(value: ((cellId: number, container: HybridView, itemId: string, index: number) => void)): (cellId: number, container: Object, itemId: string, index: number) => void {
     return (cellId: number, container: Object, itemId: string, index: number): void => {
       value(cellId, HybridListView.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(container), itemId, index);
     };

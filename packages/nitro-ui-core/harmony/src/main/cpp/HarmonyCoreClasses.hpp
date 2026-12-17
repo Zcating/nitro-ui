@@ -8,7 +8,6 @@
 #include "HybridPerformanceSpec.hpp"
 #include "HybridPlatformSpec.hpp"
 #include "HybridTimersSpec.hpp"
-#include "NitroHarmonyJsiBridge.hpp"
 #include "NitroUICoreTypes.hpp"
 
 #include <ada.h>
@@ -24,17 +23,14 @@
 
 namespace margelo::nitro::core::harmony {
 
-using namespace ::margelo::nitro::harmony;
-using ::margelo::nitro::harmony::Callback;
-using ::margelo::nitro::harmony::Promise;
-using ::margelo::nitro::harmony::ArrayBuffer;
-using ::margelo::nitro::harmony::AnyJSON;
-using ::margelo::nitro::harmony::NullType;
+using ::margelo::nitro::AnyJSON;
+using ::margelo::nitro::ArrayBuffer;
+using ::margelo::nitro::Callback;
+using ::margelo::nitro::NullType;
+using ::margelo::nitro::Promise;
 
 class HybridLogger final {
 public:
-  NITRO_HARMONY_STATIC_CLASS_MEMBERS("core.Logger")
-
   static void debug(const std::string& message);
   static void info(const std::string& message);
   static void warn(const std::string& message);
@@ -43,22 +39,16 @@ public:
 
 class HybridPlatform final {
 public:
-  NITRO_HARMONY_STATIC_CLASS_MEMBERS("core.Platform")
-
   static PlatformOS getOS();
 };
 
 class HybridLinking final {
 public:
-  NITRO_HARMONY_STATIC_CLASS_MEMBERS("core.Linking")
-
   static Promise<void> openURL(const std::string& url);
 };
 
-class HybridPerformance final : public virtual HybridPerformanceSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridPerformance final : public virtual HybridPerformanceSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridPerformance, "core.Performance", void)
-
   HybridPerformance();
   static std::shared_ptr<HybridPerformance> constructor();
 
@@ -70,10 +60,8 @@ private:
   double _monotonicStart = 0;
 };
 
-class HybridTimers final : public virtual HybridTimersSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridTimers final : public virtual HybridTimersSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridTimers, "core.Timers", void)
-
   HybridTimers() = default;
   static std::shared_ptr<HybridTimers> constructor();
 
@@ -83,10 +71,8 @@ public:
   void clearInterval(double id) override;
 };
 
-class HybridAnimationFrameScheduler final : public virtual HybridAnimationFrameSchedulerSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridAnimationFrameScheduler final : public virtual HybridAnimationFrameSchedulerSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridAnimationFrameScheduler, "core.AnimationFrameScheduler", void)
-
   HybridAnimationFrameScheduler();
   ~HybridAnimationFrameScheduler() override;
   static std::shared_ptr<HybridAnimationFrameScheduler> constructor();
@@ -102,10 +88,8 @@ private:
   std::shared_ptr<FrameState> _state;
 };
 
-class HybridNativeURL final : public virtual HybridNativeURLSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridNativeURL final : public virtual HybridNativeURLSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridNativeURL, "core.NativeURL", void)
-
   explicit HybridNativeURL(ada::url_aggregator url);
 
   static std::optional<std::shared_ptr<HybridNativeURLSpec>> parse(const std::string& input, const std::optional<std::string>& base);
@@ -137,10 +121,8 @@ private:
   ada::url_aggregator _url;
 };
 
-class HybridNativeURLSearchParams final : public virtual HybridNativeURLSearchParamsSpec, public virtual ::margelo::nitro::HybridObject {
+class HybridNativeURLSearchParams final : public virtual HybridNativeURLSearchParamsSpec {
 public:
-  NITRO_HARMONY_CLASS_MEMBERS(HybridNativeURLSearchParams, "core.NativeURLSearchParams", void)
-
   explicit HybridNativeURLSearchParams(const std::string& query);
   static std::shared_ptr<HybridNativeURLSearchParams> constructor(const std::string& query);
 

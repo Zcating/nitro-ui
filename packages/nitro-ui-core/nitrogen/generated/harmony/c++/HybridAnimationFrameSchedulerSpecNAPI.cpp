@@ -36,7 +36,7 @@ napi_value callMethod_0(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void(double timestamp)> arg0 = NapiConverter<Callback<void(double timestamp)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void(double timestamp)> arg0 = NapiConverter<::margelo::nitro::Callback<void(double timestamp)>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::core::harmony::HybridAnimationFrameSchedulerSpec>(env, thisArg);
         double result = self->requestAnimationFrame(arg0);
     return NapiConverter<double>::toNapi(env, result);

@@ -114,14 +114,14 @@ struct NapiConverter<::margelo::nitro::navigation::harmony::AndroidBackTransitio
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "AndroidBackTransitionInput");
-    T result{};
-    result.progress = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "progress"));
-    result.completion = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "completion"));
-    result.swipeEdge = NapiConverter<::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge>::fromNapi(env, getNapiProperty(env, value, "swipeEdge"));
-    result.touchOffsetY = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "touchOffsetY"));
-    result.width = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "width"));
-    result.height = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "height"));
-    return result;
+    return T(
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "progress")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "completion")),
+      NapiConverter<::margelo::nitro::navigation::harmony::AndroidBackSwipeEdge>::fromNapi(env, getNapiProperty(env, value, "swipeEdge")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "touchOffsetY")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "width")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "height"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -145,13 +145,13 @@ struct NapiConverter<::margelo::nitro::navigation::harmony::AndroidBackTransitio
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "AndroidBackTransitionStyle");
-    T result{};
-    result.scale = NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "scale"));
-    result.translateX = NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "translateX"));
-    result.translateY = NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "translateY"));
-    result.opacity = NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "opacity"));
-    result.cornerRadius = NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "cornerRadius"));
-    return result;
+    return T(
+      NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "scale")),
+      NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "translateX")),
+      NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "translateY")),
+      NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "opacity")),
+      NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "cornerRadius"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -174,10 +174,10 @@ struct NapiConverter<::margelo::nitro::navigation::harmony::AndroidBackTransitio
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "AndroidBackTransitionFrame");
-    T result{};
-    result.outgoing = NapiConverter<std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle>>::fromNapi(env, getNapiProperty(env, value, "outgoing"));
-    result.incoming = NapiConverter<std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle>>::fromNapi(env, getNapiProperty(env, value, "incoming"));
-    return result;
+    return T(
+      NapiConverter<std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle>>::fromNapi(env, getNapiProperty(env, value, "outgoing")),
+      NapiConverter<std::optional<::margelo::nitro::navigation::harmony::AndroidBackTransitionStyle>>::fromNapi(env, getNapiProperty(env, value, "incoming"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {

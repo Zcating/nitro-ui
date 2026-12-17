@@ -31,7 +31,7 @@ export class HybridImageLoader {
     if (load instanceof NitroHarmonyNativeHolder) {
       this.native = load.native as NativeHybridImageLoader;
     } else {
-      this.native = createHybridImageLoader(HybridImageLoader.__toNative_Callback_Promise_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec___ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource_____(load), options);
+      this.native = createHybridImageLoader(HybridImageLoader.__toNative___margelo__nitro__Callback___margelo__nitro__Promise_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec_____margelo__nitro__ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource_____(load), options);
     }
   }
 
@@ -48,7 +48,7 @@ export class HybridImageLoader {
   /** `loadImage(): promise` */
   loadImage(): Promise<HybridImage> {
     const raw = this.native.loadImage();
-    return HybridImageLoader.__fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
+    return HybridImageLoader.__fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(raw);
   }
 
   /** `requestImage(forView: hybrid-object): void` */
@@ -65,7 +65,7 @@ export class HybridImageLoader {
     return HybridImage.__wrap(value);
   }
 
-  private static __fromNative_Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(value: Promise<Object>): Promise<HybridImage> {
+  private static __fromNative___margelo__nitro__Promise_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec__(value: Promise<Object>): Promise<HybridImage> {
     return value.then((result: Object): HybridImage => HybridImageLoader.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec_(result));
   }
 
@@ -73,7 +73,7 @@ export class HybridImageLoader {
     return value.__nitroNative();
   }
 
-  private static __toNative_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec___ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource_(value: (HybridImage | ArrayBuffer | ImageResource)): Object | ArrayBuffer {
+  private static __toNative_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec_____margelo__nitro__ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource_(value: (HybridImage | ArrayBuffer | ImageResource)): Object | ArrayBuffer {
     if (value instanceof HybridImage) {
       return value.__nitroNative();
     }
@@ -83,14 +83,14 @@ export class HybridImageLoader {
     return value;
   }
 
-  private static __toNative_Promise_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec___ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource__(value: (Promise<HybridImage | ArrayBuffer | ImageResource>)): Promise<Object | ArrayBuffer> {
-    return value.then((result: (HybridImage | ArrayBuffer | ImageResource)): (Object | ArrayBuffer) => HybridImageLoader.__toNative_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec___ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource_(result));
+  private static __toNative___margelo__nitro__Promise_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec_____margelo__nitro__ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource__(value: (Promise<HybridImage | ArrayBuffer | ImageResource>)): Promise<Object | ArrayBuffer> {
+    return value.then((result: (HybridImage | ArrayBuffer | ImageResource)): (Object | ArrayBuffer) => HybridImageLoader.__toNative_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec_____margelo__nitro__ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource_(result));
   }
 
-  private static __toNative_Callback_Promise_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec___ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource_____(value: (() => Promise<HybridImage | ArrayBuffer | ImageResource>)): () => Promise<Object | ArrayBuffer> {
+  private static __toNative___margelo__nitro__Callback___margelo__nitro__Promise_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec_____margelo__nitro__ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource_____(value: (() => Promise<HybridImage | ArrayBuffer | ImageResource>)): () => Promise<Object | ArrayBuffer> {
     return (): Promise<Object | ArrayBuffer> => {
       const result: (Promise<HybridImage | ArrayBuffer | ImageResource>) = value();
-      return HybridImageLoader.__toNative_Promise_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec___ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource__(result);
+      return HybridImageLoader.__toNative___margelo__nitro__Promise_std__variant_std__shared_ptr___margelo__nitro__renderer__harmony__HybridImageSpec_____margelo__nitro__ArrayBuffer____margelo__nitro__renderer__harmony__ImageResource__(result);
     };
   }
 }

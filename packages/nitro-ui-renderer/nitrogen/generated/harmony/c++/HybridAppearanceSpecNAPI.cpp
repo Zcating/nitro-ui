@@ -57,7 +57,7 @@ napi_value callMethod_1(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
-    Callback<void(::margelo::nitro::renderer::harmony::ColorSchemeName colorScheme)> arg0 = NapiConverter<Callback<void(::margelo::nitro::renderer::harmony::ColorSchemeName colorScheme)>>::fromNapi(env, value0);
+    ::margelo::nitro::Callback<void(::margelo::nitro::renderer::harmony::ColorSchemeName colorScheme)> arg0 = NapiConverter<::margelo::nitro::Callback<void(::margelo::nitro::renderer::harmony::ColorSchemeName colorScheme)>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridAppearanceSpec>(env, thisArg);
         ::margelo::nitro::renderer::harmony::ListenerSubscription result = self->addOnColorSchemeChangedListener(arg0);
     return NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription>::toNapi(env, result);

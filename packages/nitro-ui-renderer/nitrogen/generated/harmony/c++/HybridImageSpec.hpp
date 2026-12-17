@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUIRendererTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -25,16 +27,22 @@ namespace margelo::nitro::renderer::harmony { class HybridImageSpec; }
 
 namespace margelo::nitro::renderer::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `Image` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridImage`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridImage`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridImageSpec : public virtual ::margelo::nitro::harmony::HybridObject {
+  class HybridImageSpec : public virtual ::margelo::nitro::HybridObject {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::HybridObject::Class;
+      static constexpr const char* name = "Image";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridImageSpec() = default;
     virtual ~HybridImageSpec() = default;
 
     // Properties
@@ -43,22 +51,27 @@ namespace margelo::nitro::renderer::harmony {
 
     // Methods
     virtual ::margelo::nitro::renderer::harmony::RawPixelData toRawPixelData(const std::optional<bool>& allowGpu) = 0;
-    virtual Promise<::margelo::nitro::renderer::harmony::RawPixelData> toRawPixelDataAsync(const std::optional<bool>& allowGpu) = 0;
+    virtual ::margelo::nitro::Promise<::margelo::nitro::renderer::harmony::RawPixelData> toRawPixelDataAsync(const std::optional<bool>& allowGpu) = 0;
     virtual ::margelo::nitro::renderer::harmony::EncodedImageData toEncodedImageData(::margelo::nitro::renderer::harmony::ImageFormat format, const std::optional<double>& quality) = 0;
-    virtual Promise<::margelo::nitro::renderer::harmony::EncodedImageData> toEncodedImageDataAsync(::margelo::nitro::renderer::harmony::ImageFormat format, const std::optional<double>& quality) = 0;
-    virtual Promise<std::string> toBase64Async(::margelo::nitro::renderer::harmony::ImageFormat format, const std::optional<double>& quality) = 0;
+    virtual ::margelo::nitro::Promise<::margelo::nitro::renderer::harmony::EncodedImageData> toEncodedImageDataAsync(::margelo::nitro::renderer::harmony::ImageFormat format, const std::optional<double>& quality) = 0;
+    virtual ::margelo::nitro::Promise<std::string> toBase64Async(::margelo::nitro::renderer::harmony::ImageFormat format, const std::optional<double>& quality) = 0;
     virtual std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec> resize(double width, double height) = 0;
-    virtual Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> resizeAsync(double width, double height) = 0;
+    virtual ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> resizeAsync(double width, double height) = 0;
     virtual std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec> rotate(double degrees, const std::optional<bool>& allowFastFlagRotation) = 0;
-    virtual Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> rotateAsync(double degrees, const std::optional<bool>& allowFastFlagRotation) = 0;
+    virtual ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> rotateAsync(double degrees, const std::optional<bool>& allowFastFlagRotation) = 0;
     virtual std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec> crop(double startX, double startY, double endX, double endY) = 0;
-    virtual Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> cropAsync(double startX, double startY, double endX, double endY) = 0;
+    virtual ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> cropAsync(double startX, double startY, double endX, double endY) = 0;
     virtual std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec> mirrorHorizontally() = 0;
-    virtual Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> mirrorHorizontallyAsync() = 0;
-    virtual Promise<void> saveToFileAsync(const std::string& path, ::margelo::nitro::renderer::harmony::ImageFormat format, const std::optional<double>& quality) = 0;
-    virtual Promise<std::string> saveToTemporaryFileAsync(::margelo::nitro::renderer::harmony::ImageFormat format, const std::optional<double>& quality) = 0;
+    virtual ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> mirrorHorizontallyAsync() = 0;
+    virtual ::margelo::nitro::Promise<void> saveToFileAsync(const std::string& path, ::margelo::nitro::renderer::harmony::ImageFormat format, const std::optional<double>& quality) = 0;
+    virtual ::margelo::nitro::Promise<std::string> saveToTemporaryFileAsync(::margelo::nitro::renderer::harmony::ImageFormat format, const std::optional<double>& quality) = 0;
     virtual std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec> renderInto(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>& image, double x, double y, double width, double height) = 0;
-    virtual Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> renderIntoAsync(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>& image, double x, double y, double width, double height) = 0;
+    virtual ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> renderIntoAsync(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>& image, double x, double y, double width, double height) = 0;
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::renderer::harmony

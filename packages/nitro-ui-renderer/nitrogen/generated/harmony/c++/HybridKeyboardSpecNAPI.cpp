@@ -70,8 +70,8 @@ napi_value static_Keyboard_dismiss(napi_env env, napi_callback_info info) {
     }
     napi_value value0 = 0 < argc ? args[0] : undefined;
     std::optional<::margelo::nitro::renderer::harmony::KeyboardDismissOptions> arg0 = NapiConverter<std::optional<::margelo::nitro::renderer::harmony::KeyboardDismissOptions>>::fromNapi(env, value0);
-        Promise<void> result = ::margelo::nitro::renderer::harmony::HybridKeyboard::dismiss(arg0);
-    return NapiConverter<Promise<void>>::toNapi(env, result);
+        ::margelo::nitro::Promise<void> result = ::margelo::nitro::renderer::harmony::HybridKeyboard::dismiss(arg0);
+    return NapiConverter<::margelo::nitro::Promise<void>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;

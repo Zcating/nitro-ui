@@ -101,8 +101,8 @@ napi_value callMethod_1(napi_env env, napi_callback_info info) {
     napi_value value0 = 0 < argc ? args[0] : undefined;
     std::optional<bool> arg0 = NapiConverter<std::optional<bool>>::fromNapi(env, value0);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridImageSpec>(env, thisArg);
-        Promise<::margelo::nitro::renderer::harmony::RawPixelData> result = self->toRawPixelDataAsync(arg0);
-    return NapiConverter<Promise<::margelo::nitro::renderer::harmony::RawPixelData>>::toNapi(env, result);
+        ::margelo::nitro::Promise<::margelo::nitro::renderer::harmony::RawPixelData> result = self->toRawPixelDataAsync(arg0);
+    return NapiConverter<::margelo::nitro::Promise<::margelo::nitro::renderer::harmony::RawPixelData>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -151,8 +151,8 @@ napi_value callMethod_3(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     std::optional<double> arg1 = NapiConverter<std::optional<double>>::fromNapi(env, value1);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridImageSpec>(env, thisArg);
-        Promise<::margelo::nitro::renderer::harmony::EncodedImageData> result = self->toEncodedImageDataAsync(arg0, arg1);
-    return NapiConverter<Promise<::margelo::nitro::renderer::harmony::EncodedImageData>>::toNapi(env, result);
+        ::margelo::nitro::Promise<::margelo::nitro::renderer::harmony::EncodedImageData> result = self->toEncodedImageDataAsync(arg0, arg1);
+    return NapiConverter<::margelo::nitro::Promise<::margelo::nitro::renderer::harmony::EncodedImageData>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -176,8 +176,8 @@ napi_value callMethod_4(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     std::optional<double> arg1 = NapiConverter<std::optional<double>>::fromNapi(env, value1);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridImageSpec>(env, thisArg);
-        Promise<std::string> result = self->toBase64Async(arg0, arg1);
-    return NapiConverter<Promise<std::string>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::string> result = self->toBase64Async(arg0, arg1);
+    return NapiConverter<::margelo::nitro::Promise<std::string>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -226,8 +226,8 @@ napi_value callMethod_6(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     double arg1 = NapiConverter<double>::fromNapi(env, value1);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridImageSpec>(env, thisArg);
-        Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->resizeAsync(arg0, arg1);
-    return NapiConverter<Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->resizeAsync(arg0, arg1);
+    return NapiConverter<::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -276,8 +276,8 @@ napi_value callMethod_8(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     std::optional<bool> arg1 = NapiConverter<std::optional<bool>>::fromNapi(env, value1);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridImageSpec>(env, thisArg);
-        Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->rotateAsync(arg0, arg1);
-    return NapiConverter<Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->rotateAsync(arg0, arg1);
+    return NapiConverter<::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -334,8 +334,8 @@ napi_value callMethod_10(napi_env env, napi_callback_info info) {
     napi_value value3 = 3 < argc ? args[3] : undefined;
     double arg3 = NapiConverter<double>::fromNapi(env, value3);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridImageSpec>(env, thisArg);
-        Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->cropAsync(arg0, arg1, arg2, arg3);
-    return NapiConverter<Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->cropAsync(arg0, arg1, arg2, arg3);
+    return NapiConverter<::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -376,8 +376,8 @@ napi_value callMethod_12(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridImageSpec>(env, thisArg);
-        Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->mirrorHorizontallyAsync();
-    return NapiConverter<Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->mirrorHorizontallyAsync();
+    return NapiConverter<::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -403,8 +403,8 @@ napi_value callMethod_13(napi_env env, napi_callback_info info) {
     napi_value value2 = 2 < argc ? args[2] : undefined;
     std::optional<double> arg2 = NapiConverter<std::optional<double>>::fromNapi(env, value2);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridImageSpec>(env, thisArg);
-        Promise<void> result = self->saveToFileAsync(arg0, arg1, arg2);
-    return NapiConverter<Promise<void>>::toNapi(env, result);
+        ::margelo::nitro::Promise<void> result = self->saveToFileAsync(arg0, arg1, arg2);
+    return NapiConverter<::margelo::nitro::Promise<void>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -428,8 +428,8 @@ napi_value callMethod_14(napi_env env, napi_callback_info info) {
     napi_value value1 = 1 < argc ? args[1] : undefined;
     std::optional<double> arg1 = NapiConverter<std::optional<double>>::fromNapi(env, value1);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridImageSpec>(env, thisArg);
-        Promise<std::string> result = self->saveToTemporaryFileAsync(arg0, arg1);
-    return NapiConverter<Promise<std::string>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::string> result = self->saveToTemporaryFileAsync(arg0, arg1);
+    return NapiConverter<::margelo::nitro::Promise<std::string>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -490,8 +490,8 @@ napi_value callMethod_16(napi_env env, napi_callback_info info) {
     napi_value value4 = 4 < argc ? args[4] : undefined;
     double arg4 = NapiConverter<double>::fromNapi(env, value4);
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridImageSpec>(env, thisArg);
-        Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->renderIntoAsync(arg0, arg1, arg2, arg3, arg4);
-    return NapiConverter<Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
+        ::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>> result = self->renderIntoAsync(arg0, arg1, arg2, arg3, arg4);
+    return NapiConverter<::margelo::nitro::Promise<std::shared_ptr<::margelo::nitro::renderer::harmony::HybridImageSpec>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;

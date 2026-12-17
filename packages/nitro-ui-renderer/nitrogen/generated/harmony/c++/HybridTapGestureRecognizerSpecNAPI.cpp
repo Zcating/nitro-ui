@@ -205,8 +205,8 @@ napi_value getProperty_5(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>(env, thisArg);
-    std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> result = self->getGestureRecognizerShouldBegin();
-    return NapiConverter<std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::toNapi(env, result);
+    std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> result = self->getGestureRecognizerShouldBegin();
+    return NapiConverter<std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -226,7 +226,7 @@ napi_value setProperty_5(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>(env, thisArg);
-    std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> value = NapiConverter<std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
+    std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> value = NapiConverter<std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
     self->setGestureRecognizerShouldBegin(value);
     return undefinedToNapi(env);
   } catch (const std::exception& exception) {
@@ -248,8 +248,8 @@ napi_value getProperty_6(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>(env, thisArg);
-    std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> result = self->getOnTap();
-    return NapiConverter<std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::toNapi(env, result);
+    std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> result = self->getOnTap();
+    return NapiConverter<std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::toNapi(env, result);
   } catch (const std::exception& exception) {
     throwNapiError(env, exception.what());
     return nullptr;
@@ -269,7 +269,7 @@ napi_value setProperty_6(napi_env env, napi_callback_info info) {
       throw conversionError("Failed to read arguments.");
     }
     auto self = unwrapHybrid<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>(env, thisArg);
-    std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> value = NapiConverter<std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
+    std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> value = NapiConverter<std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridTapGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>>::fromNapi(env, argc > 0 ? args[0] : undefined);
     self->setOnTap(value);
     return undefinedToNapi(env);
   } catch (const std::exception& exception) {

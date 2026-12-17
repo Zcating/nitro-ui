@@ -9,6 +9,8 @@
 
 #include "NitroHarmonyTypes.hpp"
 #include "NitroUIRendererTypes.hpp"
+#include <NitroModules/HybridClass.hpp>
+#include <NitroModules/HybridObject.hpp>
 #include "HybridGestureRecognizerSpec.hpp"
 
 #include <cstdint>
@@ -27,16 +29,22 @@ namespace margelo::nitro::renderer::harmony { class HybridLongPressGestureRecogn
 
 namespace margelo::nitro::renderer::harmony {
 
-  using namespace ::margelo::nitro::harmony;
-
   /**
    * An abstract base class for `LongPressGestureRecognizer` on HarmonyOS.
    *
-   * Inherit this class in C++ to implement `HybridLongPressGestureRecognizer`. The generated
-   * Node-API glue exposes it to ArkTS without using JSI.
+   * Inherit this class in C++ to implement `HybridLongPressGestureRecognizer`. The spec derives from
+   * Nitro core's `HybridObject`, and the generated Node-API glue exposes it to ArkTS.
    */
-  class HybridLongPressGestureRecognizerSpec : public virtual ::margelo::nitro::renderer::harmony::HybridGestureRecognizerSpec {
+  class HybridLongPressGestureRecognizerSpec : public virtual ::margelo::nitro::HybridObject, public virtual ::margelo::nitro::renderer::harmony::HybridGestureRecognizerSpec {
   public:
+    struct Class {
+      using Base = ::margelo::nitro::renderer::harmony::HybridGestureRecognizerSpec::Class;
+      static constexpr const char* name = "LongPressGestureRecognizer";
+      static const std::shared_ptr<const ::margelo::nitro::HybridClass>& get();
+    };
+
+  public:
+    HybridLongPressGestureRecognizerSpec() = default;
     virtual ~HybridLongPressGestureRecognizerSpec() = default;
 
     // Properties
@@ -48,13 +56,18 @@ namespace margelo::nitro::renderer::harmony {
     virtual void setNumberOfTapsRequired(double numberOfTapsRequired) = 0;
     virtual double getNumberOfTouchesRequired() = 0;
     virtual void setNumberOfTouchesRequired(double numberOfTouchesRequired) = 0;
-    virtual std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> getGestureRecognizerShouldBegin() = 0;
-    virtual void setGestureRecognizerShouldBegin(const std::optional<Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>& gestureRecognizerShouldBegin) = 0;
-    virtual std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> getOnLongPress() = 0;
-    virtual void setOnLongPress(const std::optional<Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>& onLongPress) = 0;
+    virtual std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> getGestureRecognizerShouldBegin() = 0;
+    virtual void setGestureRecognizerShouldBegin(const std::optional<::margelo::nitro::Callback<bool(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>& gestureRecognizerShouldBegin) = 0;
+    virtual std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>> getOnLongPress() = 0;
+    virtual void setOnLongPress(const std::optional<::margelo::nitro::Callback<void(const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridLongPressGestureRecognizerSpec>& recognizer, const std::shared_ptr<::margelo::nitro::renderer::harmony::HybridViewSpec>& view)>>& onLongPress) = 0;
 
     // Methods
 
+
+  protected:
+    const std::shared_ptr<const ::margelo::nitro::HybridClass>& getHybridClass() override {
+      return Class::get();
+    }
   };
 
 } // namespace margelo::nitro::renderer::harmony

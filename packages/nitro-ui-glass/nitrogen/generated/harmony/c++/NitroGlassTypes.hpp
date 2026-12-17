@@ -8,6 +8,12 @@
 #pragma once
 
 #include "NitroHarmonyTypes.hpp"
+#include <NitroModules/JSIConverter.hpp>
+#include <NitroModules/JSIHelpers.hpp>
+#include <NitroModules/NitroDefines.hpp>
+#include <NitroModules/NitroHash.hpp>
+#include <NitroModules/NumberUtils.hpp>
+#include <NitroModules/PropNameIDCache.hpp>
 #include "NitroUIRendererTypes.hpp"
 
 #include <cstdint>
@@ -15,17 +21,15 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <unordered_map>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 #include <vector>
 
 namespace margelo::nitro::glass::harmony {
-
-  using namespace ::margelo::nitro::harmony;
 
   enum class LiquidGlassColorScheme {
     LIGHT = 0,
@@ -56,3 +60,83 @@ namespace margelo::nitro::glass::harmony {
 
 
 } // namespace margelo::nitro::glass::harmony
+
+namespace margelo::nitro {
+
+template <>
+struct JSIConverter<::margelo::nitro::glass::harmony::LiquidGlassColorScheme> final {
+  static inline ::margelo::nitro::glass::harmony::LiquidGlassColorScheme fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("light"): return ::margelo::nitro::glass::harmony::LiquidGlassColorScheme::LIGHT;
+      case hashString("dark"): return ::margelo::nitro::glass::harmony::LiquidGlassColorScheme::DARK;
+      case hashString("system"): return ::margelo::nitro::glass::harmony::LiquidGlassColorScheme::SYSTEM;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum LiquidGlassColorScheme - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::glass::harmony::LiquidGlassColorScheme arg) {
+    switch (arg) {
+      case ::margelo::nitro::glass::harmony::LiquidGlassColorScheme::LIGHT: return JSIConverter<std::string>::toJSI(runtime, "light");
+      case ::margelo::nitro::glass::harmony::LiquidGlassColorScheme::DARK: return JSIConverter<std::string>::toJSI(runtime, "dark");
+      case ::margelo::nitro::glass::harmony::LiquidGlassColorScheme::SYSTEM: return JSIConverter<std::string>::toJSI(runtime, "system");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert LiquidGlassColorScheme to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("light"):
+      case hashString("dark"):
+      case hashString("system"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+template <>
+struct JSIConverter<::margelo::nitro::glass::harmony::LiquidGlassEffect> final {
+  static inline ::margelo::nitro::glass::harmony::LiquidGlassEffect fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("regular"): return ::margelo::nitro::glass::harmony::LiquidGlassEffect::REGULAR;
+      case hashString("clear"): return ::margelo::nitro::glass::harmony::LiquidGlassEffect::CLEAR;
+      case hashString("none"): return ::margelo::nitro::glass::harmony::LiquidGlassEffect::NONE;
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum LiquidGlassEffect - invalid value!");
+    }
+  }
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, ::margelo::nitro::glass::harmony::LiquidGlassEffect arg) {
+    switch (arg) {
+      case ::margelo::nitro::glass::harmony::LiquidGlassEffect::REGULAR: return JSIConverter<std::string>::toJSI(runtime, "regular");
+      case ::margelo::nitro::glass::harmony::LiquidGlassEffect::CLEAR: return JSIConverter<std::string>::toJSI(runtime, "clear");
+      case ::margelo::nitro::glass::harmony::LiquidGlassEffect::NONE: return JSIConverter<std::string>::toJSI(runtime, "none");
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert LiquidGlassEffect to JS - invalid value: " +
+                                    std::to_string(static_cast<int>(arg)) + "!");
+    }
+  }
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isString()) {
+      return false;
+    }
+    std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
+    switch (hashString(unionValue.c_str(), unionValue.size())) {
+      case hashString("regular"):
+      case hashString("clear"):
+      case hashString("none"):
+        return true;
+      default:
+        return false;
+    }
+  }
+};
+
+} // namespace margelo::nitro

@@ -80,18 +80,18 @@ export class HybridPanGestureRecognizer {
 
   get gestureRecognizerShouldBegin(): ((recognizer: HybridPanGestureRecognizer, view: HybridView) => boolean) | undefined {
     const raw = this.native.gestureRecognizerShouldBegin;
-    return HybridPanGestureRecognizer.__fromNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
+    return HybridPanGestureRecognizer.__fromNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
   }
   set gestureRecognizerShouldBegin(value: ((recognizer: HybridPanGestureRecognizer, view: HybridView) => boolean) | undefined) {
-    this.native.gestureRecognizerShouldBegin = HybridPanGestureRecognizer.__toNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
+    this.native.gestureRecognizerShouldBegin = HybridPanGestureRecognizer.__toNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
   }
 
   get onPan(): ((recognizer: HybridPanGestureRecognizer, view: HybridView) => void) | undefined {
     const raw = this.native.onPan;
-    return HybridPanGestureRecognizer.__fromNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
+    return HybridPanGestureRecognizer.__fromNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(raw);
   }
   set onPan(value: ((recognizer: HybridPanGestureRecognizer, view: HybridView) => void) | undefined) {
-    this.native.onPan = HybridPanGestureRecognizer.__toNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
+    this.native.onPan = HybridPanGestureRecognizer.__toNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value);
   }
 
   /** `translation(inParent: hybrid-object): struct` */
@@ -118,18 +118,18 @@ export class HybridPanGestureRecognizer {
     return value.__nitroNative();
   }
 
-  private static __fromNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => boolean): ((recognizer: HybridPanGestureRecognizer, view: HybridView) => boolean) {
+  private static __fromNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => boolean): ((recognizer: HybridPanGestureRecognizer, view: HybridView) => boolean) {
     return (recognizer: HybridPanGestureRecognizer, view: HybridView): boolean => {
       const result: boolean = value(HybridPanGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec_(recognizer), HybridPanGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
       return result;
     };
   }
 
-  private static __fromNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => boolean) | undefined): (((recognizer: HybridPanGestureRecognizer, view: HybridView) => boolean) | undefined) {
+  private static __fromNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => boolean) | undefined): (((recognizer: HybridPanGestureRecognizer, view: HybridView) => boolean) | undefined) {
     if (value === undefined) {
       return undefined;
     }
-    return HybridPanGestureRecognizer.__fromNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridPanGestureRecognizer.__fromNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 
   private static __fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec_(value: Object): HybridPanGestureRecognizer {
@@ -140,44 +140,44 @@ export class HybridPanGestureRecognizer {
     return HybridView.__wrap(value);
   }
 
-  private static __toNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridPanGestureRecognizer, view: HybridView) => boolean)): (recognizer: Object, view: Object) => boolean {
+  private static __toNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridPanGestureRecognizer, view: HybridView) => boolean)): (recognizer: Object, view: Object) => boolean {
     return (recognizer: Object, view: Object): boolean => {
       const result: boolean = value(HybridPanGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec_(recognizer), HybridPanGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
       return result;
     };
   }
 
-  private static __toNative_std__optional_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridPanGestureRecognizer, view: HybridView) => boolean) | undefined)): ((recognizer: Object, view: Object) => boolean) | undefined {
+  private static __toNative_std__optional___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridPanGestureRecognizer, view: HybridView) => boolean) | undefined)): ((recognizer: Object, view: Object) => boolean) | undefined {
     if (value === undefined) {
       return undefined;
     }
-    return HybridPanGestureRecognizer.__toNative_Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridPanGestureRecognizer.__toNative___margelo__nitro__Callback_bool_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 
-  private static __fromNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => void): ((recognizer: HybridPanGestureRecognizer, view: HybridView) => void) {
+  private static __fromNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: (recognizer: Object, view: Object) => void): ((recognizer: HybridPanGestureRecognizer, view: HybridView) => void) {
     return (recognizer: HybridPanGestureRecognizer, view: HybridView): void => {
       value(HybridPanGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec_(recognizer), HybridPanGestureRecognizer.__toNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
     };
   }
 
-  private static __fromNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => void) | undefined): (((recognizer: HybridPanGestureRecognizer, view: HybridView) => void) | undefined) {
+  private static __fromNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: ((recognizer: Object, view: Object) => void) | undefined): (((recognizer: HybridPanGestureRecognizer, view: HybridView) => void) | undefined) {
     if (value === undefined) {
       return undefined;
     }
-    return HybridPanGestureRecognizer.__fromNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridPanGestureRecognizer.__fromNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 
-  private static __toNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridPanGestureRecognizer, view: HybridView) => void)): (recognizer: Object, view: Object) => void {
+  private static __toNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value: ((recognizer: HybridPanGestureRecognizer, view: HybridView) => void)): (recognizer: Object, view: Object) => void {
     return (recognizer: Object, view: Object): void => {
       value(HybridPanGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec_(recognizer), HybridPanGestureRecognizer.__fromNative_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec_(view));
     };
   }
 
-  private static __toNative_std__optional_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridPanGestureRecognizer, view: HybridView) => void) | undefined)): ((recognizer: Object, view: Object) => void) | undefined {
+  private static __toNative_std__optional___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view___(value: (((recognizer: HybridPanGestureRecognizer, view: HybridView) => void) | undefined)): ((recognizer: Object, view: Object) => void) | undefined {
     if (value === undefined) {
       return undefined;
     }
-    return HybridPanGestureRecognizer.__toNative_Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
+    return HybridPanGestureRecognizer.__toNative___margelo__nitro__Callback_void_const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridPanGestureRecognizerSpec___recognizer__const_std__shared_ptr___margelo__nitro__renderer__harmony__HybridViewSpec___view__(value);
   }
 
   private static __fromNative___margelo__nitro__renderer__harmony__Point(value: Object): Point {

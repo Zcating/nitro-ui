@@ -7,8 +7,6 @@
 
 namespace margelo::nitro::navigation::harmony {
 
-using namespace ::margelo::nitro::harmony;
-
 namespace renderer = ::margelo::nitro::renderer::harmony;
 
 namespace {

@@ -21,7 +21,6 @@
 
 namespace margelo::nitro::core::harmony {
 
-using namespace ::margelo::nitro::harmony;
 using namespace ::margelo::nitro::harmony_runtime;
 
 namespace {

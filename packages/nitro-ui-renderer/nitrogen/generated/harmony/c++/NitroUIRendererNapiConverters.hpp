@@ -398,10 +398,10 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::Size> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "Size");
-    T result{};
-    result.width = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "width"));
-    result.height = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "height"));
-    return result;
+    return T(
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "width")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "height"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -421,12 +421,12 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::EdgeInsets> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "EdgeInsets");
-    T result{};
-    result.top = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "top"));
-    result.right = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "right"));
-    result.bottom = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "bottom"));
-    result.left = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "left"));
-    return result;
+    return T(
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "top")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "right")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "bottom")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "left"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -448,9 +448,9 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription> 
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "ListenerSubscription");
-    T result{};
-    result.remove = NapiConverter<Callback<void()>>::fromNapi(env, getNapiProperty(env, value, "remove"));
-    return result;
+    return T(
+      NapiConverter<::margelo::nitro::Callback<void()>>::fromNapi(env, getNapiProperty(env, value, "remove"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -458,7 +458,7 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::ListenerSubscription> 
     if (napi_create_object(env, &result) != napi_ok) {
       throw conversionError("Failed to create ListenerSubscription object.");
     }
-    setNapiProperty(env, result, "remove", NapiConverter<Callback<void()>>::toNapi(env, value.remove));
+    setNapiProperty(env, result, "remove", NapiConverter<::margelo::nitro::Callback<void()>>::toNapi(env, value.remove));
     return result;
   }
 };
@@ -469,12 +469,12 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::Frame> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "Frame");
-    T result{};
-    result.x = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "x"));
-    result.y = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "y"));
-    result.width = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "width"));
-    result.height = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "height"));
-    return result;
+    return T(
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "x")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "y")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "width")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "height"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -496,11 +496,11 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::Point3D> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "Point3D");
-    T result{};
-    result.x = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "x"));
-    result.y = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "y"));
-    result.z = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "z"));
-    return result;
+    return T(
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "x")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "y")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "z"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -521,10 +521,10 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::TextRange> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "TextRange");
-    T result{};
-    result.start = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "start"));
-    result.end = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "end"));
-    return result;
+    return T(
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "start")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "end"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -544,11 +544,11 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::TextInputChange> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "TextInputChange");
-    T result{};
-    result.text = NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "text"));
-    result.selectedTextRange = NapiConverter<std::optional<::margelo::nitro::renderer::harmony::TextRange>>::fromNapi(env, getNapiProperty(env, value, "selectedTextRange"));
-    result.markedTextRange = NapiConverter<std::optional<::margelo::nitro::renderer::harmony::TextRange>>::fromNapi(env, getNapiProperty(env, value, "markedTextRange"));
-    return result;
+    return T(
+      NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "text")),
+      NapiConverter<std::optional<::margelo::nitro::renderer::harmony::TextRange>>::fromNapi(env, getNapiProperty(env, value, "selectedTextRange")),
+      NapiConverter<std::optional<::margelo::nitro::renderer::harmony::TextRange>>::fromNapi(env, getNapiProperty(env, value, "markedTextRange"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -569,10 +569,10 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::TextInputEdit> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "TextInputEdit");
-    T result{};
-    result.text = NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "text"));
-    result.proposedText = NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "proposedText"));
-    return result;
+    return T(
+      NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "text")),
+      NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "proposedText"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -592,13 +592,13 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::ListItemDescriptor> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "ListItemDescriptor");
-    T result{};
-    result.id = NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "id"));
-    result.type = NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "type"));
-    result.version = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "version"));
-    result.width = NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "width"));
-    result.height = NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "height"));
-    return result;
+    return T(
+      NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "id")),
+      NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "type")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "version")),
+      NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "width")),
+      NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "height"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -621,10 +621,10 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::KeyboardDismissOptions
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "KeyboardDismissOptions");
-    T result{};
-    result.animated = NapiConverter<std::optional<bool>>::fromNapi(env, getNapiProperty(env, value, "animated"));
-    result.keepFocus = NapiConverter<std::optional<bool>>::fromNapi(env, getNapiProperty(env, value, "keepFocus"));
-    return result;
+    return T(
+      NapiConverter<std::optional<bool>>::fromNapi(env, getNapiProperty(env, value, "animated")),
+      NapiConverter<std::optional<bool>>::fromNapi(env, getNapiProperty(env, value, "keepFocus"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -644,12 +644,12 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::DropShadowOptions> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "DropShadowOptions");
-    T result{};
-    result.offsetX = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "offsetX"));
-    result.offsetY = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "offsetY"));
-    result.standardDeviation = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "standardDeviation"));
-    result.color = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "color"));
-    return result;
+    return T(
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "offsetX")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "offsetY")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "standardDeviation")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "color"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -671,10 +671,10 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::ImageLoaderOptions> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "ImageLoaderOptions");
-    T result{};
-    result.allowCaching = NapiConverter<std::optional<bool>>::fromNapi(env, getNapiProperty(env, value, "allowCaching"));
-    result.decodeOnLoad = NapiConverter<std::optional<bool>>::fromNapi(env, getNapiProperty(env, value, "decodeOnLoad"));
-    return result;
+    return T(
+      NapiConverter<std::optional<bool>>::fromNapi(env, getNapiProperty(env, value, "allowCaching")),
+      NapiConverter<std::optional<bool>>::fromNapi(env, getNapiProperty(env, value, "decodeOnLoad"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -694,9 +694,9 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::ImageResource> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "ImageResource");
-    T result{};
-    result.resourceName = NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "resourceName"));
-    return result;
+    return T(
+      NapiConverter<std::string>::fromNapi(env, getNapiProperty(env, value, "resourceName"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -715,12 +715,12 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::RawPixelData> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "RawPixelData");
-    T result{};
-    result.buffer = NapiConverter<ArrayBuffer>::fromNapi(env, getNapiProperty(env, value, "buffer"));
-    result.width = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "width"));
-    result.height = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "height"));
-    result.pixelFormat = NapiConverter<::margelo::nitro::renderer::harmony::PixelFormat>::fromNapi(env, getNapiProperty(env, value, "pixelFormat"));
-    return result;
+    return T(
+      NapiConverter<::margelo::nitro::ArrayBuffer>::fromNapi(env, getNapiProperty(env, value, "buffer")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "width")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "height")),
+      NapiConverter<::margelo::nitro::renderer::harmony::PixelFormat>::fromNapi(env, getNapiProperty(env, value, "pixelFormat"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -728,7 +728,7 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::RawPixelData> {
     if (napi_create_object(env, &result) != napi_ok) {
       throw conversionError("Failed to create RawPixelData object.");
     }
-    setNapiProperty(env, result, "buffer", NapiConverter<ArrayBuffer>::toNapi(env, value.buffer));
+    setNapiProperty(env, result, "buffer", NapiConverter<::margelo::nitro::ArrayBuffer>::toNapi(env, value.buffer));
     setNapiProperty(env, result, "width", NapiConverter<double>::toNapi(env, value.width));
     setNapiProperty(env, result, "height", NapiConverter<double>::toNapi(env, value.height));
     setNapiProperty(env, result, "pixelFormat", NapiConverter<::margelo::nitro::renderer::harmony::PixelFormat>::toNapi(env, value.pixelFormat));
@@ -742,12 +742,12 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::Color> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "Color");
-    T result{};
-    result.r = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "r"));
-    result.g = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "g"));
-    result.b = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "b"));
-    result.a = NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "a"));
-    return result;
+    return T(
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "r")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "g")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "b")),
+      NapiConverter<std::optional<double>>::fromNapi(env, getNapiProperty(env, value, "a"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -769,12 +769,12 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::EncodedImageData> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "EncodedImageData");
-    T result{};
-    result.buffer = NapiConverter<ArrayBuffer>::fromNapi(env, getNapiProperty(env, value, "buffer"));
-    result.width = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "width"));
-    result.height = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "height"));
-    result.imageFormat = NapiConverter<::margelo::nitro::renderer::harmony::ImageFormat>::fromNapi(env, getNapiProperty(env, value, "imageFormat"));
-    return result;
+    return T(
+      NapiConverter<::margelo::nitro::ArrayBuffer>::fromNapi(env, getNapiProperty(env, value, "buffer")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "width")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "height")),
+      NapiConverter<::margelo::nitro::renderer::harmony::ImageFormat>::fromNapi(env, getNapiProperty(env, value, "imageFormat"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -782,7 +782,7 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::EncodedImageData> {
     if (napi_create_object(env, &result) != napi_ok) {
       throw conversionError("Failed to create EncodedImageData object.");
     }
-    setNapiProperty(env, result, "buffer", NapiConverter<ArrayBuffer>::toNapi(env, value.buffer));
+    setNapiProperty(env, result, "buffer", NapiConverter<::margelo::nitro::ArrayBuffer>::toNapi(env, value.buffer));
     setNapiProperty(env, result, "width", NapiConverter<double>::toNapi(env, value.width));
     setNapiProperty(env, result, "height", NapiConverter<double>::toNapi(env, value.height));
     setNapiProperty(env, result, "imageFormat", NapiConverter<::margelo::nitro::renderer::harmony::ImageFormat>::toNapi(env, value.imageFormat));
@@ -796,10 +796,10 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::Point> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "Point");
-    T result{};
-    result.x = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "x"));
-    result.y = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "y"));
-    return result;
+    return T(
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "x")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "y"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -819,14 +819,14 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::BoxShadowOptions> {
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "BoxShadowOptions");
-    T result{};
-    result.offsetX = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "offsetX"));
-    result.offsetY = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "offsetY"));
-    result.blurRadius = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "blurRadius"));
-    result.spreadDistance = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "spreadDistance"));
-    result.color = NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "color"));
-    result.inset = NapiConverter<bool>::fromNapi(env, getNapiProperty(env, value, "inset"));
-    return result;
+    return T(
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "offsetX")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "offsetY")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "blurRadius")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "spreadDistance")),
+      NapiConverter<double>::fromNapi(env, getNapiProperty(env, value, "color")),
+      NapiConverter<bool>::fromNapi(env, getNapiProperty(env, value, "inset"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
@@ -850,12 +850,12 @@ struct NapiConverter<::margelo::nitro::renderer::harmony::LinearGradientOptions>
 
   static T fromNapi(napi_env env, napi_value value) {
     ensureObject(env, value, "LinearGradientOptions");
-    T result{};
-    result.colors = NapiConverter<std::vector<double>>::fromNapi(env, getNapiProperty(env, value, "colors"));
-    result.locations = NapiConverter<std::optional<std::vector<double>>>::fromNapi(env, getNapiProperty(env, value, "locations"));
-    result.start = NapiConverter<std::optional<::margelo::nitro::renderer::harmony::Point>>::fromNapi(env, getNapiProperty(env, value, "start"));
-    result.end = NapiConverter<std::optional<::margelo::nitro::renderer::harmony::Point>>::fromNapi(env, getNapiProperty(env, value, "end"));
-    return result;
+    return T(
+      NapiConverter<std::vector<double>>::fromNapi(env, getNapiProperty(env, value, "colors")),
+      NapiConverter<std::optional<std::vector<double>>>::fromNapi(env, getNapiProperty(env, value, "locations")),
+      NapiConverter<std::optional<::margelo::nitro::renderer::harmony::Point>>::fromNapi(env, getNapiProperty(env, value, "start")),
+      NapiConverter<std::optional<::margelo::nitro::renderer::harmony::Point>>::fromNapi(env, getNapiProperty(env, value, "end"))
+    );
   }
 
   static napi_value toNapi(napi_env env, const T& value) {
