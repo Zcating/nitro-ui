@@ -12,11 +12,18 @@ namespace margelo::nitro::networking::harmony {
 
 class FetchState;
 
+struct ResponseMetadata {
+  double status = 0;
+  std::unordered_map<std::string, std::string> headers;
+  std::vector<ResponseHeader> headerEntries;
+  std::string url;
+  bool redirected = false;
+  std::string contentType;
+};
+
 class HybridResponse final : public virtual HybridResponseSpec {
 public:
-  HybridResponse(double status, std::unordered_map<std::string, std::string> headers,
-                 std::vector<ResponseHeader> headerEntries, std::string url, bool redirected,
-                 std::string contentType, std::shared_ptr<FetchState> state);
+  HybridResponse(ResponseMetadata metadata, std::shared_ptr<FetchState> state);
   ~HybridResponse() override;
 
   std::unordered_map<std::string, std::string> getHeaders() override;

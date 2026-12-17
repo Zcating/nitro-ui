@@ -127,4 +127,8 @@ private:
 
 void runFetch(std::shared_ptr<FetchState> state, PreparedRequest request);
 
+// Tracks active fetch states so stopRuntime can cancel worker threads and their sockets.
+void trackFetchState(const std::shared_ptr<FetchState>& state);
+void shutdownFetching();
+
 } // namespace margelo::nitro::networking::harmony

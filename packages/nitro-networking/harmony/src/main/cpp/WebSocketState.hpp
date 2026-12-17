@@ -78,4 +78,4 @@ private:
   size_t nextListener = 0;
   std::vector<std::pair<WebSocketMessage, Promise<void>>> pending;
 };
-} // namespace margelo::nitro::networking
+} // namespace margelo::nitro::networking::harmony

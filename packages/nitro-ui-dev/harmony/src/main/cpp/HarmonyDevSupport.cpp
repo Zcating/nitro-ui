@@ -1,5 +1,6 @@
 #include "HarmonyDevSupport.hpp"
 
+#include "HarmonyHttp.hpp"
 #include "HarmonyPlatform.hpp"
 #include "HarmonyRendererClasses.hpp"
 
@@ -20,6 +21,7 @@ namespace {
 
 namespace renderer = ::margelo::nitro::renderer::harmony;
 namespace runtime = ::margelo::nitro::harmony_runtime;
+namespace http = ::margelo::nitro::networking::harmony::http;
 
 constexpr const char* kUsbServerURL = "http://localhost:8081";
 constexpr const char* kLastServerFileName = "nitro-ui-dev-last-server.txt";
@@ -35,54 +37,20 @@ constexpr double kGreen = 0x34c759ff;
 constexpr double kToastBackground = 0xff2d55f2;
 constexpr double kWhite = 0xffffffff;
 
-std::string toLowerAscii(std::string value) {
-  for (char& character : value) {
-    if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
-  }
-  return value;
-}
-
-std::string trimWhitespace(const std::string& value) {
-  size_t start = 0;
-  size_t end = value.size();
-  while (start < end && (value[start] == ' ' || value[start] == '\t' || value[start] == '\r' || value[start] == '\n')) ++start;
-  while (end > start && (value[end - 1] == ' ' || value[end - 1] == '\t' || value[end - 1] == '\r' || value[end - 1] == '\n')) --end;
-  return value.substr(start, end - start);
-}
-
 // Accepts only absolute http(s) URLs with a non-empty host, matching the Android/iOS
-// DevErrors.configure validation.
+// DevErrors.configure validation and Networking.fetch's URL parser.
 bool isValidHttpURL(const std::string& raw) {
-  const std::string value = trimWhitespace(raw);
+  const std::string value = http::trimWhitespace(raw);
   if (value.empty()) return false;
   for (char character : value) {
     if (character == '\r' || character == '\n' || character == ' ' || character == '\t') return false;
   }
-  const size_t schemeEnd = value.find("://");
-  if (schemeEnd == std::string::npos || schemeEnd == 0) return false;
-  const std::string scheme = toLowerAscii(value.substr(0, schemeEnd));
-  if (scheme != "http" && scheme != "https") return false;
-  const size_t hostStart = schemeEnd + 3;
-  const size_t hostEnd = value.find_first_of("/?#", hostStart);
-  std::string authority = value.substr(hostStart, hostEnd == std::string::npos ? std::string::npos : hostEnd - hostStart);
-  if (authority.empty()) return false;
-  const size_t at = authority.rfind('@');
-  if (at != std::string::npos) authority = authority.substr(at + 1);
-  if (authority.empty()) return false;
-  if (authority.front() == '[') {
-    const size_t close = authority.find(']');
-    return close != std::string::npos && close > 1;
+  try {
+    http::parseUrl(value);
+    return true;
+  } catch (...) {
+    return false;
   }
-  const size_t colon = authority.rfind(':');
-  if (colon != std::string::npos) {
-    const std::string port = authority.substr(colon + 1);
-    if (port.empty()) return false;
-    for (char character : port) {
-      if (character < '0' || character > '9') return false;
-    }
-    authority = authority.substr(0, colon);
-  }
-  return !authority.empty();
 }
 
 struct Report {
@@ -148,7 +116,7 @@ std::optional<std::string> readPersistedServer() {
   std::ifstream in(path, std::ios::binary);
   if (!in) return std::nullopt;
   std::string value((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  value = trimWhitespace(value);
+  value = http::trimWhitespace(std::move(value));
   if (value.empty() || !isValidHttpURL(value)) return std::nullopt;
   return value;
 }
@@ -163,7 +131,6 @@ void ensureLoadedLocked(State& s) {
   if (!s.serverURL.has_value()) {
     s.serverURL = *persisted;
     s.savedBundle = false;
-    s.appLoaded = true;
   }
 }
 
@@ -247,6 +214,34 @@ void errorReloadAction();
 void menuReloadAction();
 void menuGoHomeAction();
 void toastPressAction();
+
+template <typename CallbackType, typename... Args>
+void invokeCallback(const CallbackType& callback, Args&&... args) {
+  if (!callback.isValid()) return;
+  try {
+    callback.callAndForget(std::forward<Args>(args)...);
+  } catch (...) {
+  }
+}
+
+template <typename CallbackType, typename... Args>
+void invokeOptionalCallback(const std::optional<CallbackType>& callback, Args&&... args) {
+  if (!callback.has_value()) return;
+  invokeCallback(*callback, std::forward<Args>(args)...);
+}
+
+void accumulateReport(std::vector<Report>& reports, const std::string& message, const std::string& title,
+                      int& selectedIndex) {
+  for (size_t index = 0; index < reports.size(); ++index) {
+    if (reports[index].message == message && reports[index].title == title) {
+      reports[index].count += 1;
+      selectedIndex = static_cast<int>(index);
+      return;
+    }
+  }
+  reports.push_back(Report{title, message, 1});
+  selectedIndex = static_cast<int>(reports.size() - 1);
+}
 
 void setVerticalCenter(const std::shared_ptr<renderer::HybridLabel>& label) {
   if (!label || !label->viewState() || label->viewState()->node == nullptr) return;
@@ -627,7 +622,6 @@ void selectServer(const std::string& url, bool saved) {
     s.serverURL = url;
     s.lastServerURL = url;
     s.savedBundle = saved;
-    s.appLoaded = true;
     s.pendingServer.reset();
     s.launcherVisible = false;
     open = s.launcherOpen;
@@ -636,12 +630,7 @@ void selectServer(const std::string& url, bool saved) {
   }
   persistLastServer(url);
   syncUi();
-  if (open.has_value() && open->isValid()) {
-    try {
-      open->callAndForget(url, saved);
-    } catch (...) {
-    }
-  }
+  invokeOptionalCallback(open, url, saved);
 }
 
 void selectLastServer() {
@@ -669,12 +658,7 @@ void closeLauncher() {
     s.launcherClose.reset();
   }
   syncUi();
-  if (close.has_value() && close->isValid()) {
-    try {
-      close->callAndForget();
-    } catch (...) {
-    }
-  }
+  invokeOptionalCallback(close);
 }
 
 void errorReloadAction() {
@@ -684,12 +668,7 @@ void errorReloadAction() {
     std::lock_guard<std::mutex> lock(s.mutex);
     reload = s.onReload;
   }
-  if (reload.has_value() && reload->isValid()) {
-    try {
-      reload->callAndForget();
-    } catch (...) {
-    }
-  }
+  invokeOptionalCallback(reload);
 }
 
 void menuReloadAction() {
@@ -701,12 +680,7 @@ void menuReloadAction() {
     reload = s.onReload;
   }
   syncUi();
-  if (reload.has_value() && reload->isValid()) {
-    try {
-      reload->callAndForget();
-    } catch (...) {
-    }
-  }
+  invokeOptionalCallback(reload);
 }
 
 void menuGoHomeAction() {
@@ -718,12 +692,7 @@ void menuGoHomeAction() {
     callback = s.onSwitchServer;
   }
   syncUi();
-  if (callback.has_value() && callback->isValid()) {
-    try {
-      callback->callAndForget();
-    } catch (...) {
-    }
-  }
+  invokeOptionalCallback(callback);
 }
 
 void toastPressAction() {
@@ -733,12 +702,7 @@ void toastPressAction() {
     std::lock_guard<std::mutex> lock(s.mutex);
     press = s.toastPress;
   }
-  if (press.has_value() && press->isValid()) {
-    try {
-      press->callAndForget();
-    } catch (...) {
-    }
-  }
+  invokeOptionalCallback(press);
 }
 
 } // namespace
@@ -780,7 +744,6 @@ void devShowLauncher(const Callback<void(const std::string&, bool)>& onOpen,
       s.serverURL = pending->first;
       s.lastServerURL = pending->first;
       s.savedBundle = pending->second;
-      s.appLoaded = true;
       s.launcherVisible = false;
       s.launcherOpen.reset();
       s.launcherClose.reset();
@@ -796,12 +759,7 @@ void devShowLauncher(const Callback<void(const std::string&, bool)>& onOpen,
   if (pending.has_value()) {
     persistLastServer(pending->first);
     syncUi();
-    if (onOpen.isValid()) {
-      try {
-        onOpen.callAndForget(pending->first, pending->second);
-      } catch (...) {
-      }
-    }
+    invokeCallback(onOpen, pending->first, pending->second);
     return;
   }
   syncUi();
@@ -836,7 +794,7 @@ void devConfigure(const std::string& serverURL) {
   }
   State& s = state();
   std::lock_guard<std::mutex> lock(s.mutex);
-  s.configuredServerURL = trimWhitespace(serverURL);
+  s.configuredServerURL = http::trimWhitespace(serverURL);
 }
 
 void devShowError(const std::string& message, const std::string& title) {
@@ -845,23 +803,7 @@ void devShowError(const std::string& message, const std::string& title) {
     std::lock_guard<std::mutex> lock(s.mutex);
     s.loadingVisible = false;
     s.loadingRefresh = false;
-    bool matched = false;
-    for (size_t index = 0; index < s.reports.size(); ++index) {
-      if (s.reports[index].message == message && s.reports[index].title == title) {
-        s.reports[index].count += 1;
-        s.selectedReport = static_cast<int>(index);
-        matched = true;
-        break;
-      }
-    }
-    if (!matched) {
-      Report report;
-      report.title = title;
-      report.message = message;
-      report.count = 1;
-      s.reports.push_back(std::move(report));
-      s.selectedReport = static_cast<int>(s.reports.size() - 1);
-    }
+    accumulateReport(s.reports, message, title, s.selectedReport);
     s.errorVisible = true;
   }
   syncUi();
@@ -1010,6 +952,12 @@ void devHideToast() {
   syncUi();
 }
 
+void markDevAppLoaded() {
+  State& s = state();
+  std::lock_guard<std::mutex> lock(s.mutex);
+  s.appLoaded = true;
+}
+
 void shutdownDev() {
   {
     State& s = state();
@@ -1032,6 +980,7 @@ void shutdownDev() {
     s.reports.clear();
     s.selectedReport = -1;
     s.connected = false;
+    s.appLoaded = false;
   }
   if (runtime::isMainThread()) {
     ui().destroy();

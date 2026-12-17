@@ -233,13 +233,6 @@ namespace {
     }
   }
 
-  bool hasHeaderIgnoreCase(const std::unordered_map<std::string, std::string>& headers, const std::string& lowerName) {
-    for (const auto& [name, value] : headers) {
-      if (http::toLower(name) == lowerName) return true;
-    }
-    return false;
-  }
-
   std::pair<std::vector<uint8_t>, std::string> encodeMultipart(const std::vector<PreparedPart>& parts,
                                                                 const std::atomic<bool>* cancelled) {
     const std::string boundary = makeBoundary();
@@ -304,6 +297,13 @@ namespace {
 } // namespace
 
 FetchState::FetchState() : _fetchPromise(FetchPromise::pending()) {}
+
+namespace {
+
+  std::mutex gFetchRegistryMutex;
+  std::vector<std::weak_ptr<FetchState>> gActiveFetches;
+
+} // namespace
 
 bool FetchState::resolveFetch(std::shared_ptr<HybridResponseSpec> response) {
   FetchPromise promise = _fetchPromise;
@@ -475,6 +475,27 @@ void FetchState::failBody(std::exception_ptr error) {
   fail(std::move(error));
 }
 
+void trackFetchState(const std::shared_ptr<FetchState>& state) {
+  std::lock_guard<std::mutex> lock(gFetchRegistryMutex);
+  std::erase_if(gActiveFetches, [](const std::weak_ptr<FetchState>& weak) { return weak.expired(); });
+  gActiveFetches.push_back(state);
+}
+
+void shutdownFetching() {
+  std::vector<std::shared_ptr<FetchState>> states;
+  {
+    std::lock_guard<std::mutex> lock(gFetchRegistryMutex);
+    states.reserve(gActiveFetches.size());
+    for (const auto& weak : gActiveFetches) {
+      if (auto state = weak.lock()) states.push_back(std::move(state));
+    }
+    gActiveFetches.clear();
+  }
+  for (const auto& state : states) {
+    state->cancel("The runtime was stopped.");
+  }
+}
+
 void runFetch(std::shared_ptr<FetchState> state, PreparedRequest request) {
   const std::atomic<bool>* cancelled = state->stopFlag();
   try {
@@ -497,19 +518,17 @@ void runFetch(std::shared_ptr<FetchState> state, PreparedRequest request) {
       transport.connect(parsed);
 
       std::string head = method + " " + parsed.target + " HTTP/1.1\r\n";
-      bool hasHost = false;
       for (const auto& [name, value] : headers) {
         const std::string lower = http::toLower(name);
-        if (lower == "content-length" || lower == "connection") continue;
+        if (lower == "content-length" || lower == "connection" || lower == "host") continue;
         if (name.empty() || name.find('\r') != std::string::npos || name.find('\n') != std::string::npos ||
             name.find(':') != std::string::npos || value.find('\r') != std::string::npos ||
             value.find('\n') != std::string::npos) {
           throw std::runtime_error("Invalid HTTP header.");
         }
-        if (lower == "host") hasHost = true;
         head += name + ": " + value + "\r\n";
       }
-      if (!hasHost) head += "Host: " + parsed.hostHeader + "\r\n";
+      head += "Host: " + parsed.hostHeader + "\r\n";
       head += "Connection: close\r\n";
       if (body.has_value()) {
         head += "Content-Length: " + std::to_string(body->size()) + "\r\n";
@@ -523,10 +542,7 @@ void runFetch(std::shared_ptr<FetchState> state, PreparedRequest request) {
       }
 
       const http::ResponseHead responseHead = transport.readHead();
-      const bool isRedirect = responseHead.status == 301 || responseHead.status == 302 ||
-                              responseHead.status == 303 || responseHead.status == 307 ||
-                              responseHead.status == 308;
-      if (isRedirect) {
+      if (http::isRedirectStatus(responseHead.status)) {
         const std::string location = http::headerValues(responseHead.headers, "location");
         if (!location.empty()) {
           if (redirects >= 20) throw std::runtime_error("Too many redirects.");
@@ -571,9 +587,14 @@ void runFetch(std::shared_ptr<FetchState> state, PreparedRequest request) {
       if (const auto found = headerMap.find("content-type"); found != headerMap.end()) {
         contentType = found->second;
       }
-      auto response = std::make_shared<HybridResponse>(static_cast<double>(responseHead.status),
-                                                       std::move(headerMap), std::move(entries),
-                                                       currentUrl, redirects > 0, contentType, state);
+      ResponseMetadata metadata;
+      metadata.status = static_cast<double>(responseHead.status);
+      metadata.headers = std::move(headerMap);
+      metadata.headerEntries = std::move(entries);
+      metadata.url = currentUrl;
+      metadata.redirected = redirects > 0;
+      metadata.contentType = std::move(contentType);
+      auto response = std::make_shared<HybridResponse>(std::move(metadata), state);
       if (!state->resolveFetch(response)) return;
 
       http::BodyReader reader(transport, responseHead, method == "HEAD");

@@ -14,7 +14,7 @@ cross compiled for OHOS and linked into `libnitroui.so`.
 - `src/main/cpp/MMKVPlatform.cpp` implements `initializeMMKVPlatform()` and
   `digestMMKVId()`. It opens MMKV under `filesDirectory()/mmkv`, creates
   `filesDirectory()/mmkv-tmp` and assigns `mmkv::g_android_tmpDir`, and hashes store IDs
-  with a local SHA-256 implementation.
+  with mbedTLS SHA-256 from the runtime's existing networking TLS dependency.
 - The CMake wiring is in `packages/nitro-ui-runtime/harmony/CMakeLists.txt`, which adds
   `packages/nitro-mmkv/third-party/mmkv/Core`, compiles the generated
   `HybridMMKVSpecClass.cpp` and `NitroStorageHarmonyAutolinking.cpp`, and links `core`.

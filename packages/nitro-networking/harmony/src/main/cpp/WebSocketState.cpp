@@ -169,4 +169,4 @@ void WebSocketState::shutdown(bool notify) {
   connection->close(1000, "");
   finish(nullptr, notify);
 }
-} // namespace margelo::nitro::networking
+} // namespace margelo::nitro::networking::harmony

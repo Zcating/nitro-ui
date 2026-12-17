@@ -4,15 +4,13 @@
 
 namespace margelo::nitro::networking::harmony {
 
-HybridResponse::HybridResponse(double status, std::unordered_map<std::string, std::string> headers,
-                               std::vector<ResponseHeader> headerEntries, std::string url,
-                               bool redirected, std::string contentType, std::shared_ptr<FetchState> state)
-    : _status(status),
-      _headers(std::move(headers)),
-      _headerEntries(std::move(headerEntries)),
-      _url(std::move(url)),
-      _redirected(redirected),
-      _contentType(std::move(contentType)),
+HybridResponse::HybridResponse(ResponseMetadata metadata, std::shared_ptr<FetchState> state)
+    : _status(metadata.status),
+      _headers(std::move(metadata.headers)),
+      _headerEntries(std::move(metadata.headerEntries)),
+      _url(std::move(metadata.url)),
+      _redirected(metadata.redirected),
+      _contentType(std::move(metadata.contentType)),
       _state(std::move(state)) {}
 
 HybridResponse::~HybridResponse() {

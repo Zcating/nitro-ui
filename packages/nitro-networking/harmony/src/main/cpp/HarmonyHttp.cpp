@@ -22,6 +22,7 @@
 #include <mutex>
 #include <stdexcept>
 #include <string_view>
+#include <unordered_map>
 
 namespace margelo::nitro::networking::harmony::http {
 namespace {
@@ -50,10 +51,6 @@ namespace {
       throw std::runtime_error("Could not parse the CA certificate bundle: " + mbedtlsError(parseResult));
     }
     return &chain;
-  }
-
-  bool isHttpRedirect(int status) {
-    return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
   }
 
   bool startsWithIgnoreCase(std::string_view value, std::string_view prefix) {
@@ -190,6 +187,17 @@ std::string trimWhitespace(std::string value) {
   size_t end = value.size();
   while (end > start && isTokenWhitespace(value[end - 1])) --end;
   return value.substr(start, end - start);
+}
+
+bool isRedirectStatus(int status) {
+  return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
+}
+
+bool hasHeaderIgnoreCase(const std::unordered_map<std::string, std::string>& headers, const std::string& lowerName) {
+  for (const auto& [name, value] : headers) {
+    if (toLower(name) == lowerName) return true;
+  }
+  return false;
 }
 
 ParsedUrl parseUrl(const std::string& input) {
@@ -766,7 +774,8 @@ std::vector<uint8_t> downloadBytes(const std::string& url, const std::atomic<boo
     transport.writeAll(request);
     const ResponseHead head = transport.readHead();
     const std::string location = headerValues(head.headers, "location");
-    if (isHttpRedirect(head.status) && !location.empty() && redirects < 20) {
+    if (isRedirectStatus(head.status) && !location.empty()) {
+      if (redirects >= 20) throw std::runtime_error("Too many redirects.");
       current = resolveLocation(current, location);
       continue;
     }

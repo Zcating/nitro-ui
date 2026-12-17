@@ -24,8 +24,11 @@ renderer's native view nodes, registered as `dev.*` classes by
 ## Implemented behaviour
 
 - `DevBundles`: `getServerURL()` returns the selected or persisted server and throws
-  `No Debug server is selected.` when none exists; `isSavedBundle()` and
-  `hasAppBundle()` report the session flags; `openAfterRestart()` queues a server that
+  `No Debug server is selected.` when none exists; `isSavedBundle()` reports whether the
+  session opened a saved bundle; `hasAppBundle()` reports whether the runtime host has
+  finished evaluating the app bundle (`markDevAppLoaded()` is called by
+  `NitroUI.start` after JavaScript evaluation), so selecting a server or loading the
+  persisted server does not mark it loaded; `openAfterRestart()` queues a server that
   the next `showLauncher()` consumes and reports through `onOpen`; `showLauncher()`
   presents an ArkUI server list with the USB server (`http://localhost:8081`), the last
   saved server, and an optional close button when `onClose` is provided; `hideLauncher()`

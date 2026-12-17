@@ -23,6 +23,8 @@ Nitrogen-generated JSI specs under `nitrogen/generated/harmony/`.
   `margelo::nitro::networking::harmony`, sharing `third-party/nitro-fetch`'s
   `WebSocketConnection.cpp` and `LwsContext.cpp` (patched for `__OHOS__`). The runtime
   installs `WebSocketRuntime` at startup and closes tracked sockets in `stopRuntime()`.
+  Active fetch states are tracked and cancelled by `shutdownFetching()` during
+  `stopRuntime()` as well.
 - `packages/nitro-ui-runtime/harmony/CMakeLists.txt` builds the mbedTLS and libwebsockets
   static targets, generates `cacert_pem.cpp`, compiles the generated networking specs
   and registers them through `NitroUINetworkingHarmonyAutolinking`.
@@ -37,6 +39,8 @@ Nitrogen-generated JSI specs under `nitrogen/generated/harmony/`.
   `FetchCancellation`, redirects (including 303 POST-to-GET and 307/308 body
   preservation, cross-origin `Authorization` stripping, and a 20 redirect limit), and
   response `headers`/`headerEntries`/`status`/`ok`/`url`/`redirected`/`type`/`bodyUsed`.
+  Caller-supplied `Host`, `Content-Length` and `Connection` headers are ignored and
+  recomputed for each request hop.
 - Streaming through `readBodyChunk()` is implemented with backpressure and `cancelBody()`.
   `Response.statusText` is empty (matching the other platforms) and `Response.type` is
   always `BASIC`.

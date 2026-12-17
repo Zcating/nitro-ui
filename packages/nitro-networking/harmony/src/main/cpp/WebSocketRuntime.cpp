@@ -37,4 +37,4 @@ void WebSocketRuntime::close() {
   sockets.clear();
   currentDispatcher.reset();
 }
-} // namespace margelo::nitro::networking
+} // namespace margelo::nitro::networking::harmony

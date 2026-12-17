@@ -41,6 +41,9 @@ void devShowToast(const std::string& message, const std::string& symbol,
                   const std::optional<Callback<void()>>& onPress);
 void devHideToast();
 
+// Marks the currently evaluated app bundle as loaded. Called by the runtime host after JS evaluation.
+void markDevAppLoaded();
+
 // Clears runtime-bound callbacks and destroys the ArkUI overlay tree on host stop.
 void shutdownDev();
 

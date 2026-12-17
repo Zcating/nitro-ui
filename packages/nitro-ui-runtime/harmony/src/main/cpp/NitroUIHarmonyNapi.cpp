@@ -7,6 +7,7 @@
 #include "NitroUIDevHarmonyAutolinking.hpp"
 #include "NitroGlassHarmonyAutolinking.hpp"
 #include "HarmonyDevSupport.hpp"
+#include "FetchState.hpp"
 #include "NitroStorageHarmonyAutolinking.hpp"
 #include "NitroUINavigationHarmonyAutolinking.hpp"
 #include "NitroUINetworkingHarmonyAutolinking.hpp"
@@ -121,6 +122,7 @@ void stopRuntime() {
   if (holder.dispatcher) {
     holder.dispatcher->invalidate();
   }
+  margelo::nitro::networking::harmony::shutdownFetching();
   margelo::nitro::networking::harmony::WebSocketRuntime::close();
   holder.window.reset();
   holder.dispatcher.reset();
@@ -223,6 +225,7 @@ napi_value start(napi_env env, napi_callback_info info) {
       holder.runtime->evaluateJavaScript(buffer, "nitro-ui-harmony.js");
 #endif
       logInfo("JavaScript evaluated");
+      margelo::nitro::dev::harmony::markDevAppLoaded();
     });
 
     holder.dispatcher->withJSEntry(*holder.runtime, [&] {

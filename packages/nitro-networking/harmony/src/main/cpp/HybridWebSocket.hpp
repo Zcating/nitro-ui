@@ -28,4 +28,4 @@ public:
 private:
   std::shared_ptr<WebSocketState> _state;
 };
-} // namespace margelo::nitro::networking
+} // namespace margelo::nitro::networking::harmony

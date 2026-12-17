@@ -28,6 +28,10 @@ ParsedUrl parseUrl(const std::string& input);
 std::string resolveLocation(const std::string& baseUrl, const std::string& location);
 std::string toLower(std::string value);
 std::string trimWhitespace(std::string value);
+// True for 301, 302, 303, 307 and 308.
+bool isRedirectStatus(int status);
+// Case-insensitive lookup; `lowerName` must be lowercase.
+bool hasHeaderIgnoreCase(const std::unordered_map<std::string, std::string>& headers, const std::string& lowerName);
 
 struct Header {
   std::string name;

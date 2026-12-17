@@ -74,4 +74,4 @@ ListenerSubscription HybridWebSocket::addOnMessageReceivedListener(
   }
   return subscription;
 }
-} // namespace margelo::nitro::networking
+} // namespace margelo::nitro::networking::harmony

@@ -35,13 +35,6 @@ namespace {
     throw std::runtime_error("Unsupported HTTP method.");
   }
 
-  bool hasHeaderIgnoreCase(const std::unordered_map<std::string, std::string>& headers, const std::string& lowerName) {
-    for (const auto& [name, value] : headers) {
-      if (http::toLower(name) == lowerName) return true;
-    }
-    return false;
-  }
-
 } // namespace
 
 ::margelo::nitro::Promise<std::shared_ptr<HybridResponseSpec>> HybridNetworking::fetch(
@@ -108,13 +101,13 @@ namespace {
           copy.assign(data, data + size);
         }
         request.body = std::move(copy);
-        if (!hasHeaderIgnoreCase(request.headers, "content-type")) {
+        if (!http::hasHeaderIgnoreCase(request.headers, "content-type")) {
           request.headers.emplace("Content-Type", "application/octet-stream");
         }
       } else {
         const auto& text = std::get<std::string>(*options->body);
         request.body = std::vector<uint8_t>(text.begin(), text.end());
-        if (!hasHeaderIgnoreCase(request.headers, "content-type")) {
+        if (!http::hasHeaderIgnoreCase(request.headers, "content-type")) {
           request.headers.emplace("Content-Type", "text/plain;charset=UTF-8");
         }
       }
@@ -131,6 +124,7 @@ namespace {
       return ::margelo::nitro::Promise<Result>::rejected(
           ::margelo::nitro::makeException("The request was cancelled."));
     }
+    trackFetchState(state);
     auto promise = state->promise();
     try {
       std::thread worker([state, prepared = std::move(request)]() mutable {

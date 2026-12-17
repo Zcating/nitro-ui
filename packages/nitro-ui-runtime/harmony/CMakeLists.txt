@@ -63,6 +63,11 @@ set(NITRO_MMKV_CORE "${NITRO_MMKV}/third-party/mmkv/Core")
 add_subdirectory("${NITRO_MMKV_CORE}" "${CMAKE_CURRENT_BINARY_DIR}/mmkv-core" EXCLUDE_FROM_ALL)
 
 # libwebsockets and mbedTLS for the nitro-networking WebSocket transport.
+# Mirror packages/nitro-networking/android/CMakeLists.txt so the in-tree static
+# targets are used without installed CMake packages. libwebsockets probes these
+# mbedTLS 3.6.5 symbols at configure time; MBEDTLS_FATAL_WARNINGS stays off because
+# the third-party sources emit OHOS clang warnings. CMP0052 OLD matches the in-tree
+# libwebsockets install-interface handling.
 set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)
 set(ENABLE_PROGRAMS OFF CACHE BOOL "" FORCE)
 set(USE_SHARED_MBEDTLS_LIBRARY OFF CACHE BOOL "" FORCE)
