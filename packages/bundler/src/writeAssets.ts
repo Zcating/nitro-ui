@@ -31,6 +31,26 @@ export async function writeAndroidAssets(directory: string, assets: Iterable<Nat
   }
 }
 
+export async function writeHarmonyAssets(directory: string, assets: Iterable<NativeAsset>): Promise<void> {
+  await rm(directory, { recursive: true, force: true })
+  await mkdir(directory, { recursive: true })
+  for (const asset of assets) {
+    if (asset.kind === 'font') {
+      const path = join(directory, `${asset.name}.${asset.format}`)
+      await writeFile(path, asset.data)
+    } else if (asset.kind === 'vector') {
+      const path = join(directory, `${asset.name}.svg`)
+      await writeFile(path, asset.data)
+    } else {
+      const variants = [...asset.variants].sort((a, b) => b.scale - a.scale)
+      const variant = variants[0]
+      if (variant === undefined) continue
+      const path = join(directory, `${asset.name}.${asset.format}`)
+      await writeFile(path, variant.data)
+    }
+  }
+}
+
 export async function writeAssetCatalog(directory: string, assets: Iterable<NativeAsset>): Promise<void> {
   await rm(directory, { recursive: true, force: true })
   await mkdir(directory, { recursive: true })

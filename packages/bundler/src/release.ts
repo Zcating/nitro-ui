@@ -16,6 +16,7 @@ export function bundleRelease(entry: string, file: string, assetCatalog?: string
 
 /** Emit application bytecode and its matching native framework for a Release build. */
 export function bundleStaticFramework(entry: string, file: string, frameworkSource: string, assetsDirectory: string, platform: BundlePlatform = 'ios', reactCompiler?: boolean, appPlugins?: AppPlugins) {
+  if (platform === 'harmony') throw new Error('Static Hermes framework bundling for HarmonyOS is not implemented yet.')
   const assets = platform === 'ios' ? { assetCatalog: assetsDirectory } : { androidAssetsDirectory: assetsDirectory }
   return buildRelease(entry, file, { ...assets, mode: 'production', platform: platform, reactCompiler: reactCompiler, appPlugins: appPlugins }, frameworkSource)
 }

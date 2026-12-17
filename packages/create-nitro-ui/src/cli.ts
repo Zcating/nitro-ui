@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util'
 import { z } from 'zod'
 import { initializeIOS } from 'nitro-ui-cli/init-ios'
 import { initializeAndroid } from 'nitro-ui-cli/init-android'
+import { initializeHarmony } from 'nitro-ui-cli/init-harmony'
 import manifest from '../package.json'
 
 try {
@@ -48,6 +49,7 @@ try {
         start: 'nitro-ui start',
         ios: 'nitro-ui ios',
         android: 'nitro-ui android',
+        harmony: 'nitro-ui harmony build --device',
         typecheck: 'tsc --noEmit',
       },
       dependencies: dependencies,
@@ -67,12 +69,13 @@ try {
     await unlink(ignorePath)
     await initializeIOS({ root: directory, bundleIdentifier: `com.example.${packageName}`, displayName: name })
     await initializeAndroid({ root: directory, applicationId: `com.example.${packageName}`, name: name })
+    await initializeHarmony({ root: directory, bundleName: `com.example.${packageName}`, displayName: name })
     if (values['no-install'] === false) {
       const child = Bun.spawn(['bun', 'install'], { cwd: directory, stdout: 'inherit', stderr: 'inherit' })
       const status = await child.exited
       if (status !== 0) throw new Error(`Dependency installation exited with status ${status}.`)
     }
-    console.log(`Created ${name}.\n\ncd ${destination}\nbun run start\n\nPress i or a in the dev server to build and open the app. Open ios/NitroUI.xcodeproj to build in Xcode. Open android/ in Android Studio or run bun run android --device <adb serial>. Your native code and project settings live in ios/ and android/.`)
+    console.log(`Created ${name}.\n\ncd ${destination}\nbun run start\n\nPress i or a in the dev server to build and open the app. Open ios/NitroUI.xcodeproj to build in Xcode. Open android/ in Android Studio or run bun run android --device <adb serial>. Run bun run harmony to build and open the HarmonyOS project. Your native code and project settings live in ios/, android/ and harmony/.`)
   }
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error)

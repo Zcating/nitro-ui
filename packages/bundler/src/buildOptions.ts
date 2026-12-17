@@ -9,7 +9,7 @@ import { removeRuntimeImports } from './removeRuntimeImports'
 
 export function buildOptions(entry: string, options: BundleOptions): InputOptions {
   const mode = options.mode ?? 'development'
-  const assets = nativeAssets(entry, { assetCatalog: options.assetCatalog, androidAssetsDirectory: options.androidAssetsDirectory })
+  const assets = nativeAssets(entry, { assetCatalog: options.assetCatalog, androidAssetsDirectory: options.androidAssetsDirectory, harmonyAssetsDirectory: options.harmonyAssetsDirectory })
   const plugins = options.platform === undefined ? [assets, optimizeNitroReexports()] : [inlinePlatform(options.platform), assets, optimizeNitroReexports()]
   const compiler = options.reactCompiler === false ? [] : [reactCompiler()]
   return {

@@ -1,0 +1,11 @@
+{
+  "name": "entry",
+  "version": "__VERSION_NAME__",
+  "description": "The entry module of the NitroUI HarmonyOS application.",
+  "main": "",
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "nitro-ui-ohos": "file:../libs/nitro-ui-ohos.har"
+  }
+}

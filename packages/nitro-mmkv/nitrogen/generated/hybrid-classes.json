@@ -15,6 +15,16 @@
           "include": "<NitroStorage/HybridMMKV.hpp>"
         },
         "language": "c++"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridMMKV",
+          "include": "\"HybridMMKV.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     }
   }

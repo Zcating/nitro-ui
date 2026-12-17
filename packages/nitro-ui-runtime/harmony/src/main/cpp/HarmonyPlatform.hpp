@@ -1,0 +1,79 @@
+#pragma once
+
+#include <arkui/native_interface.h>
+#include <arkui/native_node.h>
+#include <arkui/native_node_napi.h>
+#include <arkui/ui_input_event.h>
+#include <napi/native_api.h>
+
+#include <cstdint>
+#include <functional>
+#include <string>
+
+struct NativeResourceManager;
+
+namespace margelo::nitro::harmony_runtime {
+
+struct ViewportSize {
+  double width = 0;
+  double height = 0;
+};
+
+struct PlatformConfig {
+  napi_env env = nullptr;
+  ArkUI_NodeContentHandle content = nullptr;
+  ArkUI_ContextHandle uiContext = nullptr;
+  NativeResourceManager* resourceManager = nullptr;
+  double width = 0;
+  double height = 0;
+  double density = 1;
+  double safeAreaTop = 0;
+  double safeAreaRight = 0;
+  double safeAreaBottom = 0;
+  double safeAreaLeft = 0;
+  std::string filesDirectory;
+};
+
+void initializeHarmonyPlatform(const PlatformConfig& config);
+void shutdownHarmonyPlatform();
+
+ArkUI_NativeNodeAPI_1* nodeApi();
+ArkUI_NodeContentHandle rootContent();
+ArkUI_ContextHandle uiContext();
+NativeResourceManager* resourceManager();
+ViewportSize viewportSize();
+double displayScale();
+double safeAreaTop();
+double safeAreaRight();
+double safeAreaBottom();
+double safeAreaLeft();
+const std::string& filesDirectory();
+
+// Reads a file relative to the rawfile root. Returns an empty optional if missing.
+bool readRawFile(const std::string& path, std::string& out);
+bool rawFileExists(const std::string& path);
+
+// Main-thread work queue. All interactions with ArkUI and the Hermes VM happen
+// on the UI thread.
+void postToMainThread(std::function<void()> task);
+bool isMainThread();
+void scheduleFrameIfNeeded();
+
+// Monotonic milliseconds since boot.
+double monotonicTimeMilliseconds();
+double latestFrameTimeMilliseconds();
+
+// One-shot frame callbacks. Callbacks run on the UI thread.
+uint64_t requestFrame(std::function<void(double timestampMs)> callback);
+void cancelFrame(uint64_t id);
+
+uint64_t scheduleTimer(double delayMs, double intervalMs, std::function<void()> callback);
+void cancelTimer(uint64_t id);
+
+// Delivers pending main-thread work, frame callbacks and due timers.
+void drainMainThreadWork();
+
+// Logging helper (hilog).
+void logMessage(int level, const char* tag, const char* format, ...);
+
+} // namespace margelo::nitro::harmony_runtime

@@ -1,0 +1,98 @@
+import { common } from '@kit.AbilityKit'
+import { display, window, NodeContent } from '@kit.ArkUI'
+import { NitroUI } from 'nitro-ui-ohos'
+
+/**
+ * Host page for the NitroUI example.
+ *
+ * The page owns a NodeContent that ArkUI exposes to native code through
+ * `ContentSlot`. The NitroUI runtime renders the React tree into native ArkUI
+ * nodes attached to that content.
+ */
+@Entry
+@Component
+struct Index {
+  @State private content: NodeContent = new NodeContent()
+  private started: boolean = false
+
+  aboutToAppear(): void {
+    this.startRuntime()
+  }
+
+  aboutToDisappear(): void {
+    if (this.started) {
+      this.started = false
+      try {
+        NitroUI.stop()
+      } catch (error) {
+        console.error(`NitroUI: stop failed: ${error}`)
+      }
+    }
+  }
+
+  private async startRuntime(): Promise<void> {
+    if (this.started) {
+      return
+    }
+    this.started = true
+    try {
+      const uiContext = this.getUIContext()
+      const context = uiContext.getHostContext() as common.UIAbilityContext
+      const displayInfo = display.getDefaultDisplaySync()
+      let width = uiContext.px2vp(displayInfo.width)
+      let height = uiContext.px2vp(displayInfo.height)
+      let density = displayInfo.densityPixels > 0 ? displayInfo.densityPixels : 1
+      let safeAreaTop = 0
+      let safeAreaRight = 0
+      let safeAreaBottom = 0
+      let safeAreaLeft = 0
+
+      try {
+        const mainWindow = await window.getLastWindow(context)
+        const rect = mainWindow.getWindowProperties().windowRect
+        if (rect.width > 0 && rect.height > 0) {
+          width = uiContext.px2vp(rect.width)
+          height = uiContext.px2vp(rect.height)
+        }
+        const system = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
+        let cutout = system
+        try {
+          cutout = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT)
+        } catch (ignored) {
+        }
+        safeAreaTop = uiContext.px2vp(Math.max(system.topRect.height, cutout.topRect.height))
+        safeAreaBottom = uiContext.px2vp(Math.max(system.bottomRect.height, cutout.bottomRect.height))
+        safeAreaLeft = uiContext.px2vp(Math.max(system.leftRect.width, cutout.leftRect.width))
+        safeAreaRight = uiContext.px2vp(Math.max(system.rightRect.width, cutout.rightRect.width))
+      } catch (ignored) {
+      }
+
+      console.warn(`NitroUI: starting runtime viewport=${width}x${height} density=${density} insets=${safeAreaTop},${safeAreaRight},${safeAreaBottom},${safeAreaLeft}`)
+      NitroUI.start({
+        uiContext: this.getUIContext(),
+        content: this.content,
+        resourceManager: context.resourceManager,
+        filesDirectory: context.filesDir,
+        width: width,
+        height: height,
+        density: density,
+        safeAreaTop: safeAreaTop,
+        safeAreaRight: safeAreaRight,
+        safeAreaBottom: safeAreaBottom,
+        safeAreaLeft: safeAreaLeft,
+      })
+    } catch (error) {
+      this.started = false
+      console.error(`NitroUI: start failed: ${error}`)
+    }
+  }
+
+  build() {
+    Stack() {
+      ContentSlot(this.content)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor('#ffffff')
+  }
+}

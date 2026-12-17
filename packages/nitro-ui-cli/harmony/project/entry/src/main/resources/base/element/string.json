@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "NitroUI HarmonyOS application"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "The main ability of a NitroUI app."
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "__APP_NAME__"
+    }
+  ]
+}

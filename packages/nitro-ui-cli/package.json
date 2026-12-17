@@ -36,6 +36,7 @@
   "exports": {
     "./init-ios": "./src/initializeIOS.ts",
     "./init-android": "./src/initializeAndroid.ts",
+    "./init-harmony": "./src/initializeHarmony.ts",
     "./tsconfig.json": "./tsconfig.json",
     "./package.json": "./package.json"
   }

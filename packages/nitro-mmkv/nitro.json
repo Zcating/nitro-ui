@@ -13,6 +13,9 @@
     ],
     "cxxLibName": "NitroStorage"
   },
+  "harmony": {
+    "harmonyModuleName": "NitroStorage"
+  },
   "ignorePaths": [
     "**/node_modules",
     "**/.build",

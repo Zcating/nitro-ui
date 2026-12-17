@@ -1,0 +1,9 @@
+{
+  "modelVersion": "6.0.0",
+  "name": "__PACKAGE_NAME__",
+  "version": "__VERSION_NAME__",
+  "description": "NitroUI HarmonyOS application.",
+  "dependencies": {
+    "nitro-ui-ohos": "file:./libs/nitro-ui-ohos.har"
+  }
+}

@@ -32,6 +32,30 @@ cd 'apps/example/android'
 
 This needs JDK 17, SDK 36, NDK 29.0.14206865, CMake 3.22.1, Ninja, Python 3 and Bun. Release builds link the React framework into the runtime and compile app code to Hermes bytecode. Host and lifecycle details are in [the runtime README](packages/nitro-ui-runtime/README.md).
 
+## HarmonyOS
+
+HarmonyOS (OpenHarmony) is the third platform. The example host, Static Hermes runtime, Yoga provider, ArkUI renderer, navigation, core and glass fallbacks live under `packages/nitro-ui-*/harmony`, `packages/nitro-hermes/harmony` and `apps/example/harmony`. `docs/harmony-coverage.md` tracks the implemented capabilities and known gaps.
+
+Native packages keep their HarmonyOS sources in a `harmony/` directory next to Apple's `Sources/` and Android's `android/`. HybridObjects are implemented in C++; the standalone Static Hermes runtime registers their Nitrogen-generated nitro-core JSI specs and class metadata, while ArkTS reaches them through the generated Node-API glue and wrappers. Nitrogen's harmony target generates the C++ specs with JSI bindings (`Hybrid<Name>SpecClass.cpp`, `<Module>HarmonyAutolinking` and `<Module>Types.hpp` converters), the Node-API glue and the ArkTS wrappers under `nitrogen/generated/harmony/`. Do not hand-write ArkTS bindings in a package. `packages/nitro-ui-core/harmony/README.md` lists which HybridObjects still need a HarmonyOS implementation.
+
+Each `nitro.json` that has HarmonyOS bindings names the platform module with `harmony.harmonyModuleName`. That name is the CMake target and the `lib<harmonyModuleName>.so` library; the C++ namespace comes from `cxxNamespace`, the same as on the other platforms. Pure TypeScript packages have no harmony binding target of their own.
+
+Apps own a `harmony/` project like their `ios/` and `android/` projects. `bunx create-nitro-ui` creates it, and `nitro-ui harmony prepare` creates it for an existing app when it is missing. The CLI commands are:
+
+```sh
+bun run nitro-ui harmony prepare
+bun run nitro-ui harmony bundle
+bun run nitro-ui harmony build
+bun run nitro-ui harmony build --device <hdc-serial>
+bun run nitro-ui harmony install --device <hdc-serial>
+bun run nitro-ui harmony run --device <hdc-serial>
+bun run nitro-ui harmony log --device <hdc-serial>
+```
+
+`prepare` writes the resolved project paths to `.nitro/harmony/` and leaves the native project untouched. `bundle` writes the JavaScript bundle and assets for `harmony`; `build` bundles the app, compiles it with host `shermes` into a Static Hermes unit, builds `libnitroui.so` and `nitro-ui-ohos.har` (runtime, Hermes, Yoga and Nitrogen Harmony bindings), copies the HAR to `harmony/libs/`, runs `ohpm install` and hvigor's `assembleHap`. It needs DevEco Studio (`DEVECO_HOME`, or the default `/Applications` location) and `DEVECO_SDK_HOME`. `build --device` also installs, starts and prints filtered hilog; `install`, `run` and `log` use `hdc` (`HDC` or `PATH`). The template ships an empty `signingConfigs` array and builds an unsigned HAP; signing material stays out of the repository in the untracked `harmony/signing.local.json`, and `install` and `run` need a signed HAP. A signing profile is bound to one bundle name; see `apps/example/harmony/README.md` for the conflict and override behaviour.
+
+The example HarmonyOS project runs the app through the Static Hermes runtime and ArkUI renderer; `apps/example/harmony/README.md` describes the standalone HAP build, signing, the `NITRO_UI_HARMONY` log marker and the bundle loading path.
+
 ## Docs site
 
 The [guides](docs/content/docs) are MDX. To preview them:

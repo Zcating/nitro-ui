@@ -7,6 +7,7 @@ import { linkNativePackages } from './linkNativePackages'
 import { discoverModules, generateModules, linkIOSModules, linkSwiftPackage, type NativeModule } from './nativeModules'
 import { packageDirectory } from './packageDirectory'
 import { prepareAndroid } from './prepareAndroid'
+import { prepareHarmony } from './prepareHarmony'
 import { upgradeStatus } from './upgrade'
 
 export async function prepare(root: string, clean: boolean): Promise<void> {
@@ -45,6 +46,7 @@ export async function prepare(root: string, clean: boolean): Promise<void> {
   }
   const android = resolve(root, config.android.project)
   if (await directoryExists(android)) await prepareAndroid(root, frameworkDirectory, modules, provider)
+  await prepareHarmony(root, frameworkDirectory, config)
   const status = await upgradeStatus(root)
   const statusPath = join(root, '.nitro/upgrade.json')
   const contents = JSON.stringify(status, undefined, 2)
@@ -53,9 +55,11 @@ export async function prepare(root: string, clean: boolean): Promise<void> {
     const buildDirectory = join(root, '.nitro/build')
     const androidBuild = join(root, '.nitro/android/runtime-build')
     const androidCxx = join(root, '.nitro/android/cxx')
+    const harmony = join(root, '.nitro/harmony')
     await rm(buildDirectory, { recursive: true, force: true })
     await rm(androidBuild, { recursive: true, force: true })
     await rm(androidCxx, { recursive: true, force: true })
+    await rm(harmony, { recursive: true, force: true })
   }
   console.log(`Prepared ${config.name}: resolved framework sources and ${modules.length} app modules.`)
   if (status.status === 'pending') console.log('Native project changes are pending. Run nitro-ui upgrade to read the migration guides.')

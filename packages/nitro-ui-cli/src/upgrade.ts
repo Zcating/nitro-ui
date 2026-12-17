@@ -5,7 +5,7 @@ import nativeProject from '../native-project.json'
 import { directoryExists, isMissingFile, writeChanged } from './files'
 import { readAppConfig } from './appConfig'
 
-export const platformSchema = z.enum(['ios', 'android'])
+export const platformSchema = z.enum(['ios', 'android', 'harmony'])
 const baselineSchema = z.object({ version: z.number().int().nonnegative(), sdkVersion: z.string() })
 
 async function readBaselineVersion(path: string): Promise<number | undefined> {
@@ -21,9 +21,9 @@ async function readBaselineVersion(path: string): Promise<number | undefined> {
 export async function upgradeStatus(root: string) {
   const config = await readAppConfig(root)
   const platforms = []
+  const projects = { ios: 'ios', android: config.android.project, harmony: config.harmony.project }
   for (const platform of platformSchema.options) {
-    const project = platform === 'ios' ? 'ios' : config.android.project
-    const directory = resolve(root, project)
+    const directory = resolve(root, projects[platform])
     const present = await directoryExists(directory)
     const baselinePath = join(directory, 'nitro-ui.json')
     let adoptedVersion = 0

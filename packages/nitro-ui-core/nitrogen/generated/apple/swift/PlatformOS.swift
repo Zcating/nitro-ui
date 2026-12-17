@@ -14,6 +14,7 @@
 public enum PlatformOS: Int32, CaseIterable, Sendable, CustomStringConvertible {
   case `ios` = 0
   case `android` = 1
+  case `harmony` = 2
 
   public static func fromRawValue(_ value: Int32) -> Self {
     return Self(rawValue: value)!
@@ -31,6 +32,8 @@ public extension PlatformOS {
         self = .ios
       case "android":
         self = .android
+      case "harmony":
+        self = .harmony
       default:
         return nil
     }
@@ -45,6 +48,8 @@ public extension PlatformOS {
         return "ios"
       case .android:
         return "android"
+      case .harmony:
+        return "harmony"
     }
   }
 

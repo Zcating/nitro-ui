@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "NitroUI HarmonyOS example"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Runs the NitroUI example on HarmonyOS"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "NitroUI Example"
+    }
+  ]
+}

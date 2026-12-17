@@ -13,6 +13,16 @@
           "className": "HybridDevBundles"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridDevBundles",
+          "include": "\"HybridDevBundles.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "DevErrors": {
@@ -27,6 +37,16 @@
           "className": "HybridDevErrors"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridDevErrors",
+          "include": "\"HybridDevErrors.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "DevLoadingView": {
@@ -41,6 +61,16 @@
           "className": "HybridDevLoadingView"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridDevLoadingView",
+          "include": "\"HybridDevLoadingView.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "DevMenu": {
@@ -55,6 +85,16 @@
           "className": "HybridDevMenu"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridDevMenu",
+          "include": "\"HybridDevMenu.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "DevToast": {
@@ -69,6 +109,16 @@
           "className": "HybridDevToast"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridDevToast",
+          "include": "\"HybridDevToast.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     }
   }

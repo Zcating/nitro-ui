@@ -13,6 +13,9 @@
     ],
     "cxxLibName": "NitroUINetworking"
   },
+  "harmony": {
+    "harmonyModuleName": "NitroUINetworking"
+  },
   "ignorePaths": [
     "**/.build",
     "**/.swiftpm"

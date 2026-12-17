@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Nitro UI Harmony spike"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Runs Hermes on HarmonyOS"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Nitro UI Harmony Spike"
+    }
+  ]
+}

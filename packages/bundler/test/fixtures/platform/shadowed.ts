@@ -23,7 +23,7 @@ export function block() {
     const Platform = local
     Platform.OS
   }
-  return Platform.select({ ios: 'after-block-ios', android: 'after-block-android' })
+  return Platform.select({ ios: 'after-block-ios', android: 'after-block-android', harmony: 'after-block-harmony' })
 }
 
 export function caught() {
@@ -43,4 +43,4 @@ export const named = function Platform() {
   return (Platform as unknown as Selector).OS
 }
 
-export const imported = () => Platform.select({ ios: 'imported-ios', android: 'imported-android' })
+export const imported = () => Platform.select({ ios: 'imported-ios', android: 'imported-android', harmony: 'imported-harmony' })

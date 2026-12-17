@@ -154,7 +154,7 @@ function platformBundle(platform: BundlePlatform) {
 
 function requestPlatform(url: URL) {
   const platform = url.searchParams.get('platform')
-  if (platform === 'ios' || platform === 'android') return platform
+  if (platform === 'ios' || platform === 'android' || platform === 'harmony') return platform
   return undefined
 }
 
@@ -183,7 +183,7 @@ const server = serve<Client>({
 
     if (url.pathname === '/hmr') {
       const platform = requestPlatform(url)
-      if (platform === undefined) return new Response('Expected ?platform=ios or ?platform=android', { status: 400 })
+      if (platform === undefined) return new Response('Expected ?platform=ios, ?platform=android or ?platform=harmony', { status: 400 })
       const bundle = platformBundle(platform)
       const engine = await bundle.engine
       const id = crypto.randomUUID()
@@ -210,7 +210,7 @@ const server = serve<Client>({
     }
     if (url.pathname === '/app.js') {
       const platform = requestPlatform(url)
-      if (platform === undefined) return new Response('Expected ?platform=ios or ?platform=android', { status: 400 })
+      if (platform === undefined) return new Response('Expected ?platform=ios, ?platform=android or ?platform=harmony', { status: 400 })
       const bundle = platformBundle(platform)
       const engine = await bundle.engine
       // A failed hot update keeps the last good bundle, so build again to report the error.

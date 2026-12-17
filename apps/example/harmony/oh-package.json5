@@ -1,0 +1,13 @@
+{
+  "modelVersion": "6.0.0",
+  "name": "nitro-ui-example-harmony",
+  "version": "0.3.0",
+  "description": "NitroUI HarmonyOS example application.",
+  "dependencies": {
+    "nitro-ui-ohos": "file:./libs/nitro-ui-ohos.har"
+  },
+  "devDependencies": {
+    "@ohos/hypium": "1.0.21",
+    "@ohos/hamock": "1.0.0"
+  }
+}

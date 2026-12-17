@@ -13,6 +13,9 @@
     ],
     "cxxLibName": "NitroUIDev"
   },
+  "harmony": {
+    "harmonyModuleName": "NitroUIDev"
+  },
   "ignorePaths": [
     "**/node_modules",
     "**/.build",

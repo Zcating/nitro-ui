@@ -22,6 +22,9 @@ export const appConfigSchema = z.object({
     debugVariant: z.string().regex(/^[A-Za-z][A-Za-z0-9]*$/).default('debug'),
     releaseVariant: z.string().regex(/^[A-Za-z][A-Za-z0-9]*$/).default('release'),
   }).prefault({}),
+  harmony: z.object({
+    project: z.string().min(1).default('harmony'),
+  }).prefault({}),
   harness: z.object({
     /** Host processes that tests reach at `http://localhost:<port>`, such as a local HTTP test server. */
     servers: z.array(z.object({

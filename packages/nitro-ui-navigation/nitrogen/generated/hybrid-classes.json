@@ -13,6 +13,16 @@
           "className": "HybridNavigationScreen"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridNavigationScreen",
+          "include": "\"HybridNavigationScreen.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "NavigationSharedElement": {
@@ -27,6 +37,16 @@
           "className": "HybridNavigationSharedElement"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridNavigationSharedElement",
+          "include": "\"HybridNavigationSharedElement.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "NavigationSplit": {
@@ -41,6 +61,16 @@
           "className": "HybridNavigationSplit"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridNavigationSplit",
+          "include": "\"HybridNavigationSplit.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "NavigationStack": {
@@ -55,6 +85,16 @@
           "className": "HybridNavigationStack"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridNavigationStack",
+          "include": "\"HybridNavigationStack.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "NavigationTabs": {
@@ -69,6 +109,16 @@
           "className": "HybridNavigationTabs"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridNavigationTabs",
+          "include": "\"HybridNavigationTabs.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     }
   }

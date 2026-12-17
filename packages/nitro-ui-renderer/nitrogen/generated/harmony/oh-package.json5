@@ -1,0 +1,12 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "nitro-ui-renderer",
+  "version": "0.3.0",
+  "description": "The HarmonyOS (OpenHarmony) bindings that Nitrogen generated.",
+  "main": "index.ets",
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "libNitroUIRenderer.so": "file:./src/main/cpp/types/libNitroUIRenderer"
+  }
+}
