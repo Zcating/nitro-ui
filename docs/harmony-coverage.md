@@ -32,7 +32,8 @@ implementations. Screenshots captured on a real device are in
 | --- | --- |
 | Bundler Harmony assets option | `packages/bundler/src/{bundle,buildOptions,nativeAssets,writeAssets}.ts` |
 | Nitrogen Harmony generation | `packages/nitro-ui-*/nitrogen/generated/harmony/`, `packages/nitro-ui-*/nitrogen/generated/hybrid-classes.json` |
-| JSI adapter and converters | `packages/nitro-ui-runtime/harmony/src/main/cpp/NitroHarmonyJsiBridge.hpp`, `.../scripts/generate-jsi.ts`, `packages/nitro-ui-*/harmony/src/main/cpp/generated/` |
+| Nitrogen JSI bindings and converters | `packages/nitro-ui-*/nitrogen/generated/harmony/c++/Hybrid*SpecClass.cpp`, `<Module>HarmonyAutolinking.{hpp,cpp}`, `<Module>Types.hpp`; class registration in `packages/nitro-ui-runtime/harmony/src/main/cpp/NitroUIHarmonyNapi.cpp` |
+| Concrete spec forwarding headers | `packages/nitro-ui-*/harmony/src/main/cpp/Hybrid*.hpp` (include the grouped `Harmony*Classes.hpp`) |
 | Node-API host, Hermes, platform loop | `packages/nitro-ui-runtime/harmony/src/main/cpp/` |
 | Yoga and layout bridge | `packages/nitro-ui-runtime/harmony/CMakeLists.txt` (builds `packages/nitro-ui-layout-yoga` and `nitroLayout.c`), `packages/nitro-ui-renderer/harmony/src/main/cpp/HarmonyRenderer.cpp` |
 | ArkUI view, text, scroll, masked view | `packages/nitro-ui-renderer/harmony/src/main/cpp/HarmonyRenderer.cpp` |
@@ -56,7 +57,7 @@ intentional platform difference.
 | --- | --- | --- | --- |
 | Static Hermes AOT startup | iOS/Android compile a framework unit | Supported | `shermes` emits `framework.c`; `NitroUIHarmonyNapi.cpp` links and evaluates it. Compiler flags `-Xes6-block-scoping -Xasync-generators` are required; without them the bundle threw `TypeError: '19.3.0' is not a function` at startup. Updated `packages/nitro-hermes/harmony/build-ohos.sh`. |
 | Node-API host and ArkUI `NodeContent` attachment | JSI bridge via Nitro modules | Supported | `NitroUI.start(options)` obtains the ArkUI node content and `ResourceManager`, creates the Hermes runtime, and attaches the root node through `ContentSlot`. |
-| HybridObject bindings | Nitrogen generates JSI bindings | Partial | Nitrogen's `harmony` target generates Node-API/ArkTS specs and C++ spec types only. `NitroHarmonyJsiBridge.hpp` and `generate-jsi.ts` adapt those types to nitro-core JSI. This is a local workaround for an upstream Nitrogen gap. |
+| HybridObject bindings | Nitrogen generates JSI bindings | Supported | Nitrogen's `harmony` target emits nitro-core JSI specs deriving from `margelo::nitro::HybridObject`, `Hybrid<Name>SpecClass.cpp` `HybridClass` metadata, `<Module>Types.hpp` `JSIConverter` specializations, and `<Module>HarmonyAutolinking.cpp`. The runtime calls `registerHarmonyClasses()` after installing nitro-core in the Hermes runtime; generated Node-API glue and ArkTS wrappers stay available for ArkTS hosts. |
 | Yoga layout provider | Yoga in C++/Swift/Kotlin | Supported | `nitro-ui-layout-yoga` is built for OHOS arm64 in `CMakeLists.txt`; all example layouts use it. |
 | Layout updates and view frames | Native layout pass | Supported | Frames are applied to ArkUI nodes with `NODE_POSITION` and width/height; zero-position views reset position so Scroll children can move. |
 | Text measurement | Native text measurement | Supported | `measureNode` with `OH_ArkUI_LayoutConstraint` and a font-metric fallback. |
@@ -166,37 +167,55 @@ Executed on the device listed above with the signed Static Hermes HAP installed 
   buttons rather than a system navigation controller. Geometry, titles, tints, badges, and
   sheet detents follow the example and the Android/iOS specs closely enough for these
   screens, but there is no system blur, rubber-banding, predictive back, or swipe-back.
-- Static Hermes AOT, the Yoga C++ provider, and Nitrogen-generated Harmony specs are all
-  part of the HAP; the local JSI adapter is only a bridge until Nitrogen emits JSI for
-  Harmony.
+- Static Hermes AOT, the Yoga C++ provider, and Nitrogen-generated Harmony specs, JSI
+  class metadata, and value converters are all part of the HAP; the runtime registers the
+  generated classes directly with nitro-core.
 
-## Upstream gaps to report
+## Upstream gaps
 
-1. Nitrogen's Harmony target currently emits Node-API/ArkTS specs, NAPI glue, and C++
-   spec classes built on the Harmony `HybridObject`, but no JSI bindings. The local
-   `NitroHarmonyJsiBridge.hpp` and converter generator work around this in the Harmony
-   runtime. Replace them when Nitrogen emits JSI bindings for Harmony
-   (https://github.com/Zcating/nitro/issues/2).
-2. Nitrogen's Android autolinking generator filters C++ inputs with
-   `file.platform !== 'apple'`, so once Harmony `.cpp` files exist it adds Harmony NAPI
-   sources to Android CMake targets. The generated Android `*+autolinking.cmake` files are
-   restored to their pre-Harmony state in this branch; the generator should filter to the
-   Android platform (https://github.com/Zcating/nitro/issues/2).
-3. `nitro-core` native headers use `std::make_unique_for_overwrite` and `std::ranges`
-   algorithms that are missing from the OpenHarmony libc++ 15 toolchain, and rely on C++20
-   parenthesized aggregate initialization for `AnyJSON`. The Harmony build uses
-   `NitroCoreCompat.hpp` and a compatibility `NitroModules/AnyJSON.hpp` include
-   (https://github.com/Zcating/nitro/issues/2).
+Resolved in `Zcating/nitro` (`feat/nitrogen-harmony`, PR #3) and consumed by this branch:
+
+1. Nitrogen's Harmony target emitted Node-API/ArkTS glue and C++ spec classes built on a
+   separate Harmony `HybridObject` base, but no nitro-core JSI bindings
+   (https://github.com/Zcating/nitro/issues/2). **Resolved**: the Harmony target now emits
+   nitro-core JSI specs deriving from `margelo::nitro::HybridObject`,
+   `Hybrid<Name>SpecClass.cpp` `HybridClass` metadata, `JSIConverter` specializations in
+   `<Module>Types.hpp`, and `<Module>HarmonyAutolinking.cpp`. The local
+   `NitroHarmonyJsiBridge.hpp`, `scripts/generate-jsi.ts`, and per-package
+   `harmony/src/main/cpp/generated/` Meta/Converter files were removed.
+2. Nitrogen's Android autolinking generator filtered C++ inputs with
+   `file.platform !== 'apple'`, adding Harmony NAPI sources to Android CMake targets.
+   **Resolved**: the Android autolinking generator now selects only `android`/`shared` C++
+   sources, and the generated Android files have no diff from the pre-Harmony baseline.
+3. `nitro-core` native headers used `std::make_unique_for_overwrite`, `std::ranges`
+   algorithms, and C++20 parenthesized aggregate initialization for `AnyJSON`, which the
+   OpenHarmony libc++ 15 toolchain lacks. **Resolved**: nitro-core now ships
+   `NitroModules/Compat.hpp` (included from `NitroDefines.hpp`) and explicit `AnyJSON`
+   constructors, plus the default-constructible `Callback`, `Callback::isValid()`, and const
+   `Promise` overloads used by generated Harmony glue. The local `NitroCoreCompat.hpp` and
+   `compat/NitroModules/AnyJSON.hpp` shims were removed.
+
+Remaining gaps:
+
 4. `nitro-networking` has no Harmony implementation; `networking.Networking` is
-   unregistered and remote image loading fails.
-5. Nitrogen Harmony and `nitro-core` HybridObject base classes are distinct C++ types
-   (`margelo::nitro::HybridObject` vs `margelo::nitro::harmony::HybridObject`), which
-   required the compile-order and converter path in this runtime.
-6. `packages/nitro-hermes/harmony/build-ohos.sh` needed `-Xes6-block-scoping
+   unregistered and remote image loading fails. Its generated Harmony bindings exist under
+   `packages/nitro-networking/nitrogen/generated/harmony/`, but there is no C++ host target
+   or CMake wiring yet.
+5. `nitro-ui-dev` has no Harmony implementation; the dev launcher, loading view, error
+   overlay and dev menu still need an ArkUI host connection.
+6. `nitro-mmkv` has no Harmony implementation; MMKV file and process integration still needs
+   a Harmony port.
+7. A struct property whose type is another `HybridObject` is not supported by Nitrogen's
+   Harmony type header yet. Return or accept the `HybridObject` directly instead.
+8. The runtime build force-includes nitro-core's `NitroModules/Compat.hpp` because
+   third-party `ada.cpp` calls libc++ 20 range algorithms that OpenHarmony's libc++ 15 lacks.
+   Remove the force-include once the OpenHarmony SDK ships libc++ 16
+   (https://github.com/Zcating/nitro/issues/2).
+9. `packages/nitro-hermes/harmony/build-ohos.sh` requires `-Xes6-block-scoping
    -Xasync-generators` on the `shermes -emit-c` command to match the production compiler
    flags and avoid a startup TypeError.
-7. `bundleStaticFramework` rejects the `harmony` platform, so the example uses the
-   whole-bundle Static Hermes unit path through the CLI. `nitro-ui harmony build` bundles,
-   compiles and assembles the HAP and `nitro-ui harmony build --device` installs, starts
-   and prints filtered hilog lines; `nitro-ui harmony prepare` wires the template runtime
-   dependency. The bundler's generic Harmony static unit path still needs upstream support.
+10. `bundleStaticFramework` rejects the `harmony` platform, so the example uses the
+    whole-bundle Static Hermes unit path through the CLI. `nitro-ui harmony build` bundles,
+    compiles and assembles the HAP and `nitro-ui harmony build --device` installs, starts
+    and prints filtered hilog lines; `nitro-ui harmony prepare` wires the template runtime
+    dependency. The bundler's generic Harmony static unit path still needs upstream support.

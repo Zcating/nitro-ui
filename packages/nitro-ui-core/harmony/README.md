@@ -1,9 +1,10 @@
 # NitroUICore for HarmonyOS
 
 HarmonyOS (OpenHarmony) implementation of `nitro-ui-core` HybridObjects in C++. Nitrogen's
-`harmony` target generates the specification types and Node-API glue under
-`../nitrogen/generated/harmony/`; the JSI adapter in `nitro-ui-runtime` connects them to
-the standalone Hermes runtime.
+`harmony` target generates the nitro-core JSI specs, `HybridClass` metadata, value
+converters, Node-API glue, ArkTS wrappers, and `HarmonyAutolinking` under
+`../nitrogen/generated/harmony/`; `nitro-ui-runtime` links the generated sources and
+registers the classes in the standalone Hermes runtime.
 
 ## Implemented objects
 
@@ -17,12 +18,16 @@ the standalone Hermes runtime.
 | `NativeURL`, `NativeURLSearchParams` | ADA URL parser implementation. |
 | `Linking` | `openURL` currently resolves without opening a URL. |
 
-`src/main/cpp/HarmonyCoreClasses.{hpp,cpp}` contains the implementations. The older
-`HybridPlatform.hpp` stub is left in place but is not compiled.
+`src/main/cpp/HarmonyCoreClasses.{hpp,cpp}` contains the implementations. The
+`src/main/cpp/Hybrid*.hpp` files are one-line forwarding headers to `HarmonyCoreClasses.hpp`
+for Nitrogen's generated `Hybrid<Name>SpecClass.cpp` implementation includes; this
+includes `HybridPlatform.hpp`, which now forwards to the real `HybridPlatform`
+implementation.
 
-Harmony `nitro-core` headers require the libc++ compatibility shims in
-`packages/nitro-ui-runtime/harmony/src/main/cpp/` (`NitroCoreCompat.hpp` and
-`compat/NitroModules/AnyJSON.hpp`) because the OpenHarmony libc++ 15 toolchain lacks
-`std::make_unique_for_overwrite` and some C++20 range algorithms.
+OpenHarmony libc++ 15 compatibility lives in nitro-core's `NitroModules/Compat.hpp`
+(included from `NitroDefines.hpp`). `nitro-ui-runtime` force-includes that header because
+third-party `ada.cpp` still needs the libc++ 20 range helpers; the force-include can be
+removed once the OpenHarmony SDK ships libc++ 16
+(https://github.com/Zcating/nitro/issues/2).
 
 See `docs/harmony-coverage.md` for the full module status.

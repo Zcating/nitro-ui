@@ -26,19 +26,26 @@ file at `$HOME/Library/OpenHarmony/Sdk/26.0.0/native/build/cmake/ohos.toolchain.
 ## Sources
 
 - `src/main/cpp/NitroUIHarmonyNapi.cpp` registers `start`, `stop`, and `reload`, creates
-  the Hermes runtime, evaluates the Static Hermes unit (or a rawfile bundle when built
-  without `NITRO_UI_HARMONY_FRAMEWORK_SOURCE`), and attaches the root ArkUI node to the
+  the Hermes runtime, calls the generated `registerHarmonyClasses()` functions for the
+  core, renderer, navigation, and glass packages after installing nitro-core, evaluates the
+  Static Hermes unit (or a rawfile bundle when built without
+  `NITRO_UI_HARMONY_FRAMEWORK_SOURCE`), and attaches the root ArkUI node to the
   `NodeContent`.
 - `HarmonyPlatform.cpp` owns the viewport, safe-area insets, frame/timer scheduling, Node-API
   node API access, and rawfile reads.
 - `HarmonyDispatcher.cpp` and `HarmonyThreadUtils.cpp` marshal JavaScript calls to the
   ArkUI main thread.
-- `NitroHarmonyJsiBridge.hpp` and `scripts/generate-jsi.ts` adapt Nitrogen's Harmony
-  Node-API specs and types to nitro-core JSI. This bridge exists because Nitrogen's Harmony
-  target does not emit JSI bindings yet.
-- `NitroCoreCompat.hpp` and `compat/NitroModules/AnyJSON.hpp` provide missing OpenHarmony
-  libc++ 15 APIs (`std::make_unique_for_overwrite`, `std::ranges` helpers) and isolate the
-  included nitro-core JSON header.
+- `CMakeLists.txt` builds the runtime against the Nitrogen-generated harmony sources
+  (`Hybrid<Name>SpecClass.cpp` and `<Module>HarmonyAutolinking.cpp`) from the core,
+  renderer, navigation, and glass packages. Their HybridObject implementations live in the
+  packed `Harmony*Classes.hpp` headers, with thin `Hybrid<Name>.hpp` forwarding headers for
+  Nitrogen's generated implementation includes.
+- OpenHarmony libc++ 15 compatibility lives in nitro-core's
+  `NitroModules/Compat.hpp` (included from `NitroDefines.hpp`). `CMakeLists.txt` still
+  force-includes that header while compiling because third-party `ada.cpp` uses the
+  libc++ 20 range helpers without including nitro-core headers; remove the force-include
+  once the OpenHarmony SDK ships libc++ 16
+  (https://github.com/Zcating/nitro/issues/2).
 
 `har/index.ets` is the only hand-written ArkTS surface, and it only forwards
 `NitroUI.start` and `NitroUI.stop` to the generated Node-API module. HybridObject bindings
