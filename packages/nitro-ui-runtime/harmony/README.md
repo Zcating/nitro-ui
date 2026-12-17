@@ -20,6 +20,11 @@ file at `$HOME/Library/OpenHarmony/Sdk/26.0.0/native/build/cmake/ohos.toolchain.
 `packages/nitro-hermes/.build/output/libhermes.so` must exist; build it with
 `packages/nitro-hermes/harmony/build-ohos.sh host` and `ohos` if needed.
 
+The generated Harmony JSI sources and the `Compat.hpp` force-include need the `nitro-core`
+native headers and generated output from `Zcating/nitro` PR #3 (`feat/nitrogen-harmony` at
+`93bbc7e37`). The workspace catalog still pins `nitro-core` and `nitrogen` at nightly.137,
+which predates those changes; bump both pins together once the fork is published.
+
 `package-har.sh` creates `nitro-ui-ohos.har` from the built libraries, `har/index.ets`,
 `har/oh-package.json5`, and a minimal `module.json5`/`build-profile.json5`.
 
@@ -45,7 +50,8 @@ file at `$HOME/Library/OpenHarmony/Sdk/26.0.0/native/build/cmake/ohos.toolchain.
   force-includes that header while compiling because third-party `ada.cpp` uses the
   libc++ 20 range helpers without including nitro-core headers; remove the force-include
   once the OpenHarmony SDK ships libc++ 16
-  (https://github.com/Zcating/nitro/issues/2).
+  (https://github.com/Zcating/nitro/issues/2,
+  https://github.com/Zcating/nitro/pull/3).
 
 `har/index.ets` is the only hand-written ArkTS surface, and it only forwards
 `NitroUI.start` and `NitroUI.stop` to the generated Node-API module. HybridObject bindings

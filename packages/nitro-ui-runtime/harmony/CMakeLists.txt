@@ -41,7 +41,8 @@ set(NITRO_CORE "${NITRO_UI_ROOT}/node_modules/nitro-core/native")
 # make_unique_for_overwrite). Force-include it because third-party ada.cpp calls
 # std::ranges algorithms without including NitroModules/NitroDefines.hpp.
 # TODO: Remove once the OpenHarmony SDK ships libc++ 16
-# (https://github.com/Zcating/nitro/issues/2).
+# (https://github.com/Zcating/nitro/issues/2,
+# https://github.com/Zcating/nitro/pull/3).
 set(NITRO_UI_COMPAT_HEADER "${NITRO_CORE}/cpp/include/NitroModules/Compat.hpp")
 
 set(NITRO_UI_CORE_HARMONY_GENERATED "${NITRO_UI_CORE}/nitrogen/generated/harmony/c++")

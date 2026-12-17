@@ -28,6 +28,7 @@ OpenHarmony libc++ 15 compatibility lives in nitro-core's `NitroModules/Compat.h
 (included from `NitroDefines.hpp`). `nitro-ui-runtime` force-includes that header because
 third-party `ada.cpp` still needs the libc++ 20 range helpers; the force-include can be
 removed once the OpenHarmony SDK ships libc++ 16
-(https://github.com/Zcating/nitro/issues/2).
+(https://github.com/Zcating/nitro/issues/2,
+https://github.com/Zcating/nitro/pull/3).
 
 See `docs/harmony-coverage.md` for the full module status.

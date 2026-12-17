@@ -56,8 +56,8 @@ intentional platform difference.
 | Capability | iOS / Android | HarmonyOS status | Implementation or gap reason |
 | --- | --- | --- | --- |
 | Static Hermes AOT startup | iOS/Android compile a framework unit | Supported | `shermes` emits `framework.c`; `NitroUIHarmonyNapi.cpp` links and evaluates it. Compiler flags `-Xes6-block-scoping -Xasync-generators` are required; without them the bundle threw `TypeError: '19.3.0' is not a function` at startup. Updated `packages/nitro-hermes/harmony/build-ohos.sh`. |
-| Node-API host and ArkUI `NodeContent` attachment | JSI bridge via Nitro modules | Supported | `NitroUI.start(options)` obtains the ArkUI node content and `ResourceManager`, creates the Hermes runtime, and attaches the root node through `ContentSlot`. |
-| HybridObject bindings | Nitrogen generates JSI bindings | Supported | Nitrogen's `harmony` target emits nitro-core JSI specs deriving from `margelo::nitro::HybridObject`, `Hybrid<Name>SpecClass.cpp` `HybridClass` metadata, `<Module>Types.hpp` `JSIConverter` specializations, and `<Module>HarmonyAutolinking.cpp`. The runtime calls `registerHarmonyClasses()` after installing nitro-core in the Hermes runtime; generated Node-API glue and ArkTS wrappers stay available for ArkTS hosts. |
+| Node-API host and ArkUI `NodeContent` attachment | Nitrogen JSI bindings | Supported | `NitroUI.start(options)` obtains the ArkUI node content and `ResourceManager`, creates the Hermes runtime, and attaches the root node through `ContentSlot`. |
+| HybridObject bindings | Nitrogen generates JSI bindings | Partial | Nitrogen's `harmony` target emits nitro-core JSI specs deriving from `margelo::nitro::HybridObject`, `Hybrid<Name>SpecClass.cpp` `HybridClass` metadata, `<Module>Types.hpp` `JSIConverter` specializations, and `<Module>HarmonyAutolinking.cpp`. The runtime calls `registerHarmonyClasses()` after installing nitro-core in the Hermes runtime; generated Node-API glue and ArkTS wrappers stay available for ArkTS hosts. The new registration compiled, linked into `libnitroui.so`, and shipped in the signed HAP, but its device launch is pending because the test device stayed locked (error 10106102). |
 | Yoga layout provider | Yoga in C++/Swift/Kotlin | Supported | `nitro-ui-layout-yoga` is built for OHOS arm64 in `CMakeLists.txt`; all example layouts use it. |
 | Layout updates and view frames | Native layout pass | Supported | Frames are applied to ArkUI nodes with `NODE_POSITION` and width/height; zero-position views reset position so Scroll children can move. |
 | Text measurement | Native text measurement | Supported | `measureNode` with `OH_ArkUI_LayoutConstraint` and a font-metric fallback. |
@@ -173,7 +173,7 @@ Executed on the device listed above with the signed Static Hermes HAP installed 
 
 ## Upstream gaps
 
-Resolved in `Zcating/nitro` (`feat/nitrogen-harmony`, PR #3) and consumed by this branch:
+Resolved in `Zcating/nitro` (`feat/nitrogen-harmony` at `93bbc7e37`, PR #3); this branch regenerated the bindings with that fork and adapted the runtime to them:
 
 1. Nitrogen's Harmony target emitted Node-API/ArkTS glue and C++ spec classes built on a
    separate Harmony `HybridObject` base, but no nitro-core JSI bindings
@@ -219,3 +219,12 @@ Remaining gaps:
     compiles and assembles the HAP and `nitro-ui harmony build --device` installs, starts
     and prints filtered hilog lines; `nitro-ui harmony prepare` wires the template runtime
     dependency. The bundler's generic Harmony static unit path still needs upstream support.
+11. The workspace catalog (`package.json` / `bun.lock`) still pins `nitro-core` and
+    `nitrogen` at `1.0.0-alpha.nightly.137.gd4793c40b8b8`, which predates the Harmony JSI
+    changes. Regenerating and building this branch currently requires `Zcating/nitro`
+    `feat/nitrogen-harmony` at `93bbc7e37` (PR #3) in `node_modules`; bump both pins
+    together once the fork is published.
+12. Device verification of the new JSI binding registration is pending. `nitro-ui harmony
+    build --device 23EGL24523000052` assembled, signed and installed the HAP, but
+    `aa start` failed with error 10106102 because the device screen remained locked, so the
+    `NITRO_UI_HARMONY` marker and runtime startup logs could not be captured in this pass.

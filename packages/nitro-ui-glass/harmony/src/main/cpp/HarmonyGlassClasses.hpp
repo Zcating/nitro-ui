@@ -3,7 +3,6 @@
 #include <memory>
 #include <optional>
 
-#include "NitroHarmonyTypes.hpp"
 #include "NitroGlassTypes.hpp"
 
 #include "HybridLiquidGlassSpec.hpp"

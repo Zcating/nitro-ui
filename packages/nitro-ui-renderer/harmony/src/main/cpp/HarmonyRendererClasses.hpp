@@ -19,7 +19,6 @@
 #include <vector>
 
 #include "NitroUIRendererTypes.hpp"
-#include "NitroHarmonyTypes.hpp"
 #include "HybridAnimatorSpec.hpp"
 #include "HybridAppearanceSpec.hpp"
 #include "HybridApplicationSpec.hpp"

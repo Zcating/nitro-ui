@@ -9,7 +9,6 @@
 #include <variant>
 #include <vector>
 
-#include "NitroHarmonyTypes.hpp"
 #include "NitroUINavigationTypes.hpp"
 
 #include "HybridNavigationScreenSpec.hpp"
