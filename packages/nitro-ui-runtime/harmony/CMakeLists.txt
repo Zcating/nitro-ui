@@ -36,6 +36,9 @@ set(NITRO_UI_NAVIGATION "${NITRO_UI_ROOT}/packages/nitro-ui-navigation")
 set(NITRO_UI_GLASS "${NITRO_UI_ROOT}/packages/nitro-ui-glass")
 set(NITRO_UI_LAYOUT "${NITRO_UI_ROOT}/packages/nitro-ui-layout")
 set(NITRO_UI_LAYOUT_YOGA "${NITRO_UI_ROOT}/packages/nitro-ui-layout-yoga")
+set(NITRO_MMKV "${NITRO_UI_ROOT}/packages/nitro-mmkv")
+set(NITRO_NETWORKING "${NITRO_UI_ROOT}/packages/nitro-networking")
+set(NITRO_UI_DEV "${NITRO_UI_ROOT}/packages/nitro-ui-dev")
 set(NITRO_CORE "${NITRO_UI_ROOT}/node_modules/nitro-core/native")
 # Nitro core's Compat.hpp shims OpenHarmony libc++ 15 (<ranges>,
 # make_unique_for_overwrite). Force-include it because third-party ada.cpp calls
@@ -49,6 +52,59 @@ set(NITRO_UI_CORE_HARMONY_GENERATED "${NITRO_UI_CORE}/nitrogen/generated/harmony
 set(NITRO_UI_RENDERER_HARMONY_GENERATED "${NITRO_UI_RENDERER}/nitrogen/generated/harmony/c++")
 set(NITRO_UI_NAVIGATION_HARMONY_GENERATED "${NITRO_UI_NAVIGATION}/nitrogen/generated/harmony/c++")
 set(NITRO_UI_GLASS_HARMONY_GENERATED "${NITRO_UI_GLASS}/nitrogen/generated/harmony/c++")
+set(NITRO_MMKV_HARMONY_GENERATED "${NITRO_MMKV}/nitrogen/generated/harmony/c++")
+set(NITRO_NETWORKING_HARMONY_GENERATED "${NITRO_NETWORKING}/nitrogen/generated/harmony/c++")
+set(NITRO_UI_DEV_HARMONY_GENERATED "${NITRO_UI_DEV}/nitrogen/generated/harmony/c++")
+set(NITRO_NETWORKING_TRANSPORT "${NITRO_NETWORKING}/third-party")
+set(NITRO_FETCH "${NITRO_NETWORKING_TRANSPORT}/nitro-fetch")
+
+# MMKV core (Tencent/MMKV v2.4.2) cross compiled for OpenHarmony.
+set(NITRO_MMKV_CORE "${NITRO_MMKV}/third-party/mmkv/Core")
+add_subdirectory("${NITRO_MMKV_CORE}" "${CMAKE_CURRENT_BINARY_DIR}/mmkv-core" EXCLUDE_FROM_ALL)
+
+# libwebsockets and mbedTLS for the nitro-networking WebSocket transport.
+set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+set(ENABLE_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(USE_SHARED_MBEDTLS_LIBRARY OFF CACHE BOOL "" FORCE)
+set(USE_STATIC_MBEDTLS_LIBRARY ON CACHE BOOL "" FORCE)
+set(MBEDTLS_FATAL_WARNINGS OFF CACHE BOOL "" FORCE)
+add_subdirectory("${NITRO_NETWORKING_TRANSPORT}/mbedtls" "${CMAKE_CURRENT_BINARY_DIR}/networking-mbedtls" EXCLUDE_FROM_ALL)
+
+foreach(SYMBOL IN ITEMS
+    mbedtls_md_setup mbedtls_net_init mbedtls_rsa_complete
+    mbedtls_ssl_conf_alpn_protocols mbedtls_ssl_get_alpn_protocol
+    mbedtls_ssl_conf_sni mbedtls_ssl_set_hs_ca_chain
+    mbedtls_ssl_set_hs_own_cert mbedtls_ssl_set_hs_authmode
+    mbedtls_ssl_set_verify mbedtls_x509_crt_parse_file)
+  set(LWS_HAVE_${SYMBOL} 1 CACHE BOOL "" FORCE)
+endforeach()
+set(LWS_HAVE_mbedtls_internal_aes_encrypt 0 CACHE BOOL "" FORCE)
+set(LWS_WITH_MBEDTLS ON CACHE BOOL "" FORCE)
+set(LWS_WITH_SSL ON CACHE BOOL "" FORCE)
+set(LWS_IPV6 ON CACHE BOOL "" FORCE)
+set(LWS_WITH_SHARED OFF CACHE BOOL "" FORCE)
+set(LWS_WITH_STATIC ON CACHE BOOL "" FORCE)
+set(LWS_WITHOUT_SERVER ON CACHE BOOL "" FORCE)
+set(LWS_WITHOUT_TESTAPPS ON CACHE BOOL "" FORCE)
+set(LWS_WITHOUT_TEST_SERVER ON CACHE BOOL "" FORCE)
+set(LWS_WITHOUT_DAEMONIZE ON CACHE BOOL "" FORCE)
+set(LWS_WITH_LIBUV OFF CACHE BOOL "" FORCE)
+set(LWS_WITH_ZLIB OFF CACHE BOOL "" FORCE)
+set(LWS_WITH_HTTP2 OFF CACHE BOOL "" FORCE)
+set(LWS_WITH_SECURE_STREAMS OFF CACHE BOOL "" FORCE)
+set(LWS_WITH_EXPORT_LWSTARGETS OFF CACHE BOOL "" FORCE)
+set(MBEDTLS_INCLUDE_DIRS "${NITRO_NETWORKING_TRANSPORT}/mbedtls/include" CACHE PATH "" FORCE)
+set(MBEDTLS_LIBRARIES mbedtls mbedx509 mbedcrypto CACHE STRING "" FORCE)
+set(CMAKE_POLICY_DEFAULT_CMP0052 OLD)
+add_subdirectory("${NITRO_NETWORKING_TRANSPORT}/libwebsockets" "${CMAKE_CURRENT_BINARY_DIR}/networking-libwebsockets" EXCLUDE_FROM_ALL)
+
+file(READ "${NITRO_FETCH}/cacert.pem" CA_BUNDLE)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/cacert_pem.cpp" "
+namespace margelo::nitro::nitrofetchwebsockets {
+extern const char kCacertPemData[] = R\"CACERT(${CA_BUNDLE})CACERT\";
+extern const unsigned int kCacertPemLen = sizeof(kCacertPemData) - 1;
+}
+")
 
 add_library(hermesvm SHARED IMPORTED)
 set_target_properties(hermesvm PROPERTIES
@@ -125,6 +181,34 @@ add_library(nitroui SHARED
   "${NITRO_UI_GLASS_HARMONY_GENERATED}/HybridNativeLiquidGlassContainerViewSpecClass.cpp"
   "${NITRO_UI_GLASS_HARMONY_GENERATED}/HybridNativeLiquidGlassViewSpecClass.cpp"
   "${NITRO_UI_GLASS_HARMONY_GENERATED}/NitroGlassHarmonyAutolinking.cpp"
+  "${NITRO_MMKV_HARMONY_GENERATED}/HybridMMKVSpecClass.cpp"
+  "${NITRO_MMKV_HARMONY_GENERATED}/NitroStorageHarmonyAutolinking.cpp"
+  "${NITRO_MMKV}/harmony/src/main/cpp/MMKVPlatform.cpp"
+  "${NITRO_MMKV}/cpp/HybridMMKV.cpp"
+  "${NITRO_NETWORKING_HARMONY_GENERATED}/HybridFetchCancellationSpecClass.cpp"
+  "${NITRO_NETWORKING_HARMONY_GENERATED}/HybridNetworkingSpecClass.cpp"
+  "${NITRO_NETWORKING_HARMONY_GENERATED}/HybridResponseSpecClass.cpp"
+  "${NITRO_NETWORKING_HARMONY_GENERATED}/HybridWebSocketSpecClass.cpp"
+  "${NITRO_NETWORKING_HARMONY_GENERATED}/NitroUINetworkingHarmonyAutolinking.cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp/HybridFetchCancellation.cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp/HybridNetworking.cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp/HybridResponse.cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp/FetchState.cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp/HarmonyHttp.cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp/HybridWebSocket.cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp/WebSocketState.cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp/WebSocketRuntime.cpp"
+  "${NITRO_FETCH}/WebSocketConnection.cpp"
+  "${NITRO_FETCH}/LwsContext.cpp"
+  "${CMAKE_CURRENT_BINARY_DIR}/cacert_pem.cpp"
+  "${NITRO_UI_DEV_HARMONY_GENERATED}/HybridDevBundlesSpecClass.cpp"
+  "${NITRO_UI_DEV_HARMONY_GENERATED}/HybridDevErrorsSpecClass.cpp"
+  "${NITRO_UI_DEV_HARMONY_GENERATED}/HybridDevLoadingViewSpecClass.cpp"
+  "${NITRO_UI_DEV_HARMONY_GENERATED}/HybridDevMenuSpecClass.cpp"
+  "${NITRO_UI_DEV_HARMONY_GENERATED}/HybridDevToastSpecClass.cpp"
+  "${NITRO_UI_DEV_HARMONY_GENERATED}/NitroUIDevHarmonyAutolinking.cpp"
+  "${NITRO_UI_DEV}/harmony/src/main/cpp/HarmonyDevSupport.cpp"
+  "${NITRO_UI_DEV}/harmony/src/main/cpp/HybridDevClasses.cpp"
   "${NITRO_LAYOUT_C}"
   "${NITRO_UI_LAYOUT}/Sources/NitroUILayout/InstallHermesBindings.cpp"
   "${NITRO_ADA_C}"
@@ -154,6 +238,18 @@ target_include_directories(nitroui PRIVATE
   "${NITRO_UI_NAVIGATION_HARMONY_GENERATED}"
   "${NITRO_UI_GLASS}/harmony/src/main/cpp"
   "${NITRO_UI_GLASS_HARMONY_GENERATED}"
+  "${NITRO_MMKV}/harmony/src/main/cpp"
+  "${NITRO_MMKV_HARMONY_GENERATED}"
+  "${NITRO_MMKV}/cpp/include"
+  "${NITRO_MMKV}/cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp"
+  "${NITRO_NETWORKING_HARMONY_GENERATED}"
+  "${NITRO_FETCH}"
+  "${NITRO_NETWORKING_TRANSPORT}/libwebsockets/include"
+  "${CMAKE_CURRENT_BINARY_DIR}/networking-libwebsockets"
+  "${NITRO_NETWORKING_TRANSPORT}/mbedtls/include"
+  "${NITRO_UI_DEV}/harmony/src/main/cpp"
+  "${NITRO_UI_DEV_HARMONY_GENERATED}"
   "${NITRO_UI_LAYOUT}/include"
   "${NITRO_UI_LAYOUT}/Generated"
   "${NITRO_UI_LAYOUT}/Sources/NitroUILayout/include"
@@ -181,6 +277,11 @@ endif()
 
 target_link_libraries(nitroui PRIVATE
   NitroLayoutYoga
+  core
+  websockets
+  mbedtls
+  mbedx509
+  mbedcrypto
   hermesvm
   ace_napi.z
   ace_ndk.z

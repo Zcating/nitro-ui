@@ -4,9 +4,14 @@
 #include "HarmonyPlatform.hpp"
 
 #include "NitroUICoreHarmonyAutolinking.hpp"
+#include "NitroUIDevHarmonyAutolinking.hpp"
 #include "NitroGlassHarmonyAutolinking.hpp"
+#include "HarmonyDevSupport.hpp"
+#include "NitroStorageHarmonyAutolinking.hpp"
 #include "NitroUINavigationHarmonyAutolinking.hpp"
+#include "NitroUINetworkingHarmonyAutolinking.hpp"
 #include "NitroUIRendererHarmonyAutolinking.hpp"
+#include "WebSocketRuntime.hpp"
 
 #include <NitroModules/InstallNitro.hpp>
 #include <NitroUILayout/InstallHermesBindings.hpp>
@@ -112,9 +117,11 @@ void stopRuntime() {
   RuntimeHolder& holder = runtimeHolder();
   if (!holder.started) return;
   holder.started = false;
+  margelo::nitro::dev::harmony::shutdownDev();
   if (holder.dispatcher) {
     holder.dispatcher->invalidate();
   }
+  margelo::nitro::networking::harmony::WebSocketRuntime::close();
   holder.window.reset();
   holder.dispatcher.reset();
   holder.runtime.reset();
@@ -186,6 +193,7 @@ napi_value start(napi_env env, napi_callback_info info) {
     holder.runtime = facebook::hermes::makeHermesRuntime(runtimeConfig);
     logInfo("hermes runtime created");
     holder.dispatcher = std::make_shared<margelo::nitro::harmony_runtime::HarmonyDispatcher>(*holder.runtime);
+    margelo::nitro::networking::harmony::WebSocketRuntime::install(holder.dispatcher);
     holder.env = env;
 
     holder.dispatcher->withJSEntry(*holder.runtime, [&] {
@@ -195,6 +203,9 @@ napi_value start(napi_env env, napi_callback_info info) {
       margelo::nitro::core::harmony::registerHarmonyClasses();
       margelo::nitro::navigation::harmony::registerHarmonyClasses();
       margelo::nitro::glass::harmony::registerHarmonyClasses();
+      margelo::nitro::storage::harmony::registerHarmonyClasses();
+      margelo::nitro::networking::harmony::registerHarmonyClasses();
+      margelo::nitro::dev::harmony::registerHarmonyClasses();
 
 #ifdef NITRO_UI_STATIC_FRAMEWORK
       logInfo("evaluating Static Hermes framework");

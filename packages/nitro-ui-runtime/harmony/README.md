@@ -1,9 +1,9 @@
 # NitroUIRuntime for HarmonyOS
 
 HarmonyOS (OpenHarmony) runtime host for `nitro-ui-runtime`. It builds `libnitroui.so`
-from the runtime, renderer, core, navigation, glass, layout, and Yoga sources, packages
-it with `libhermes.so` and `libc++_shared.so` into the `nitro-ui-ohos` HAR, and exposes the
-Node-API module `nitroui` consumed by ArkTS.
+from the runtime, renderer, core, navigation, glass, layout, Yoga, storage, networking
+and dev sources, packages it with `libhermes.so` and `libc++_shared.so` into the
+`nitro-ui-ohos` HAR, and exposes the Node-API module `nitroui` consumed by ArkTS.
 
 ## Build
 
@@ -20,6 +20,13 @@ file at `$HOME/Library/OpenHarmony/Sdk/26.0.0/native/build/cmake/ohos.toolchain.
 `packages/nitro-hermes/.build/output/libhermes.so` must exist; build it with
 `packages/nitro-hermes/harmony/build-ohos.sh host` and `ohos` if needed.
 
+Third-party sources are submodules: `packages/nitro-mmkv/third-party/mmkv` (Tencent/MMKV
+v2.4.2), `packages/nitro-networking/third-party/mbedtls` (v3.6.5, with its `framework`
+submodule) and `packages/nitro-networking/third-party/libwebsockets`. Initialize them
+with `git submodule update --init --recursive`. The runtime build compiles MMKV core,
+mbedTLS and libwebsockets for OHOS and generates `cacert_pem.cpp` from
+`third-party/nitro-fetch/cacert.pem`.
+
 The generated Harmony JSI sources and the `Compat.hpp` force-include need the `nitro-core`
 native headers and generated output from `Zcating/nitro` PR #3 (`feat/nitrogen-harmony` at
 `93bbc7e37`). The workspace catalog still pins `nitro-core` and `nitrogen` at nightly.137,
@@ -32,18 +39,20 @@ which predates those changes; bump both pins together once the fork is published
 
 - `src/main/cpp/NitroUIHarmonyNapi.cpp` registers `start`, `stop`, and `reload`, creates
   the Hermes runtime, calls the generated `registerHarmonyClasses()` functions for the
-  core, renderer, navigation, and glass packages after installing nitro-core, evaluates the
-  Static Hermes unit (or a rawfile bundle when built without
-  `NITRO_UI_HARMONY_FRAMEWORK_SOURCE`), and attaches the root ArkUI node to the
-  `NodeContent`.
+  core, renderer, navigation, glass, storage, networking and dev packages after
+  installing nitro-core, installs `WebSocketRuntime`, evaluates the Static Hermes unit
+  (or a rawfile bundle when built without `NITRO_UI_HARMONY_FRAMEWORK_SOURCE`), and
+  attaches the root ArkUI node to the `NodeContent`. On stop it calls `shutdownDev()` to
+  clear dev callbacks and native overlays before clearing the dispatcher.
 - `HarmonyPlatform.cpp` owns the viewport, safe-area insets, frame/timer scheduling, Node-API
   node API access, and rawfile reads.
 - `HarmonyDispatcher.cpp` and `HarmonyThreadUtils.cpp` marshal JavaScript calls to the
   ArkUI main thread.
 - `CMakeLists.txt` builds the runtime against the Nitrogen-generated harmony sources
   (`Hybrid<Name>SpecClass.cpp` and `<Module>HarmonyAutolinking.cpp`) from the core,
-  renderer, navigation, and glass packages. Their HybridObject implementations live in the
-  packed `Harmony*Classes.hpp` headers, with thin `Hybrid<Name>.hpp` forwarding headers for
+  renderer, navigation, glass, storage, networking and dev packages. Their HybridObject
+  implementations live in the packed `Harmony*Classes.hpp` headers or package
+  `harmony/src/main/cpp` directories, with thin `Hybrid<Name>.hpp` forwarding headers for
   Nitrogen's generated implementation includes.
 - OpenHarmony libc++ 15 compatibility lives in nitro-core's
   `NitroModules/Compat.hpp` (included from `NitroDefines.hpp`). `CMakeLists.txt` still

@@ -5,7 +5,11 @@
 #include <string_view>
 #include <type_traits>
 
+#if defined(__OHOS__)
+namespace margelo::nitro::storage::harmony {
+#else
 namespace margelo::nitro::storage {
+#endif
 namespace {
 
   MMKVStore& openStore(const std::string& id) {

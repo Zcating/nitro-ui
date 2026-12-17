@@ -1,9 +1,17 @@
 #pragma once
 
+#if defined(__OHOS__)
+#include "HybridMMKVSpec.hpp"
+#else
 #include <NitroStorage/HybridMMKVSpec.hpp>
+#endif
 #include <NitroStorage/MMKVPlatform.hpp>
 
+#if defined(__OHOS__)
+namespace margelo::nitro::storage::harmony {
+#else
 namespace margelo::nitro::storage {
+#endif
 
 class HybridMMKV final : public HybridMMKVSpec {
 public:
