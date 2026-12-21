@@ -1,6 +1,7 @@
 #include "FetchState.hpp"
 
 #include "HarmonyHttp.hpp"
+#include "HttpCookies.hpp"
 #include "HybridResponse.hpp"
 
 #include <algorithm>
@@ -494,11 +495,14 @@ void shutdownFetching() {
   for (const auto& state : states) {
     state->cancel("The runtime was stopped.");
   }
+  http::shutdownConnections();
 }
 
 void runFetch(std::shared_ptr<FetchState> state, PreparedRequest request) {
   const std::atomic<bool>* cancelled = state->stopFlag();
   try {
+    const http::HttpRuntimeConfig runtimeConfig = http::loadHttpRuntimeConfig();
+    const auto deadline = std::chrono::steady_clock::now() + runtimeConfig.requestTimeout;
     std::string method = request.method;
     std::unordered_map<std::string, std::string> headers = std::move(request.headers);
     std::optional<std::vector<uint8_t>> body = std::move(request.body);
@@ -514,34 +518,84 @@ void runFetch(std::shared_ptr<FetchState> state, PreparedRequest request) {
     for (int redirects = 0;; ++redirects) {
       if (state->stopRequested()) return;
       const http::ParsedUrl parsed = http::parseUrl(currentUrl);
-      http::Transport transport(cancelled);
-      transport.connect(parsed);
+      const http::HttpRoute route = http::resolveHttpRoute(parsed, runtimeConfig.proxy);
 
-      std::string head = method + " " + parsed.target + " HTTP/1.1\r\n";
-      for (const auto& [name, value] : headers) {
-        const std::string lower = http::toLower(name);
-        if (lower == "content-length" || lower == "connection" || lower == "host") continue;
-        if (name.empty() || name.find('\r') != std::string::npos || name.find('\n') != std::string::npos ||
-            name.find(':') != std::string::npos || value.find('\r') != std::string::npos ||
-            value.find('\n') != std::string::npos) {
-          throw std::runtime_error("Invalid HTTP header.");
+      std::unique_ptr<http::Transport> transport;
+      bool reused = false;
+      http::ResponseHead responseHead;
+      for (int attempt = 0;; ++attempt) {
+        if (state->stopRequested()) return;
+        transport = http::acquireConnection(
+            route.poolKey, cancelled, deadline, runtimeConfig.requestTimeout, reused,
+            [&](http::Transport& candidate) { http::connectTransport(candidate, parsed, route); });
+        try {
+          std::string head = method + " " + http::formatRequestTarget(parsed, route) + " HTTP/1.1\r\n";
+          std::string cookieValue;
+          for (const auto& [name, value] : headers) {
+            if (name.empty() || name.find('\r') != std::string::npos || name.find('\n') != std::string::npos ||
+                name.find(':') != std::string::npos || value.find('\r') != std::string::npos ||
+                value.find('\n') != std::string::npos) {
+              throw std::runtime_error("Invalid HTTP header.");
+            }
+            const std::string lower = http::toLower(name);
+            if (lower == "content-length" || lower == "connection" || lower == "host") continue;
+            if (lower == "proxy-authorization" || lower == "proxy-connection") continue;
+            if (lower == "cookie") {
+              const std::string trimmed = http::trimWhitespace(value);
+              if (!trimmed.empty()) {
+                if (!cookieValue.empty()) cookieValue += "; ";
+                cookieValue += trimmed;
+              }
+              continue;
+            }
+            head += name + ": " + value + "\r\n";
+          }
+          if (!http::hasHeaderIgnoreCase(headers, "accept-encoding")) {
+            head += "Accept-Encoding: gzip, deflate\r\n";
+          }
+          head += "Host: " + parsed.hostHeader + "\r\n";
+          head += "Connection: keep-alive\r\n";
+          if (route.useProxy && !route.tunnel) {
+            head += "Proxy-Connection: keep-alive\r\n";
+            if (route.proxy.hasAuthorization()) {
+              head += "Proxy-Authorization: " + route.proxy.authorization + "\r\n";
+            }
+          }
+          const std::string jarCookies = http::cookieJar().cookieHeader(parsed.host, parsed.tls, parsed.target);
+          if (!jarCookies.empty()) {
+            if (!cookieValue.empty()) cookieValue += "; ";
+            cookieValue += jarCookies;
+          }
+          if (!cookieValue.empty()) head += "Cookie: " + cookieValue + "\r\n";
+          if (body.has_value()) {
+            head += "Content-Length: " + std::to_string(body->size()) + "\r\n";
+          } else if (method == "POST" || method == "PUT" || method == "PATCH") {
+            head += "Content-Length: 0\r\n";
+          }
+          head += "\r\n";
+          transport->writeAll(head);
+          if (body.has_value() && !body->empty()) {
+            transport->writeAll(body->data(), body->size());
+          }
+          responseHead = transport->readHead();
+          break;
+        } catch (...) {
+          const bool idempotent = method == "GET" || method == "HEAD" || method == "PUT" ||
+                                  method == "DELETE" || method == "OPTIONS";
+          if (attempt == 0 && reused && idempotent && !state->stopRequested() &&
+              std::chrono::steady_clock::now() < deadline) {
+            continue;
+          }
+          throw;
         }
-        head += name + ": " + value + "\r\n";
-      }
-      head += "Host: " + parsed.hostHeader + "\r\n";
-      head += "Connection: close\r\n";
-      if (body.has_value()) {
-        head += "Content-Length: " + std::to_string(body->size()) + "\r\n";
-      } else if (method == "POST" || method == "PUT" || method == "PATCH") {
-        head += "Content-Length: 0\r\n";
-      }
-      head += "\r\n";
-      transport.writeAll(head);
-      if (body.has_value() && !body->empty()) {
-        transport.writeAll(body->data(), body->size());
       }
 
-      const http::ResponseHead responseHead = transport.readHead();
+      for (const auto& header : responseHead.headers) {
+        if (http::toLower(header.name) == "set-cookie") {
+          http::cookieJar().storeFromSetCookie(parsed.host, parsed.tls, parsed.target, header.value);
+        }
+      }
+
       if (http::isRedirectStatus(responseHead.status)) {
         const std::string location = http::headerValues(responseHead.headers, "location");
         if (!location.empty()) {
@@ -564,12 +618,16 @@ void runFetch(std::shared_ptr<FetchState> state, PreparedRequest request) {
           }
           if (parsed.originKey != nextParsed.originKey) {
             eraseHeaderIgnoreCase(headers, "authorization");
+            eraseHeaderIgnoreCase(headers, "cookie");
           }
           currentUrl = nextUrl;
           continue;
         }
       }
 
+      const bool headRequest = method == "HEAD";
+      auto reader = std::make_unique<http::BodyReader>(*transport, responseHead, headRequest);
+      const bool decoded = reader->hasContentDecoding();
       std::vector<ResponseHeader> entries;
       entries.reserve(responseHead.headers.size());
       std::unordered_map<std::string, std::string> headerMap;
@@ -582,6 +640,15 @@ void runFetch(std::shared_ptr<FetchState> state, PreparedRequest request) {
         } else {
           found->second += ", " + header.value;
         }
+      }
+      if (decoded) {
+        // Content-Length describes the wire (compressed) body and must not be
+        // presented as the decoded body length.
+        headerMap.erase("content-encoding");
+        headerMap.erase("content-length");
+        std::erase_if(entries, [](const ResponseHeader& header) {
+          return header.name == "content-encoding" || header.name == "content-length";
+        });
       }
       std::string contentType;
       if (const auto found = headerMap.find("content-type"); found != headerMap.end()) {
@@ -597,13 +664,15 @@ void runFetch(std::shared_ptr<FetchState> state, PreparedRequest request) {
       auto response = std::make_shared<HybridResponse>(std::move(metadata), state);
       if (!state->resolveFetch(response)) return;
 
-      http::BodyReader reader(transport, responseHead, method == "HEAD");
       std::vector<uint8_t> buffer(64 * 1024);
       for (;;) {
         if (state->stopRequested()) return;
-        const size_t read = reader.read(buffer.data(), buffer.size());
+        const size_t read = reader->read(buffer.data(), buffer.size());
         if (read == 0) {
           state->finishBody();
+          const bool reusable = reader->canReuseConnection() && http::responseAllowsKeepAlive(responseHead);
+          reader.reset();
+          if (reusable) http::releaseConnection(std::move(transport));
           return;
         }
         if (!state->pushBody(buffer.data(), read)) return;

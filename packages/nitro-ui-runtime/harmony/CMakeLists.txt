@@ -200,6 +200,9 @@ add_library(nitroui SHARED
   "${NITRO_NETWORKING}/harmony/src/main/cpp/HybridResponse.cpp"
   "${NITRO_NETWORKING}/harmony/src/main/cpp/FetchState.cpp"
   "${NITRO_NETWORKING}/harmony/src/main/cpp/HarmonyHttp.cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp/HttpCookies.cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp/HttpDecoding.cpp"
+  "${NITRO_NETWORKING}/harmony/src/main/cpp/HttpProxy.cpp"
   "${NITRO_NETWORKING}/harmony/src/main/cpp/HybridWebSocket.cpp"
   "${NITRO_NETWORKING}/harmony/src/main/cpp/WebSocketState.cpp"
   "${NITRO_NETWORKING}/harmony/src/main/cpp/WebSocketRuntime.cpp"
@@ -288,6 +291,7 @@ target_link_libraries(nitroui PRIVATE
   mbedx509
   mbedcrypto
   hermesvm
+  z
   ace_napi.z
   ace_ndk.z
   hilog_ndk.z

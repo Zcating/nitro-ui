@@ -1,11 +1,17 @@
 #pragma once
 
+#include "HttpDecoding.hpp"
+#include "HttpProxy.hpp"
+
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <mbedtls/ctr_drbg.h>
@@ -24,6 +30,11 @@ struct ParsedUrl {
   bool tls = false;
 };
 
+struct HttpRuntimeConfig {
+  std::chrono::milliseconds requestTimeout{30000};
+  ProxySettings proxy;
+};
+
 ParsedUrl parseUrl(const std::string& input);
 std::string resolveLocation(const std::string& baseUrl, const std::string& location);
 std::string toLower(std::string value);
@@ -40,20 +51,43 @@ struct Header {
 
 struct ResponseHead {
   int status = 0;
+  int httpMinorVersion = 1;
   std::vector<Header> headers;
 };
 
 // Returns all values for a header name joined with ", ". `lowerName` must be lowercase.
 std::string headerValues(const std::vector<Header>& headers, const std::string& lowerName);
+// True when an HTTP/1.1 response permits reuse or an HTTP/1.0 response explicitly keeps alive.
+bool responseAllowsKeepAlive(const ResponseHead& head);
+
+std::chrono::milliseconds requestTimeoutFromEnvironment();
+HttpRuntimeConfig loadHttpRuntimeConfig();
+
+struct HttpRoute {
+  bool useProxy = false;
+  bool tunnel = false;
+  ProxyEndpoint proxy;
+  std::string poolKey;
+};
+
+class Transport;
+
+HttpRoute resolveHttpRoute(const ParsedUrl& target, const ProxySettings& settings);
+// Absolute-form for plain HTTP through a proxy, origin-form otherwise.
+std::string formatRequestTarget(const ParsedUrl& target, const HttpRoute& route);
+void connectTransport(Transport& transport, const ParsedUrl& target, const HttpRoute& route);
 
 class Transport {
 public:
   explicit Transport(const std::atomic<bool>* cancelled);
+  Transport(const std::atomic<bool>* cancelled, std::chrono::steady_clock::time_point deadline,
+            std::chrono::milliseconds timeout);
   ~Transport();
   Transport(const Transport&) = delete;
   Transport& operator=(const Transport&) = delete;
 
   void connect(const ParsedUrl& url);
+  void connectViaProxy(const ParsedUrl& url, const ProxyEndpoint& proxy, bool tunnel);
   void writeAll(const uint8_t* data, size_t size);
   void writeAll(const std::string& data);
   // Reads the response head. Informational 1xx responses other than 101 are skipped.
@@ -62,13 +96,27 @@ public:
   size_t readRaw(uint8_t* out, size_t maxSize);
   void close();
 
+  // Checks cancellation first, then the shared request deadline. Throws and closes on timeout.
+  void ensureRequestActive(const char* stage);
+  void resetForRequest(const std::atomic<bool>* cancelled, std::chrono::steady_clock::time_point deadline,
+                       std::chrono::milliseconds timeout);
+  bool isOpen() const { return _fd >= 0; }
+  bool hasBufferedBytes() const { return _offset < _buffer.size(); }
+  bool verifyIdleAlive();
+  void prepareForIdle();
+  void setPoolIdentity(std::string key, uint64_t generation);
+  const std::string& poolKey() const { return _poolKey; }
+  uint64_t poolGeneration() const { return _poolGeneration; }
+
 private:
   static int bioSend(void* context, const unsigned char* data, size_t length);
   static int bioRecv(void* context, unsigned char* data, size_t length);
 
   bool isCancelled() const;
-  void checkCancelled() const;
-  void waitSocket(short events);
+  [[noreturn]] void throwTimeout(const char* stage);
+  void waitFd(int fd, short events, const char* stage, bool failOnHangup);
+  void waitSocket(short events, const char* stage);
+  void openSocket(const std::string& host, int port);
   void startTls(const std::string& host);
   bool fillBuffer();
   size_t readFromTransport(uint8_t* out, size_t maxSize);
@@ -86,6 +134,10 @@ private:
   mbedtls_ctr_drbg_context _drbg{};
   std::vector<uint8_t> _buffer;
   size_t _offset = 0;
+  std::chrono::steady_clock::time_point _deadline{};
+  std::chrono::milliseconds _timeout{30000};
+  std::string _poolKey;
+  uint64_t _poolGeneration = 0;
 };
 
 class BodyReader {
@@ -94,12 +146,16 @@ public:
 
   // Reads decoded body bytes. Returns 0 once the body has ended.
   size_t read(uint8_t* out, size_t maxSize);
+  bool hasContentDecoding() const { return _decoder != nullptr; }
+  // True after read() returned 0 and the framing allows a pooled connection.
+  bool canReuseConnection() const;
 
 private:
   enum class Mode { None, Length, Chunked, UntilClose };
 
   bool readExactOrThrow(uint8_t* out, size_t size);
   bool readLine(std::string& line, size_t maxLength);
+  size_t readRawFramed(uint8_t* out, size_t maxSize);
 
   Transport& _transport;
   Mode _mode = Mode::None;
@@ -108,7 +164,17 @@ private:
   bool _chunkDone = false;
   bool _needChunkCrlf = false;
   size_t _chunkRemaining = 0;
+  bool _complete = false;
+  std::unique_ptr<ContentDecoder> _decoder;
 };
+
+std::unique_ptr<Transport> acquireConnection(const std::string& poolKey, const std::atomic<bool>* cancelled,
+                                             std::chrono::steady_clock::time_point deadline,
+                                             std::chrono::milliseconds timeout, bool& reused,
+                                             const std::function<void(Transport&)>& connect);
+void releaseConnection(std::unique_ptr<Transport> transport);
+void shutdownConnections();
+size_t idleConnectionCount();
 
 // Performs a synchronous GET download for multipart FormData remote file references.
 std::vector<uint8_t> downloadBytes(const std::string& url, const std::atomic<bool>* cancelled);

@@ -1,6 +1,7 @@
 #include "HarmonyHttp.hpp"
 
 #include "CaBundle.hpp"
+#include "HttpCookies.hpp"
 
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -18,17 +19,22 @@
 #include <cctype>
 #include <cerrno>
 #include <chrono>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <stdexcept>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 
 namespace margelo::nitro::networking::harmony::http {
 namespace {
 
   constexpr size_t kMaxHeaderBytes = 256 * 1024;
   constexpr size_t kMaxHeaderLines = 512;
+  constexpr size_t kMaxIdleConnections = 8;
+  constexpr size_t kMaxIdlePerOrigin = 2;
+  constexpr int64_t kMaxRequestTimeoutMs = 24LL * 60 * 60 * 1000;
 
   std::string mbedtlsError(int code) {
     char buffer[256] = {};
@@ -61,15 +67,6 @@ namespace {
       if (std::tolower(left) != std::tolower(right)) return false;
     }
     return true;
-  }
-
-  bool containsIgnoreCase(std::string_view haystack, std::string_view needle) {
-    if (needle.empty()) return true;
-    if (haystack.size() < needle.size()) return false;
-    for (size_t index = 0; index + needle.size() <= haystack.size(); ++index) {
-      if (startsWithIgnoreCase(haystack.substr(index), needle)) return true;
-    }
-    return false;
   }
 
   std::string normalizePathTarget(const std::string& rawTarget) {
@@ -140,6 +137,7 @@ namespace {
         if (space == std::string_view::npos || line.size() < space + 4 || !startsWithIgnoreCase(line, "HTTP/")) {
           throw std::runtime_error("Invalid HTTP response status line.");
         }
+        if (line.substr(5, space - 5) == "1.0") head.httpMinorVersion = 0;
         size_t cursor = space;
         while (cursor < line.size() && line[cursor] == ' ') ++cursor;
         if (cursor + 3 > line.size() || !std::isdigit(static_cast<unsigned char>(line[cursor])) ||
@@ -171,6 +169,39 @@ namespace {
     }
     if (head.status == 0) throw std::runtime_error("Invalid HTTP response.");
     return head;
+  }
+
+  bool headerHasToken(const std::string& joinedValues, const char* token) {
+    size_t start = 0;
+    while (start <= joinedValues.size()) {
+      const auto comma = joinedValues.find(',', start);
+      const auto end = comma == std::string::npos ? joinedValues.size() : comma;
+      const std::string value = toLower(trimHeaderValue(joinedValues.substr(start, end - start)));
+      if (value == token) return true;
+      if (comma == std::string::npos) break;
+      start = comma + 1;
+    }
+    return false;
+  }
+
+  std::optional<std::string> envValue(const char* name) {
+    const char* raw = std::getenv(name);
+    if (raw == nullptr) return std::nullopt;
+    std::string value = trimWhitespace(raw);
+    if (value.empty()) return std::nullopt;
+    return value;
+  }
+
+  struct ConnectionPoolState {
+    std::mutex mutex;
+    std::unordered_map<std::string, std::vector<std::unique_ptr<Transport>>> idle;
+    size_t count = 0;
+    uint64_t generation = 0;
+  };
+
+  ConnectionPoolState& connectionPool() {
+    static ConnectionPoolState pool;
+    return pool;
   }
 
 } // namespace
@@ -279,7 +310,8 @@ ParsedUrl parseUrl(const std::string& input) {
 
   url.hostHeader = ipv6 ? "[" + url.host + "]" : url.host;
   if (url.port != defaultPort) url.hostHeader += ":" + std::to_string(url.port);
-  url.originKey = url.scheme + "://" + toLower(url.host) + ":" + std::to_string(url.port);
+  const std::string originHost = ipv6 ? "[" + toLower(url.host) + "]" : toLower(url.host);
+  url.originKey = url.scheme + "://" + originHost + ":" + std::to_string(url.port);
   return url;
 }
 
@@ -320,7 +352,79 @@ std::string headerValues(const std::vector<Header>& headers, const std::string& 
   return result;
 }
 
-Transport::Transport(const std::atomic<bool>* cancelled) : _cancelled(cancelled) {}
+bool responseAllowsKeepAlive(const ResponseHead& head) {
+  const std::string connection = toLower(headerValues(head.headers, "connection"));
+  if (headerHasToken(connection, "close")) return false;
+  if (head.httpMinorVersion == 0) return headerHasToken(connection, "keep-alive");
+  return true;
+}
+
+std::chrono::milliseconds requestTimeoutFromEnvironment() {
+  const auto raw = envValue("NITRO_UI_NETWORKING_TIMEOUT_MS");
+  if (!raw) return std::chrono::milliseconds(30000);
+  unsigned long long value = 0;
+  for (const char character : *raw) {
+    if (character < '0' || character > '9') {
+      throw std::runtime_error("Invalid NITRO_UI_NETWORKING_TIMEOUT_MS: expected a positive integer.");
+    }
+    if (value > static_cast<unsigned long long>(kMaxRequestTimeoutMs / 10)) {
+      throw std::runtime_error("Invalid NITRO_UI_NETWORKING_TIMEOUT_MS: timeout is too large.");
+    }
+    value = value * 10 + static_cast<unsigned long long>(character - '0');
+    if (value > static_cast<unsigned long long>(kMaxRequestTimeoutMs)) {
+      throw std::runtime_error("Invalid NITRO_UI_NETWORKING_TIMEOUT_MS: timeout is too large.");
+    }
+  }
+  if (value == 0) {
+    throw std::runtime_error("Invalid NITRO_UI_NETWORKING_TIMEOUT_MS: timeout must be positive.");
+  }
+  return std::chrono::milliseconds(static_cast<int64_t>(value));
+}
+
+HttpRuntimeConfig loadHttpRuntimeConfig() {
+  HttpRuntimeConfig config;
+  config.requestTimeout = requestTimeoutFromEnvironment();
+  config.proxy = loadProxySettingsFromEnv();
+  return config;
+}
+
+HttpRoute resolveHttpRoute(const ParsedUrl& target, const ProxySettings& settings) {
+  HttpRoute route;
+  const auto proxy = proxyForUrl(target.scheme, target.host, target.port, settings);
+  if (proxy) {
+    route.useProxy = true;
+    route.tunnel = target.tls;
+    route.proxy = *proxy;
+    route.poolKey = target.originKey + (route.tunnel ? "|proxy-tunnel|" : "|proxy|") + proxy->key;
+  } else {
+    route.poolKey = target.originKey + "|direct";
+  }
+  return route;
+}
+
+std::string formatRequestTarget(const ParsedUrl& target, const HttpRoute& route) {
+  if (route.useProxy && !route.tunnel) {
+    return target.scheme + "://" + target.hostHeader + target.target;
+  }
+  return target.target;
+}
+
+void connectTransport(Transport& transport, const ParsedUrl& target, const HttpRoute& route) {
+  if (route.useProxy) {
+    transport.connectViaProxy(target, route.proxy, route.tunnel);
+  } else {
+    transport.connect(target);
+  }
+}
+
+Transport::Transport(const std::atomic<bool>* cancelled) : _cancelled(cancelled) {
+  _timeout = requestTimeoutFromEnvironment();
+  _deadline = std::chrono::steady_clock::now() + _timeout;
+}
+
+Transport::Transport(const std::atomic<bool>* cancelled, std::chrono::steady_clock::time_point deadline,
+                     std::chrono::milliseconds timeout)
+    : _cancelled(cancelled), _deadline(deadline), _timeout(timeout) {}
 
 Transport::~Transport() {
   close();
@@ -347,6 +451,7 @@ void Transport::close() {
     ::close(_fd);
     _fd = -1;
   }
+  _tls = false;
   _buffer.clear();
   _offset = 0;
 }
@@ -355,18 +460,36 @@ bool Transport::isCancelled() const {
   return _cancelled != nullptr && _cancelled->load();
 }
 
-void Transport::checkCancelled() const {
-  if (isCancelled()) throw std::runtime_error("The request was cancelled.");
+[[noreturn]] void Transport::throwTimeout(const char* stage) {
+  std::string message = "The request timed out after " + std::to_string(_timeout.count()) + " ms";
+  if (stage != nullptr && stage[0] != '\0') message += std::string(" while ") + stage;
+  message += ".";
+  close();
+  throw std::runtime_error(message);
 }
 
-void Transport::waitSocket(short events) {
+void Transport::ensureRequestActive(const char* stage) {
+  if (isCancelled()) throw std::runtime_error("The request was cancelled.");
+  if (_deadline != std::chrono::steady_clock::time_point{} && std::chrono::steady_clock::now() >= _deadline) {
+    throwTimeout(stage);
+  }
+}
+
+void Transport::waitFd(int fd, short events, const char* stage, bool failOnHangup) {
   for (;;) {
-    checkCancelled();
-    pollfd descriptor{_fd, events, 0};
-    const int result = ::poll(&descriptor, 1, 100);
+    ensureRequestActive(stage);
+    int waitMs = 100;
+    if (_deadline != std::chrono::steady_clock::time_point{}) {
+      const auto remaining =
+          std::chrono::duration_cast<std::chrono::milliseconds>(_deadline - std::chrono::steady_clock::now()).count();
+      if (remaining < waitMs) waitMs = remaining > 0 ? static_cast<int>(remaining) : 0;
+    }
+    if (waitMs <= 0) waitMs = 1;
+    pollfd descriptor{fd, events, 0};
+    const int result = ::poll(&descriptor, 1, waitMs);
     if (result > 0) {
       if (descriptor.revents & POLLNVAL) throw std::runtime_error("The connection is no longer valid.");
-      if (events == POLLOUT && (descriptor.revents & (POLLERR | POLLHUP))) {
+      if (failOnHangup && (descriptor.revents & (POLLERR | POLLHUP | POLLNVAL))) {
         throw std::runtime_error("The connection failed while sending the request.");
       }
       return;
@@ -375,6 +498,10 @@ void Transport::waitSocket(short events) {
       throw std::runtime_error(std::string("Socket poll failed: ") + std::strerror(errno));
     }
   }
+}
+
+void Transport::waitSocket(short events, const char* stage) {
+  waitFd(_fd, events, stage, (events & POLLOUT) != 0);
 }
 
 int Transport::bioSend(void* context, const unsigned char* data, size_t length) {
@@ -426,43 +553,44 @@ void Transport::startTls(const std::string& host) {
   mbedtls_ssl_set_bio(&_ssl, this, &Transport::bioSend, &Transport::bioRecv, nullptr);
 
   for (;;) {
-    checkCancelled();
+    ensureRequestActive("performing the TLS handshake");
     result = mbedtls_ssl_handshake(&_ssl);
     if (result == 0) break;
     if (result == MBEDTLS_ERR_SSL_WANT_READ) {
-      waitSocket(POLLIN);
+      waitSocket(POLLIN, "performing the TLS handshake");
       continue;
     }
     if (result == MBEDTLS_ERR_SSL_WANT_WRITE) {
-      waitSocket(POLLOUT);
+      waitSocket(POLLOUT, "performing the TLS handshake");
       continue;
     }
-    checkCancelled();
+    ensureRequestActive("performing the TLS handshake");
     throw std::runtime_error("TLS handshake failed: " + mbedtlsError(result));
   }
 }
 
-void Transport::connect(const ParsedUrl& url) {
-  close();
-  checkCancelled();
-
+void Transport::openSocket(const std::string& host, int port) {
+  ensureRequestActive("connecting");
   addrinfo hints{};
   hints.ai_family = AF_UNSPEC;
   hints.ai_socktype = SOCK_STREAM;
   addrinfo* resolved = nullptr;
-  const std::string portText = std::to_string(url.port);
-  const int gai = getaddrinfo(url.host.c_str(), portText.c_str(), &hints, &resolved);
+  const std::string portText = std::to_string(port);
+  const int gai = getaddrinfo(host.c_str(), portText.c_str(), &hints, &resolved);
   if (gai != 0) {
-    throw std::runtime_error("Could not resolve host \"" + url.host + "\": " + gai_strerror(gai));
+    throw std::runtime_error("Could not resolve host \"" + host + "\": " + gai_strerror(gai));
   }
+  ensureRequestActive("connecting");
 
   int lastError = 0;
   for (auto* address = resolved; address != nullptr; address = address->ai_next) {
-    const int fd = ::socket(address->ai_family, address->ai_socktype | SOCK_CLOEXEC, address->ai_protocol);
+    ensureRequestActive("connecting");
+    const int fd = ::socket(address->ai_family, address->ai_socktype, address->ai_protocol);
     if (fd < 0) {
       lastError = errno;
       continue;
     }
+    fcntl(fd, F_SETFD, FD_CLOEXEC);
     const int flags = fcntl(fd, F_GETFL, 0);
     if (flags >= 0) fcntl(fd, F_SETFL, flags | O_NONBLOCK);
     const int one = 1;
@@ -473,34 +601,19 @@ void Transport::connect(const ParsedUrl& url) {
     if (result == 0) {
       connected = true;
     } else if (errno == EINPROGRESS) {
-      const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
-      for (;;) {
-        if (isCancelled()) {
-          ::close(fd);
-          freeaddrinfo(resolved);
-          throw std::runtime_error("The request was cancelled.");
-        }
-        const auto remaining = deadline - std::chrono::steady_clock::now();
-        if (remaining <= std::chrono::seconds(0)) {
-          lastError = ETIMEDOUT;
-          break;
-        }
-        pollfd descriptor{fd, POLLOUT, 0};
-        const int polled = ::poll(&descriptor, 1, 100);
-        if (polled > 0) {
-          int socketError = 0;
-          socklen_t length = sizeof(socketError);
-          if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &socketError, &length) == 0 && socketError == 0) {
-            connected = true;
-          } else {
-            lastError = socketError != 0 ? socketError : errno;
-          }
-          break;
-        }
-        if (polled < 0 && errno != EINTR) {
-          lastError = errno;
-          break;
-        }
+      try {
+        waitFd(fd, POLLOUT, "connecting", false);
+      } catch (...) {
+        ::close(fd);
+        freeaddrinfo(resolved);
+        throw;
+      }
+      int socketError = 0;
+      socklen_t length = sizeof(socketError);
+      if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &socketError, &length) == 0 && socketError == 0) {
+        connected = true;
+      } else {
+        lastError = socketError != 0 ? socketError : errno;
       }
     } else {
       lastError = errno;
@@ -515,10 +628,62 @@ void Transport::connect(const ParsedUrl& url) {
 
   if (_fd < 0) {
     const std::string reason = lastError != 0 ? std::strerror(lastError) : "no usable address";
-    throw std::runtime_error("Could not connect to " + url.host + ": " + reason);
+    throw std::runtime_error("Could not connect to " + host + ": " + reason);
   }
+}
+
+void Transport::connect(const ParsedUrl& url) {
+  close();
+  ensureRequestActive("connecting");
+  openSocket(url.host, url.port);
   _tls = url.tls;
-  if (_tls) startTls(url.host);
+  if (_tls) {
+    try {
+      startTls(url.host);
+    } catch (...) {
+      close();
+      throw;
+    }
+  }
+}
+
+void Transport::connectViaProxy(const ParsedUrl& url, const ProxyEndpoint& proxy, bool tunnel) {
+  close();
+  ensureRequestActive("connecting");
+  openSocket(proxy.host, proxy.port);
+  try {
+    if (tunnel) {
+      _tls = false;
+      const std::string targetAuthority =
+          (url.host.find(':') != std::string::npos ? "[" + url.host + "]" : url.host) + ":" +
+          std::to_string(url.port);
+      std::string head = "CONNECT " + targetAuthority + " HTTP/1.1\r\n";
+      head += "Host: " + targetAuthority + "\r\n";
+      head += "Proxy-Connection: keep-alive\r\n";
+      if (proxy.hasAuthorization()) head += "Proxy-Authorization: " + proxy.authorization + "\r\n";
+      head += "\r\n";
+      writeAll(head);
+      const ResponseHead response = readHead();
+      if (response.status < 200 || response.status >= 300) {
+        const int status = response.status;
+        close();
+        throw std::runtime_error("HTTP proxy CONNECT failed with status " + std::to_string(status) + ".");
+      }
+      if (_offset < _buffer.size()) {
+        close();
+        throw std::runtime_error("HTTP proxy returned unexpected bytes after CONNECT.");
+      }
+      _buffer.clear();
+      _offset = 0;
+      _tls = true;
+      startTls(url.host);
+    } else {
+      _tls = false;
+    }
+  } catch (...) {
+    close();
+    throw;
+  }
 }
 
 void Transport::writeAll(const std::string& data) {
@@ -528,7 +693,7 @@ void Transport::writeAll(const std::string& data) {
 void Transport::writeAll(const uint8_t* bytes, size_t size) {
   size_t written = 0;
   while (written < size) {
-    checkCancelled();
+    ensureRequestActive("sending the request");
     if (_tls) {
       const int result = mbedtls_ssl_write(&_ssl, bytes + written, size - written);
       if (result > 0) {
@@ -536,14 +701,14 @@ void Transport::writeAll(const uint8_t* bytes, size_t size) {
         continue;
       }
       if (result == MBEDTLS_ERR_SSL_WANT_READ) {
-        waitSocket(POLLIN);
+        waitSocket(POLLIN, "sending the request");
         continue;
       }
       if (result == MBEDTLS_ERR_SSL_WANT_WRITE) {
-        waitSocket(POLLOUT);
+        waitSocket(POLLOUT, "sending the request");
         continue;
       }
-      checkCancelled();
+      ensureRequestActive("sending the request");
       throw std::runtime_error("TLS write failed: " + mbedtlsError(result));
     }
     const ssize_t sent = ::send(_fd, bytes + written, size - written, MSG_NOSIGNAL);
@@ -553,7 +718,7 @@ void Transport::writeAll(const uint8_t* bytes, size_t size) {
     }
     if (sent < 0 && errno == EINTR) continue;
     if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-      waitSocket(POLLOUT);
+      waitSocket(POLLOUT, "sending the request");
       continue;
     }
     throw std::runtime_error(std::string("Failed to send the request: ") + std::strerror(errno));
@@ -562,27 +727,27 @@ void Transport::writeAll(const uint8_t* bytes, size_t size) {
 
 size_t Transport::readFromTransport(uint8_t* out, size_t maxSize) {
   for (;;) {
-    checkCancelled();
+    ensureRequestActive("reading the response");
     if (_tls) {
       const int result = mbedtls_ssl_read(&_ssl, out, maxSize);
       if (result > 0) return static_cast<size_t>(result);
       if (result == 0 || result == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY || result == MBEDTLS_ERR_SSL_CONN_EOF) return 0;
-      checkCancelled();
       if (result == MBEDTLS_ERR_SSL_WANT_READ) {
-        waitSocket(POLLIN);
+        waitSocket(POLLIN, "reading the response");
         continue;
       }
       if (result == MBEDTLS_ERR_SSL_WANT_WRITE) {
-        waitSocket(POLLOUT);
+        waitSocket(POLLOUT, "reading the response");
         continue;
       }
+      ensureRequestActive("reading the response");
       throw std::runtime_error("TLS read failed: " + mbedtlsError(result));
     }
     const ssize_t received = ::recv(_fd, out, maxSize, 0);
     if (received >= 0) return static_cast<size_t>(received);
     if (errno == EINTR) continue;
     if (errno == EAGAIN || errno == EWOULDBLOCK) {
-      waitSocket(POLLIN);
+      waitSocket(POLLIN, "reading the response");
       continue;
     }
     throw std::runtime_error(std::string("Failed to read the response: ") + std::strerror(errno));
@@ -603,6 +768,7 @@ bool Transport::fillBuffer() {
 
 ResponseHead Transport::readHead() {
   for (;;) {
+    ensureRequestActive("reading the response headers");
     size_t headerEnd = std::string::npos;
     if (_offset < _buffer.size()) {
       const uint8_t* begin = _buffer.data() + _offset;
@@ -633,6 +799,7 @@ ResponseHead Transport::readHead() {
 
 size_t Transport::readRaw(uint8_t* out, size_t maxSize) {
   if (maxSize == 0) return 0;
+  ensureRequestActive("reading the response body");
   if (_offset < _buffer.size()) {
     const size_t available = _buffer.size() - _offset;
     const size_t count = std::min(maxSize, available);
@@ -647,6 +814,108 @@ size_t Transport::readRaw(uint8_t* out, size_t maxSize) {
   return readFromTransport(out, maxSize);
 }
 
+void Transport::resetForRequest(const std::atomic<bool>* cancelled, std::chrono::steady_clock::time_point deadline,
+                                std::chrono::milliseconds timeout) {
+  _cancelled = cancelled;
+  _deadline = deadline;
+  _timeout = timeout;
+  _buffer.clear();
+  _offset = 0;
+}
+
+bool Transport::verifyIdleAlive() {
+  if (_fd < 0) return false;
+  if (hasBufferedBytes()) return false;
+  if (_tls && _sslInitialized && mbedtls_ssl_check_pending(&_ssl) != 0) return false;
+  for (;;) {
+    pollfd descriptor{_fd, POLLIN, 0};
+    const int result = ::poll(&descriptor, 1, 0);
+    if (result < 0 && errno == EINTR) continue;
+    if (result < 0) return false;
+    return result == 0;
+  }
+}
+
+void Transport::prepareForIdle() {
+  _cancelled = nullptr;
+  _deadline = {};
+  _buffer.clear();
+  _offset = 0;
+}
+
+void Transport::setPoolIdentity(std::string key, uint64_t generation) {
+  _poolKey = std::move(key);
+  _poolGeneration = generation;
+}
+
+std::unique_ptr<Transport> acquireConnection(const std::string& poolKey, const std::atomic<bool>* cancelled,
+                                             std::chrono::steady_clock::time_point deadline,
+                                             std::chrono::milliseconds timeout, bool& reused,
+                                             const std::function<void(Transport&)>& connect) {
+  auto& pool = connectionPool();
+  reused = false;
+  for (;;) {
+    std::unique_ptr<Transport> candidate;
+    uint64_t generation = 0;
+    {
+      std::lock_guard<std::mutex> lock(pool.mutex);
+      generation = pool.generation;
+      const auto found = pool.idle.find(poolKey);
+      if (found != pool.idle.end() && !found->second.empty()) {
+        candidate = std::move(found->second.back());
+        found->second.pop_back();
+        if (found->second.empty()) pool.idle.erase(found);
+        --pool.count;
+      }
+    }
+    if (!candidate) {
+      auto created = std::make_unique<Transport>(cancelled, deadline, timeout);
+      created->setPoolIdentity(poolKey, generation);
+      connect(*created);
+      return created;
+    }
+    if (candidate->poolGeneration() == generation && candidate->verifyIdleAlive()) {
+      candidate->resetForRequest(cancelled, deadline, timeout);
+      candidate->setPoolIdentity(poolKey, generation);
+      reused = true;
+      return candidate;
+    }
+    // The idle socket was closed or came from a shut-down pool generation; try the next one.
+  }
+}
+
+void releaseConnection(std::unique_ptr<Transport> transport) {
+  if (!transport || !transport->isOpen() || transport->poolKey().empty()) return;
+  if (transport->hasBufferedBytes()) return;
+  auto& pool = connectionPool();
+  std::lock_guard<std::mutex> lock(pool.mutex);
+  if (transport->poolGeneration() != pool.generation) return;
+  if (pool.count >= kMaxIdleConnections) return;
+  auto& idle = pool.idle[transport->poolKey()];
+  if (idle.size() >= kMaxIdlePerOrigin) return;
+  transport->prepareForIdle();
+  idle.push_back(std::move(transport));
+  ++pool.count;
+}
+
+void shutdownConnections() {
+  auto& pool = connectionPool();
+  std::unordered_map<std::string, std::vector<std::unique_ptr<Transport>>> old;
+  {
+    std::lock_guard<std::mutex> lock(pool.mutex);
+    ++pool.generation;
+    old.swap(pool.idle);
+    pool.count = 0;
+  }
+  old.clear();
+}
+
+size_t idleConnectionCount() {
+  auto& pool = connectionPool();
+  std::lock_guard<std::mutex> lock(pool.mutex);
+  return pool.count;
+}
+
 BodyReader::BodyReader(Transport& transport, const ResponseHead& head, bool isHeadRequest) : _transport(transport) {
   if (isHeadRequest || head.status == 204 || head.status == 205 || head.status == 304 ||
       (head.status >= 100 && head.status < 200)) {
@@ -657,24 +926,27 @@ BodyReader::BodyReader(Transport& transport, const ResponseHead& head, bool isHe
   if (transferEncoding.find("chunked") != std::string::npos) {
     _mode = Mode::Chunked;
     _chunked = true;
-    return;
-  }
-  const std::string contentLength = headerValues(head.headers, "content-length");
-  if (!contentLength.empty()) {
-    const std::string trimmed = trimHeaderValue(contentLength);
-    if (trimmed.empty() || trimmed.find_first_not_of("0123456789") != std::string::npos) {
-      throw std::runtime_error("Invalid Content-Length header in HTTP response.");
+  } else {
+    const std::string contentLength = headerValues(head.headers, "content-length");
+    if (!contentLength.empty()) {
+      const std::string trimmed = trimHeaderValue(contentLength);
+      if (trimmed.empty() || trimmed.find_first_not_of("0123456789") != std::string::npos) {
+        throw std::runtime_error("Invalid Content-Length header in HTTP response.");
+      }
+      size_t length = 0;
+      for (const char character : trimmed) {
+        if (length > (static_cast<size_t>(-1) - 9) / 10) throw std::runtime_error("The response body is too large.");
+        length = length * 10 + static_cast<size_t>(character - '0');
+      }
+      _mode = Mode::Length;
+      _remaining = length;
+    } else {
+      _mode = Mode::UntilClose;
     }
-    size_t length = 0;
-    for (const char character : trimmed) {
-      if (length > (static_cast<size_t>(-1) - 9) / 10) throw std::runtime_error("The response body is too large.");
-      length = length * 10 + static_cast<size_t>(character - '0');
-    }
-    _mode = Mode::Length;
-    _remaining = length;
-    return;
   }
-  _mode = Mode::UntilClose;
+
+  const auto codings = parseContentEncoding(headerValues(head.headers, "content-encoding"));
+  if (!codings.empty()) _decoder = std::make_unique<ContentDecoder>(codings);
 }
 
 bool BodyReader::readExactOrThrow(uint8_t* out, size_t size) {
@@ -700,8 +972,7 @@ bool BodyReader::readLine(std::string& line, size_t maxLength) {
   return true;
 }
 
-size_t BodyReader::read(uint8_t* out, size_t maxSize) {
-  if (maxSize == 0) return 0;
+size_t BodyReader::readRawFramed(uint8_t* out, size_t maxSize) {
   switch (_mode) {
     case Mode::None:
       return 0;
@@ -760,36 +1031,104 @@ size_t BodyReader::read(uint8_t* out, size_t maxSize) {
   return 0;
 }
 
+size_t BodyReader::read(uint8_t* out, size_t maxSize) {
+  if (maxSize == 0) return 0;
+  if (_complete) return 0;
+  _transport.ensureRequestActive("reading the response body");
+  if (_decoder) {
+    const size_t decoded = _decoder->read(out, maxSize, [this](uint8_t* buffer, size_t size) {
+      return readRawFramed(buffer, size);
+    });
+    if (decoded > 0) return decoded;
+    if (_mode != Mode::UntilClose) {
+      std::array<uint8_t, 4096> discard{};
+      for (;;) {
+        _transport.ensureRequestActive("finishing the response body");
+        if (readRawFramed(discard.data(), discard.size()) == 0) break;
+      }
+    }
+    _complete = true;
+    return 0;
+  }
+  const size_t received = readRawFramed(out, maxSize);
+  if (received == 0) _complete = true;
+  return received;
+}
+
+bool BodyReader::canReuseConnection() const {
+  return _complete && _mode != Mode::UntilClose;
+}
+
 std::vector<uint8_t> downloadBytes(const std::string& url, const std::atomic<bool>* cancelled) {
+  const HttpRuntimeConfig config = loadHttpRuntimeConfig();
+  const auto deadline = std::chrono::steady_clock::now() + config.requestTimeout;
+  auto isCancelled = [cancelled] { return cancelled != nullptr && cancelled->load(); };
   std::string current = url;
   for (int redirects = 0; redirects <= 20; ++redirects) {
+    if (isCancelled()) throw std::runtime_error("The request was cancelled.");
     const ParsedUrl parsed = parseUrl(current);
-    Transport transport(cancelled);
-    transport.connect(parsed);
-    std::string request = "GET " + parsed.target + " HTTP/1.1\r\n";
-    request += "Host: " + parsed.hostHeader + "\r\n";
-    request += "Connection: close\r\n";
-    request += "Accept: */*\r\n";
-    request += "\r\n";
-    transport.writeAll(request);
-    const ResponseHead head = transport.readHead();
-    const std::string location = headerValues(head.headers, "location");
-    if (isRedirectStatus(head.status) && !location.empty()) {
+    const HttpRoute route = resolveHttpRoute(parsed, config.proxy);
+    std::unique_ptr<Transport> transport;
+    bool reused = false;
+    ResponseHead responseHead;
+    for (int attempt = 0;; ++attempt) {
+      if (isCancelled()) throw std::runtime_error("The request was cancelled.");
+      transport = acquireConnection(route.poolKey, cancelled, deadline, config.requestTimeout, reused,
+                                    [&](Transport& candidate) { connectTransport(candidate, parsed, route); });
+      try {
+        std::string request = "GET " + formatRequestTarget(parsed, route) + " HTTP/1.1\r\n";
+        request += "Host: " + parsed.hostHeader + "\r\n";
+        request += "Connection: keep-alive\r\n";
+        if (route.useProxy && !route.tunnel) {
+          request += "Proxy-Connection: keep-alive\r\n";
+          if (route.proxy.hasAuthorization()) request += "Proxy-Authorization: " + route.proxy.authorization + "\r\n";
+        }
+        request += "Accept: */*\r\n";
+        request += "Accept-Encoding: gzip, deflate\r\n";
+        const std::string cookies = cookieJar().cookieHeader(parsed.host, parsed.tls, parsed.target);
+        if (!cookies.empty()) request += "Cookie: " + cookies + "\r\n";
+        request += "\r\n";
+        transport->writeAll(request);
+        responseHead = transport->readHead();
+        break;
+      } catch (...) {
+        if (attempt == 0 && reused && !isCancelled() && std::chrono::steady_clock::now() < deadline) {
+          continue;
+        }
+        throw;
+      }
+    }
+
+    for (const auto& header : responseHead.headers) {
+      if (toLower(header.name) == "set-cookie") {
+        cookieJar().storeFromSetCookie(parsed.host, parsed.tls, parsed.target, header.value);
+      }
+    }
+
+    const std::string location = headerValues(responseHead.headers, "location");
+    if (isRedirectStatus(responseHead.status) && !location.empty()) {
       if (redirects >= 20) throw std::runtime_error("Too many redirects.");
       current = resolveLocation(current, location);
       continue;
     }
-    if (head.status < 200 || head.status >= 300) {
-      throw std::runtime_error("Could not read FormData file (HTTP " + std::to_string(head.status) + "): " + url);
+    if (responseHead.status < 200 || responseHead.status >= 300) {
+      throw std::runtime_error("Could not read FormData file (HTTP " + std::to_string(responseHead.status) + "): " + url);
     }
-    BodyReader reader(transport, head, false);
+
     std::vector<uint8_t> body;
-    std::array<uint8_t, 64 * 1024> buffer{};
-    for (;;) {
-      const size_t read = reader.read(buffer.data(), buffer.size());
-      if (read == 0) break;
-      body.insert(body.end(), buffer.begin(), buffer.begin() + static_cast<std::ptrdiff_t>(read));
+    bool reusable = false;
+    {
+      BodyReader reader(*transport, responseHead, false);
+      std::array<uint8_t, 64 * 1024> buffer{};
+      for (;;) {
+        if (isCancelled()) throw std::runtime_error("The request was cancelled.");
+        const size_t read = reader.read(buffer.data(), buffer.size());
+        if (read == 0) break;
+        body.insert(body.end(), buffer.begin(), buffer.begin() + static_cast<std::ptrdiff_t>(read));
+      }
+      reusable = reader.canReuseConnection() && responseAllowsKeepAlive(responseHead);
     }
+    if (reusable) releaseConnection(std::move(transport));
     return body;
   }
   throw std::runtime_error("Too many redirects.");
