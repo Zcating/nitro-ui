@@ -11,7 +11,7 @@ Prerequisites:
   DevEco Studio is not in `/Applications`; `DEVECO_SDK_HOME` defaults to
   `$DEVECO_HOME/Contents/sdk`.
 - Bun 1.4 or newer, CMake 3.21 or newer, and Ninja.
-- The Hermes submodule (`git submodule update --init --recursive packages/nitro-hermes/hermes`).
+- The Hermes and third-party submodules (`git submodule update --init --recursive`).
   The CLI builds the host `shermes` compilers and the OpenHarmony `libhermes.so` under
   `packages/nitro-hermes/.build` when they are missing.
 - `hdc` on `PATH`, in `$HDC`, or in `~/Library/OpenHarmony/Sdk/26.0.0/toolchains/hdc`.
@@ -19,6 +19,16 @@ Prerequisites:
   locked with error 10106102).
 - Optional local signing material in the untracked `harmony/signing.local.json`; see
   [Signing](#signing).
+- A `node_modules` overlay from `Zcating/nitro` `feat/nitrogen-harmony` at `93bbc7e37`
+  (PR #3); `config/nitro-fork.json` records the checkout and the exact file list. After
+  `bun install`, copy the fork's `packages/nitro-core/native/cpp` over
+  `node_modules/nitro-core/native/cpp`, and copy its JS version files
+  (`js/src/version.ts`, `js/lib/{module,commonjs}/version.js{,.map}`,
+  `js/lib/typescript/{module,commonjs}/version.d.ts{,.map}`) into
+  `node_modules/nitro-core` so the JS version matches the fork's native
+  `NITRO_VERSION` (`1.0.0-alpha.0`) and `NitroModules` does not log a version mismatch.
+  The overlay is local and not committed; drop it once the fork is published and the
+  catalog pins are bumped.
 
 From `apps/example`, one command bundles the app, builds and packages the native runtime,
 resolves ohpm dependencies, assembles and signs the HAP, installs it, starts `EntryAbility`,
@@ -30,7 +40,11 @@ DEVECO_HOME=/path/to/DevEco-Studio.app \
 ```
 
 Omit `--device` to build the HAP only, or pass `--release` to assemble hvigor's release
-build mode. Built-in actions:
+build mode. Release mode only changes hvigor's `buildMode`: the JavaScript bundle is
+always `production`, the runtime CMake build is always `Release`, and the Static Hermes
+unit uses the shared production flags either way. Dev mode is not compiled out; a HAP
+launched with the `NitroUIDevServerURL` parameter still skips the AOT unit and enters the
+dev server path. Built-in actions:
 
 ```sh
 cd apps/example
@@ -58,8 +72,9 @@ of memory.
    `harmony/entry/src/main/resources/rawfile/nitro-ui-harmony.js` and writes bundled
    image and font assets to `rawfile/nitro-assets/`.
 2. The host `shermes` compiles that bundle into a Static Hermes C unit
-   (`framework.c`) with `-O -g0 -w -Xes6-block-scoping -Xasync-generators
-   -emit-c -exported-unit=nitro_framework`.
+   (`framework.c`) with the production flags from `packages/nitro-hermes/src/shermes-flags.txt`
+   (`-O -g0 -w -Xes6-block-scoping -Xasync-generators -emit-c
+   -exported-unit=nitro_framework`).
 3. `packages/nitro-ui-runtime/harmony/build-ohos.sh` cross compiles `libnitroui.so` for
    OpenHarmony arm64 with the Yoga layout provider and the Nitrogen Harmony bindings, then
    packages `libnitroui.so`, `libhermes.so`, `libc++_shared.so` and the ArkTS API into

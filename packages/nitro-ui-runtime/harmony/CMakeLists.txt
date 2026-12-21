@@ -40,12 +40,18 @@ set(NITRO_MMKV "${NITRO_UI_ROOT}/packages/nitro-mmkv")
 set(NITRO_NETWORKING "${NITRO_UI_ROOT}/packages/nitro-networking")
 set(NITRO_UI_DEV "${NITRO_UI_ROOT}/packages/nitro-ui-dev")
 set(NITRO_CORE "${NITRO_UI_ROOT}/node_modules/nitro-core/native")
-# Nitro core's Compat.hpp shims OpenHarmony libc++ 15 (<ranges>,
-# make_unique_for_overwrite). Force-include it because third-party ada.cpp calls
-# std::ranges algorithms without including NitroModules/NitroDefines.hpp.
-# TODO: Remove once the OpenHarmony SDK ships libc++ 16
-# (https://github.com/Zcating/nitro/issues/2,
-# https://github.com/Zcating/nitro/pull/3).
+# Nitro core's Compat.hpp shims OpenHarmony libc++ 15.0.4 (15004),
+# which lacks std::make_unique_for_overwrite and the C++20 <ranges> algorithms
+# std::ranges::{any_of, all_of, find_if, find_if_not, replace, stable_sort,
+# lower_bound}. Third-party ADA compiled here (third-party/ada/src/ada.cpp pulls
+# in unicode.cpp, url.cpp, url_aggregator.cpp, url_pattern_helpers.cpp and
+# include/ada/url_search_params-inl.h) calls those helpers without including
+# nitro-core's NitroDefines.hpp, so force-include Compat.hpp for every C++
+# translation unit. nitro-core itself already includes it.
+# TODO: Remove this force-include once the OpenHarmony SDK ships libc++ 16, whose
+# <ranges> provides these algorithms; tracked upstream in
+# https://github.com/Zcating/nitro/issues/2 and the nitro-core shim is in
+# https://github.com/Zcating/nitro/pull/3.
 set(NITRO_UI_COMPAT_HEADER "${NITRO_CORE}/cpp/include/NitroModules/Compat.hpp")
 
 set(NITRO_UI_CORE_HARMONY_GENERATED "${NITRO_UI_CORE}/nitrogen/generated/harmony/c++")

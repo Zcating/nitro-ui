@@ -30,7 +30,10 @@ mbedTLS and libwebsockets for OHOS and generates `cacert_pem.cpp` from
 The generated Harmony JSI sources and the `Compat.hpp` force-include need the `nitro-core`
 native headers and generated output from `Zcating/nitro` PR #3 (`feat/nitrogen-harmony` at
 `93bbc7e37`). The workspace catalog still pins `nitro-core` and `nitrogen` at nightly.137,
-which predates those changes; bump both pins together once the fork is published.
+which predates those changes; `config/nitro-fork.json` records the fork checkout and the
+exact `node_modules` overlay, including the fork's JS version files so the native
+`NITRO_VERSION` (`1.0.0-alpha.0`) matches the JS version and `NitroModules` does not warn.
+Bump both pins together once the fork is published and drop the overlay.
 
 `package-har.sh` creates `nitro-ui-ohos.har` from the built libraries, `har/index.ets`,
 `har/oh-package.json5`, and a minimal `module.json5`/`build-profile.json5`.
@@ -63,11 +66,13 @@ which predates those changes; bump both pins together once the fork is published
   implementations live in the packed `Harmony*Classes.hpp` headers or package
   `harmony/src/main/cpp` directories, with thin `Hybrid<Name>.hpp` forwarding headers for
   Nitrogen's generated implementation includes.
-- OpenHarmony libc++ 15 compatibility lives in nitro-core's
+- OpenHarmony libc++ 15 (15004) compatibility lives in nitro-core's
   `NitroModules/Compat.hpp` (included from `NitroDefines.hpp`). `CMakeLists.txt` still
-  force-includes that header while compiling because third-party `ada.cpp` uses the
-  libc++ 20 range helpers without including nitro-core headers; remove the force-include
-  once the OpenHarmony SDK ships libc++ 16
+  force-includes that header while compiling because third-party ADA
+  (`third-party/ada/src/ada.cpp`, plus the headers it pulls in) calls
+  `std::ranges::{any_of,all_of,find_if,find_if_not,replace,stable_sort,lower_bound}`
+  and `std::make_unique_for_overwrite` without including nitro-core headers; remove the
+  force-include once the OpenHarmony SDK ships libc++ 16
   (https://github.com/Zcating/nitro/issues/2,
   https://github.com/Zcating/nitro/pull/3).
 

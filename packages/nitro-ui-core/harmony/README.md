@@ -24,10 +24,12 @@ for Nitrogen's generated `Hybrid<Name>SpecClass.cpp` implementation includes; th
 includes `HybridPlatform.hpp`, which now forwards to the real `HybridPlatform`
 implementation.
 
-OpenHarmony libc++ 15 compatibility lives in nitro-core's `NitroModules/Compat.hpp`
+OpenHarmony libc++ 15 (15004) compatibility lives in nitro-core's `NitroModules/Compat.hpp`
 (included from `NitroDefines.hpp`). `nitro-ui-runtime` force-includes that header because
-third-party `ada.cpp` still needs the libc++ 20 range helpers; the force-include can be
-removed once the OpenHarmony SDK ships libc++ 16
+third-party ADA (`third-party/ada/src/ada.cpp` and the headers it includes) still needs
+the libc++ 20 range helpers (`std::ranges::{any_of,all_of,find_if,find_if_not,replace,stable_sort,lower_bound}`)
+and `std::make_unique_for_overwrite`; the force-include can be removed once the OpenHarmony
+SDK ships libc++ 16
 (https://github.com/Zcating/nitro/issues/2,
 https://github.com/Zcating/nitro/pull/3).
 

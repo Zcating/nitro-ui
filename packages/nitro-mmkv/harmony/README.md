@@ -25,9 +25,20 @@ cross compiled for OHOS and linked into `libnitroui.so`.
 - Supported by the shared wrapper: `id`, `length`, `byteSize`, typed `set`/`get` for
   strings, numbers, booleans and `ArrayBuffer`, `contains`, `remove`, `getAllKeys`,
   `clearAll`, and `trim` for every configured store ID.
-- Store files live in the app files directory. There is no Android `MMKVPlatform`
-  multi-process or external storage handling; OHOS process integration is limited to the
-  single runtime process.
+- Store files live in the app files directory. Multi-process OHOS integration is not
+  implemented: the shared wrapper opens every store with the default single-process
+  `MMKVStore::mmkvWithID(identifier)`. Tencent MMKV v2.4.2 still ships
+  `MMKV_MULTI_PROCESS` and the OHOS build compiles `InterProcessLock_Android.cpp` (fcntl
+  open-file-description locks), and the OpenHarmony MMKV README documents
+  `MMKV.MULTI_PROCESS_MODE`, but this app cannot opt into a second process: the example
+  HAP runs its single UIAbility in the default process with `allowMultiProcess: false`
+  (`bm dump` on device), and HarmonyOS only offers per-ability `process` names on
+  PC/2in1/tablet and module-level custom processes for system apps. Opening one store from
+  two processes without `MMKV_MULTI_PROCESS` can return stale values or corrupt the store
+  file, so apps must keep one runtime process per store. A two-process device probe could
+  not run because `hdc shell` is `uid=2000(shell)` in SELinux domain `u:r:sh:s0`, which
+  cannot execute binaries in `/data/local/tmp` and cannot write the app's `files/mmkv`
+  directory.
 - Logging uses MMKV's `MMKVLogInfo` level; MMKV core logs appear in hilog under the
   `MMKV` tag.
 - Verified on device: `set`, `getString`, `getNumber`, `contains` and `remove`

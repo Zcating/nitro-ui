@@ -1,0 +1,23 @@
+{
+  "repository": "https://github.com/Zcating/nitro",
+  "branch": "feat/nitrogen-harmony",
+  "commit": "93bbc7e37",
+  "pullRequest": "https://github.com/Zcating/nitro/pull/3",
+  "issue": "https://github.com/Zcating/nitro/issues/2",
+  "pinnedVersion": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+  "packages": ["nitro-core", "nitrogen"],
+  "overlay": [
+    "packages/nitro-core/native/cpp -> node_modules/nitro-core/native/cpp",
+    "packages/nitro-core/js/src/version.ts -> node_modules/nitro-core/js/src/version.ts",
+    "packages/nitro-core/js/lib/module/version.js -> node_modules/nitro-core/js/lib/module/version.js",
+    "packages/nitro-core/js/lib/module/version.js.map -> node_modules/nitro-core/js/lib/module/version.js.map",
+    "packages/nitro-core/js/lib/commonjs/version.js -> node_modules/nitro-core/js/lib/commonjs/version.js",
+    "packages/nitro-core/js/lib/commonjs/version.js.map -> node_modules/nitro-core/js/lib/commonjs/version.js.map",
+    "packages/nitro-core/js/lib/typescript/module/version.d.ts -> node_modules/nitro-core/js/lib/typescript/module/version.d.ts",
+    "packages/nitro-core/js/lib/typescript/module/version.d.ts.map -> node_modules/nitro-core/js/lib/typescript/module/version.d.ts.map",
+    "packages/nitro-core/js/lib/typescript/commonjs/version.d.ts -> node_modules/nitro-core/js/lib/typescript/commonjs/version.d.ts",
+    "packages/nitro-core/js/lib/typescript/commonjs/version.d.ts.map -> node_modules/nitro-core/js/lib/typescript/commonjs/version.d.ts.map",
+    "packages/nitrogen (only when regenerating Harmony bindings with `bun run specs`)"
+  ],
+  "notes": "The workspace catalog pins nitro-core and nitrogen at pinnedVersion, which predates the Harmony JSI bindings in the fork. Apply the overlay after `bun install` and drop it once the fork is published and both catalog pins are bumped together."
+}
