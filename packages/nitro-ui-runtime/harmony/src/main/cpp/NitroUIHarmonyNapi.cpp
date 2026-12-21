@@ -166,6 +166,7 @@ void stopRuntime() {
   margelo::nitro::harmony_runtime::RuntimeHolder& holder = margelo::nitro::harmony_runtime::runtimeHolder();
   if (!holder.started) return;
   holder.started = false;
+  margelo::nitro::harmony_runtime::setHostJSEntry(nullptr);
   margelo::nitro::dev::harmony::shutdownDev();
   if (holder.dispatcher) {
     holder.dispatcher->invalidate();
@@ -256,6 +257,10 @@ napi_value start(napi_env env, napi_callback_info info) {
     logInfo("hermes runtime created");
     holder.dispatcher = std::make_shared<margelo::nitro::harmony_runtime::HarmonyDispatcher>(*holder.runtime);
     margelo::nitro::networking::harmony::WebSocketRuntime::install(holder.dispatcher);
+    margelo::nitro::harmony_runtime::setHostJSEntry(
+        [dispatcher = holder.dispatcher, runtime = holder.runtime.get()](const std::function<void()>& function) {
+          if (dispatcher && runtime) dispatcher->withJSEntry(*runtime, function);
+        });
     holder.env = env;
 
     holder.dispatcher->withJSEntry(*holder.runtime, [&] {

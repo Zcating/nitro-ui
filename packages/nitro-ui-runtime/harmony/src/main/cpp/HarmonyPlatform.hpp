@@ -109,6 +109,9 @@ void hostSetSystemDark(bool dark);
 
 // Native observers invoked on the main thread when the host reports a change.
 void addKeyboardInsetListener(std::function<void(double inset)> listener);
+// Runs a callback inside a JS entry so microtasks queued by JS reactions drain.
+// Installed with the Hermes dispatcher during NitroUI.start.
+void setHostJSEntry(std::function<void(const std::function<void()>&)> runner);
 void addColorSchemeListener(std::function<void(bool dark)> listener);
 void addWindowMetricsListener(std::function<void()> listener);
 

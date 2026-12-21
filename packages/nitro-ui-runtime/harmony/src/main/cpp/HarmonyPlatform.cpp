@@ -61,11 +61,26 @@ struct PlatformState {
   std::vector<std::function<void(double)>> keyboardInsetListeners;
   std::vector<std::function<void(bool)>> colorSchemeListeners;
   std::vector<std::function<void()>> windowMetricsListeners;
+  std::function<void(const std::function<void()>&)> runJSEntry;
 };
 
 PlatformState& state() {
   static PlatformState instance;
   return instance;
+}
+
+void invokeWithJSEntry(const std::function<void()>& function) {
+  std::function<void(const std::function<void()>&)> runner;
+  {
+    PlatformState& s = state();
+    std::lock_guard<std::mutex> lock(s.mutex);
+    runner = s.runJSEntry;
+  }
+  if (runner) {
+    runner(function);
+    return;
+  }
+  function();
 }
 
 void postFrameCallback();
@@ -230,6 +245,7 @@ void shutdownHarmonyPlatform() {
   }
   releaseHostConfigRefs(s);
   s.keyboardHeightPx = 0;
+  s.runJSEntry = nullptr;
   s.backPressHandler = nullptr;
   s.config.content = nullptr;
   s.config.uiContext = nullptr;
@@ -515,10 +531,12 @@ napi_value hostCompletionTrampoline(napi_env env, napi_callback_info info) {
     box->completion->done = true;
     auto callback = std::move(box->completion->callback);
     if (callback) {
-      try {
-        callback(success, message);
-      } catch (...) {
-      }
+      invokeWithJSEntry([&callback, success, &message]() {
+        try {
+          callback(success, message);
+        } catch (...) {
+        }
+      });
     }
   }
   napi_value undefined = nullptr;
@@ -547,10 +565,12 @@ void finishHostCompletion(const std::shared_ptr<HostCompletion>& completion, boo
   completion->done = true;
   auto callback = std::move(completion->callback);
   if (callback) {
-    try {
-      callback(success, error);
-    } catch (...) {
-    }
+    invokeWithJSEntry([&callback, success, &error]() {
+      try {
+        callback(success, error);
+      } catch (...) {
+      }
+    });
   }
 }
 
@@ -585,6 +605,7 @@ void invokeHostCompletionCallback(napi_ref ref, const char* name, const std::str
       argc = 3;
     } else {
       napi_create_string_utf8(env, url.c_str(), url.size(), &argv[0]);
+      argv[1] = completeFn;
       argc = 2;
     }
     napi_value global = nullptr;
@@ -646,6 +667,7 @@ void hostSetKeyboardHeightPx(double px) {
       } catch (...) {
       }
     }
+    drainMainThreadWork();
   });
 }
 
@@ -680,6 +702,7 @@ void hostSetSafeArea(double top, double right, double bottom, double left) {
       } catch (...) {
       }
     }
+    drainMainThreadWork();
   });
 }
 
@@ -709,6 +732,7 @@ void hostSetViewport(double width, double height) {
       } catch (...) {
       }
     }
+    drainMainThreadWork();
   });
 }
 
@@ -731,12 +755,19 @@ void hostSetSystemDark(bool dark) {
       } catch (...) {
       }
     }
+    drainMainThreadWork();
   });
 }
 
 void addKeyboardInsetListener(std::function<void(double)> listener) {
   if (!listener) return;
   state().keyboardInsetListeners.push_back(std::move(listener));
+}
+
+void setHostJSEntry(std::function<void(const std::function<void()>&)> runner) {
+  PlatformState& s = state();
+  std::lock_guard<std::mutex> lock(s.mutex);
+  s.runJSEntry = std::move(runner);
 }
 
 void addColorSchemeListener(std::function<void(bool)> listener) {
