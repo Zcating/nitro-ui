@@ -50,8 +50,9 @@ which predates those changes; bump both pins together once the fork is published
   and attaches the root ArkUI node to the `NodeContent`. When `NitroUIOptions.devServerURL`
   is set, `start` skips the Static Hermes/rawfile evaluation and window creation and hands
   the URL to the dev session (`nitro-ui-dev`'s `startDevMode`), which shows the launcher
-  and evaluates the downloaded dev scripts. On stop it calls `shutdownDev()` to cancel
-  dev loads, clear dev callbacks and native overlays before clearing the dispatcher.
+  and evaluates the downloaded dev scripts. On stop it calls `shutdownDev()` to
+  invalidate in-flight dev loads, clear dev callbacks and native overlays before
+  clearing the dispatcher.
 - `HarmonyPlatform.cpp` owns the viewport, safe-area insets, frame/timer scheduling, Node-API
   node API access, and rawfile reads.
 - `HarmonyDispatcher.cpp` and `HarmonyThreadUtils.cpp` marshal JavaScript calls to the
@@ -86,9 +87,10 @@ The dev session downloads `client.js` and `app.js?platform=harmony` from the dev
 or falls back to a saved copy when the server is unreachable, and evaluates them with
 `evaluateJavaScriptSource`. The AOT code stays linked in `libnitroui.so` but is dormant
 in that startup; dev mode does not replace or patch the compiled AOT unit. HMR patches
-apply to the downloaded JS client and app, and `Application.reloadRuntime()` re-evaluates
-the dev bundle in the same Hermes runtime rather than creating a fresh runtime, so module
-state and native callbacks survive reloads. Release builds that omit `devServerURL` are
-unaffected.
+apply to the downloaded JS client and app, and `Application.reloadRuntime()` invokes the
+dev reload handler, which consumes the `DevBundles.openAfterRestart()` server queued by
+the dev client and re-evaluates the dev bundle in the same Hermes runtime rather than
+creating a fresh runtime (with no queued server it shows the launcher). Module state and
+native callbacks survive reloads. Release builds that omit `devServerURL` are unaffected.
 
 See `docs/harmony-coverage.md` for the verified capability matrix and known gaps.

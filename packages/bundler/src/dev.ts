@@ -11,6 +11,7 @@ import { reactCompiler } from './reactCompiler'
 import { devServerPort } from './config'
 import type { BuildError, Connected, DevMenuCommand, Update } from './protocol'
 import { startTerminal } from './terminal'
+import type { IOSProject } from './ios/build'
 import { refreshPlugin } from './refreshPlugin'
 import { basename, dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -282,7 +283,11 @@ function reload() {
   for (const bundle of bundles.values()) broadcast(bundle, fullReload)
 }
 
-startTerminal(entry, iosProject === undefined || iosScheme === undefined ? undefined : { project: iosProject, scheme: iosScheme }, {
+let ios: IOSProject | undefined
+if (iosProject !== undefined && iosScheme !== undefined) {
+  ios = { project: iosProject, scheme: iosScheme }
+}
+startTerminal(entry, ios, {
   reload,
   toggleDevMenu() {
     const command: DevMenuCommand = { type: 'ToggleDevMenu' }

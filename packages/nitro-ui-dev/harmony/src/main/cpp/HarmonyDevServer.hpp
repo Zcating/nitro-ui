@@ -16,7 +16,7 @@ DevDownload download(const std::string& url, int timeoutMs);
 // reload handler, seeds the last server and shows the dev launcher.
 void startDevMode(const std::string& initialServerURL);
 
-// Cancels in-flight loads and detaches the reload handler on host shutdown.
+// Invalidates in-flight loads and detaches the reload handler on host shutdown.
 void shutdownDevServer();
 
 // Reload handler installed on the runtime host for Application.reloadRuntime().

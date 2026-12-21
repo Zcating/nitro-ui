@@ -27,8 +27,8 @@ renderer's native view nodes, registered as `dev.*` classes by
   thread, and evaluates both scripts through `HarmonyRuntimeHost`.
 - The runtime CMake target compiles the generated dev specs and these sources, and
   `NitroUIHarmonyNapi.cpp` registers the classes. `stopRuntime()` calls `shutdownDev()`,
-  which cancels in-flight dev loads and clears the reload handler before tearing down
-  the dispatcher and platform.
+  which invalidates in-flight dev loads (their detached worker threads discard the
+  result) and clears the reload handler before tearing down the dispatcher and platform.
 
 ## Dev mode startup
 
