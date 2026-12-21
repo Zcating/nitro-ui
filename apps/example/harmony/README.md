@@ -80,12 +80,42 @@ otherwise `entry-default-unsigned.hap`.
 
 ## JavaScript bundle loading
 
-`nitro-ui start` and Metro are not used on HarmonyOS. The bundle is produced by the
-nitro-ui bundler, compiled ahead of time into the Static Hermes unit linked into
-`libnitroui.so`, and evaluated inside the Hermes runtime created by the Node-API module
-`nitroui` (`NitroUI.start(...)` -> `evaluateSHUnit(...)`). Because the JavaScript is
-compiled into the native library, a JavaScript change needs a new build, signature and HAP
-install. There is no JavaScript OTA path and no dev-server override.
+Standalone launches use the AOT bundle: `nitro-ui harmony build` bundles the app with the
+nitro-ui bundler, compiles the bundle ahead of time into the Static Hermes unit linked
+into `libnitroui.so`, and `NitroUI.start(...)` evaluates that unit inside the Hermes
+runtime created by the Node-API module `nitroui`. Because the JavaScript is compiled into
+the native library, a standalone JavaScript change needs a new build, signature and HAP
+install.
+
+Dev mode is a separate launch path. It is enabled by passing the `NitroUIDevServerURL`
+launch parameter, which `EntryAbility.onCreate` stores in `AppStorage` and `Index.ets`
+passes to `NitroUI.start({ devServerURL })`. The runtime skips the AOT unit, shows the
+`Dev Servers` launcher, downloads `client.js` and `app.js?platform=harmony` from the dev
+server (or uses the saved bundle when the server is unreachable), and evaluates them in
+Hermes. The AOT unit remains compiled into the library but is not evaluated during that
+launch, and HMR patches the downloaded JavaScript rather than the AOT unit. Without
+`devServerURL` the standalone AOT launch is unchanged.
+
+Start the dev server from the repository root for this app:
+
+```sh
+bun run packages/nitro-ui-cli/src/cli.ts start --root apps/example --platform harmony
+```
+
+Then forward the device's port to the host before starting the app. SDK 26 `hdc` lists
+`rport` under its forward commands:
+
+```sh
+hdc rport tcp:8081 tcp:8081
+hdc shell "aa start -a EntryAbility -b <bundle-name> --ps NitroUIDevServerURL http://localhost:8081"
+```
+
+The device side of `hdc rport` has not been exercised in this checkout's offline
+verification pass. If port forwarding is unavailable, start the dev server on a LAN
+address with `NITRO_DEV_SERVER_URL=http://<host-ip>:8081` and pass that URL as
+`NitroUIDevServerURL`; the launcher then offers it as the last server. See
+`packages/nitro-ui-dev/harmony/README.md` for the expected hilog lines and overlay
+behaviour.
 
 ## Logs and marker
 

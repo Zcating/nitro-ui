@@ -37,14 +37,21 @@ which predates those changes; bump both pins together once the fork is published
 
 ## Sources
 
+- `src/main/cpp/HarmonyRuntimeHost.{hpp,cpp}` owns the active `RuntimeHolder` (Hermes
+  runtime, `HarmonyDispatcher`, renderer window and Node-API env) and exports
+  `evaluateJavaScriptSource(source, sourceURL)` for evaluating scripts in that runtime's
+  JS entry, `hasRuntime()`, and a reload handler that `Application.reloadRuntime()` invokes.
 - `src/main/cpp/NitroUIHarmonyNapi.cpp` registers `start`, `stop`, and `reload`, creates
   the Hermes runtime, installs a hilog-backed `console` global (Hermes has none before
   the bundle's `installGlobals` runs), installs nitro-core, calls the generated
   `registerHarmonyClasses()` functions for the core, renderer, navigation, glass,
   storage, networking and dev packages, installs `WebSocketRuntime`, evaluates the Static
   Hermes unit (or a rawfile bundle when built without `NITRO_UI_HARMONY_FRAMEWORK_SOURCE`),
-  and attaches the root ArkUI node to the `NodeContent`. On stop it calls `shutdownDev()`
-  to clear dev callbacks and native overlays before clearing the dispatcher.
+  and attaches the root ArkUI node to the `NodeContent`. When `NitroUIOptions.devServerURL`
+  is set, `start` skips the Static Hermes/rawfile evaluation and window creation and hands
+  the URL to the dev session (`nitro-ui-dev`'s `startDevMode`), which shows the launcher
+  and evaluates the downloaded dev scripts. On stop it calls `shutdownDev()` to cancel
+  dev loads, clear dev callbacks and native overlays before clearing the dispatcher.
 - `HarmonyPlatform.cpp` owns the viewport, safe-area insets, frame/timer scheduling, Node-API
   node API access, and rawfile reads.
 - `HarmonyDispatcher.cpp` and `HarmonyThreadUtils.cpp` marshal JavaScript calls to the
@@ -64,7 +71,24 @@ which predates those changes; bump both pins together once the fork is published
   https://github.com/Zcating/nitro/pull/3).
 
 `har/index.ets` is the only hand-written ArkTS surface, and it only forwards
-`NitroUI.start` and `NitroUI.stop` to the generated Node-API module. HybridObject bindings
-come from Nitrogen.
+`NitroUI.start` and `NitroUI.stop` to the Node-API module. `NitroUIOptions` has an optional
+`devServerURL` field for dev mode. HybridObject bindings come from Nitrogen.
+
+## Dev mode and Static Hermes AOT
+
+Without `devServerURL`, startup is unchanged: a build with
+`NITRO_UI_HARMONY_FRAMEWORK_SOURCE` evaluates the compiled Static Hermes unit, and a build
+without it evaluates `rawfile/nitro-ui-harmony.js`. Both paths finish by creating the
+window and calling `markDevAppLoaded()`.
+
+With `devServerURL`, the runtime enters dev mode and does not evaluate the compiled unit.
+The dev session downloads `client.js` and `app.js?platform=harmony` from the dev server,
+or falls back to a saved copy when the server is unreachable, and evaluates them with
+`evaluateJavaScriptSource`. The AOT code stays linked in `libnitroui.so` but is dormant
+in that startup; dev mode does not replace or patch the compiled AOT unit. HMR patches
+apply to the downloaded JS client and app, and `Application.reloadRuntime()` re-evaluates
+the dev bundle in the same Hermes runtime rather than creating a fresh runtime, so module
+state and native callbacks survive reloads. Release builds that omit `devServerURL` are
+unaffected.
 
 See `docs/harmony-coverage.md` for the verified capability matrix and known gaps.

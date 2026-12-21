@@ -14,9 +14,11 @@ The template uses these placeholders, which `initializeHarmony` replaces:
 | `__VERSION_NAME__` | The `nitro-ui-cli` package version. |
 
 The entry page hosts the NitroUI runtime through `NodeContent` and imports `nitro-ui-ohos`.
-Both `oh-package.json5` files depend on `nitro-ui-ohos` from `libs/nitro-ui-ohos.har`, which
-`nitro-ui harmony build` builds from the runtime package and copies into the app's
-`harmony/libs/` directory. No native sources are copied into the app project.
+The template ability forwards the `NitroUIDevServerURL` want string parameter to the page,
+which passes it as `devServerURL` to `NitroUI.start` for dev mode. Both `oh-package.json5`
+files depend on `nitro-ui-ohos` from `libs/nitro-ui-ohos.har`, which `nitro-ui harmony build`
+builds from the runtime package and copies into the app's `harmony/libs/` directory. No
+native sources are copied into the app project.
 
 `entry/src/main/module.json5` requests `ohos.permission.INTERNET` so `fetch` can open
 network connections in generated apps.

@@ -12,6 +12,9 @@ the OpenHarmony NDK sysroot, and the Nitrogen-generated JSI specs under
   mbedTLS with the bundled `cacert.pem` CA chain and hostname verification, streaming
   gzip/deflate decoding, chunked/Content-Length/until-close body framing, a bounded
   keep-alive connection pool, request deadlines, proxy routing, and cancellation polling.
+  It also exposes `http::get(url, cancelled, timeout)`, which returns the status and
+  decoded body without throwing on non-2xx responses; the HarmonyOS dev session uses it
+  to download dev bundles while sharing the same cookie jar, proxy and connection pool.
 - `src/main/cpp/HttpDecoding.{hpp,cpp}` implements streaming gzip and deflate decoding
   (zlib-wrapped or raw) with chained Content-Encoding support.
 - `src/main/cpp/HttpCookies.{hpp,cpp}` implements the process-wide in-memory cookie jar.
