@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit'
 import { display, window, NodeContent } from '@kit.ArkUI'
+import { text } from '@kit.ArkGraphics2D'
 import { NitroUI } from 'nitro-ui-ohos'
 
 /**
@@ -82,6 +83,13 @@ struct Index {
         safeAreaBottom: safeAreaBottom,
         safeAreaLeft: safeAreaLeft,
         devServerURL: devServerURL,
+        registerFont: (familyName: string, filePath: string) => {
+          try {
+            text.FontCollection.getGlobalInstance().loadFontSync(familyName, 'file://' + filePath)
+          } catch (error) {
+            console.error(`NitroUI: registerFont failed for ${familyName}: ${error}`)
+          }
+        },
       })
     } catch (error) {
       this.started = false
