@@ -30,6 +30,16 @@ the OpenHarmony NDK and CMake.
 Everything is built under `packages/nitro-hermes/.build`, which you can move with
 `NITRO_UI_HARMONY_BUILD_DIR`.
 
+## Production compiler flags
+
+The production Static Hermes flags are defined once in `../src/shermes-flags.txt`
+(`-O -g0 -Xes6-block-scoping -Xasync-generators`). Both `build-ohos.sh framework` and
+the iOS/Android release bundler (`packages/bundler/src/release.ts`, through
+`nitro-hermes/flags`) read that file. The `-Xes6-block-scoping` and `-Xasync-generators`
+switches must match the runtime configuration in `NitroUIHarmonyNapi.cpp`
+(`withES6BlockScoping(true)`, `withEnableAsyncGenerators(true)`); without them the AOT
+unit starts but throws `TypeError: '19.3.0' is not a function`.
+
 ## Building
 
 ```sh

@@ -30,6 +30,7 @@ HOST_BUILD="${BUILD_ROOT}/hermes-host"
 OHOS_BUILD="${BUILD_ROOT}/hermes-ohos"
 HAR_DIR="${BUILD_ROOT}/har"
 OUTPUT_DIR="${NITRO_UI_HARMONY_OUTPUT_DIR:-${BUILD_ROOT}/output}"
+SHERMES_FLAGS_FILE="${PACKAGE}/src/shermes-flags.txt"
 
 # The OpenHarmony NDK. `native` holds the llvm toolchain and the CMake toolchain file.
 OHOS_NATIVE="${OHOS_NATIVE_SDK:-${HOME}/Library/OpenHarmony/Sdk/26.0.0/native}"
@@ -52,6 +53,7 @@ prepare_sources() {
     exit 1
   fi
   require_file "${OHOS_TOOLCHAIN_FILE}"
+  require_file "${SHERMES_FLAGS_FILE}"
   log "Hermes sources: ${HERMES_SOURCE}"
   log "OHOS NDK:       ${OHOS_NATIVE}"
   log "Build root:     ${BUILD_ROOT}"
@@ -119,8 +121,21 @@ build_static_framework() {
   [ -x "${HOST_BUILD}/bin/shermes" ] || fail "the host compilers are missing. Run 'build-ohos.sh host' first."
   local directory="${BUILD_ROOT}/framework"
   mkdir -p "${directory}"
+  # The production flags come from ../src/shermes-flags.txt, the same file the
+  # iOS/Android release bundler reads (nitro-hermes/flags). -Xes6-block-scoping
+  # and -Xasync-generators must match the Hermes runtime's ES6BlockScoping and
+  # AsyncGenerators switches; without them the AOT unit starts but throws
+  # TypeError: '19.3.0' is not a function.
+  local -a shared_flags=()
+  local flag
+  while IFS= read -r flag || [ -n "${flag}" ]; do
+    case "${flag}" in
+      ''|'#'*) continue ;;
+    esac
+    shared_flags+=("${flag}")
+  done < "${SHERMES_FLAGS_FILE}"
   log "Compiling ${source} into a Static Hermes unit"
-  "${HOST_BUILD}/bin/shermes" -O -g0 -w -Xes6-block-scoping -Xasync-generators \
+  "${HOST_BUILD}/bin/shermes" "${shared_flags[@]}" -w \
     -emit-c -exported-unit=nitro_framework -o "${directory}/framework.c" "${source}"
   log "Static Hermes unit: ${directory}/framework.c"
 }

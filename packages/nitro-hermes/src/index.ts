@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
+export { productionCompilerFlags } from './flags';
 export const hermesSourceDirectory = resolve(import.meta.dir, '../hermes');
 export const hermesBuildDirectory = resolve(import.meta.dir, '../.build/hermes-cmake');
 const host = `${process.platform}-${process.arch}`;

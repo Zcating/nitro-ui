@@ -5,6 +5,18 @@ import { bundleRelease, bundleStaticFramework } from 'nitro-ui-bundler/release'
 import { readAppConfig } from './appConfig'
 import { writeChanged } from './files'
 
+function artifactOutputsInvalid(
+  platform: string | undefined,
+  androidAssetsPath: string | undefined,
+  harmonyAssetsPath: string | undefined,
+  assetCatalogPath: string | undefined,
+): boolean {
+  if (assetCatalogPath !== undefined) return true
+  if (platform === 'android') return androidAssetsPath === undefined || harmonyAssetsPath !== undefined
+  if (platform === 'harmony') return harmonyAssetsPath === undefined || androidAssetsPath !== undefined
+  return true
+}
+
 export async function bundleApp(options: {
   root: string
   release: boolean
@@ -71,11 +83,17 @@ export async function bundleApp(options: {
   let harmonyAssetsPath: string | undefined
   if (harmonyAssetsDirectory !== undefined) harmonyAssetsPath = resolve(root, harmonyAssetsDirectory)
   if (staticFrameworkOutput !== undefined) {
-    if (release === false || platform !== 'android' || androidAssetsPath === undefined || assetCatalogPath !== undefined || harmonyAssetsPath !== undefined) {
-      throw new Error('--static-framework-output requires an Android Release bundle with --android-assets-dir.')
+    if (release === false || artifactOutputsInvalid(platform, androidAssetsPath, harmonyAssetsPath, assetCatalogPath)) {
+      throw new Error('--static-framework-output requires an Android Release bundle with --android-assets-dir, or a HarmonyOS Release bundle with --harmony-assets-dir.')
     }
     const frameworkSource = resolve(root, staticFrameworkOutput)
-    await bundleStaticFramework(entryPath, destination, frameworkSource, androidAssetsPath, 'android', reactCompiler, appPlugins)
+    if (platform === 'harmony') {
+      if (harmonyAssetsPath === undefined) throw new Error('--static-framework-output requires --harmony-assets-dir for HarmonyOS.')
+      await bundleStaticFramework(entryPath, destination, frameworkSource, harmonyAssetsPath, 'harmony', reactCompiler, appPlugins)
+    } else {
+      if (androidAssetsPath === undefined) throw new Error('--static-framework-output requires --android-assets-dir for Android.')
+      await bundleStaticFramework(entryPath, destination, frameworkSource, androidAssetsPath, 'android', reactCompiler, appPlugins)
+    }
   } else if (platform === 'harmony') {
     await bundle(entryPath, destination, {
       mode: release ? 'production' : 'development',
