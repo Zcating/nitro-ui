@@ -65,7 +65,7 @@ intentional platform difference.
 | Layout updates and view frames | Native layout pass | Supported | Frames are applied to ArkUI nodes with `NODE_POSITION` and width/height; zero-position views reset position so Scroll children can move. |
 | Text measurement | Native text measurement | Supported | `measureNode` with `OH_ArkUI_LayoutConstraint` and a font-metric fallback. |
 | Bundle assets | Asset catalog / Android assets | Supported | `harmonyAssetsDirectory` writes images, vectors, and fonts into `rawfile/nitro-assets/`, loaded through the ArkTS `ResourceManager`. |
-| Hot reload / dev server | Dev server | Partial | Dev mode is entered through `NitroUIOptions.devServerURL` (the example reads the `NitroUIDevServerURL` launch parameter). It shows the dev launcher, downloads `client.js` (8 s) and `app.js?platform=harmony` (60 s) through the shared HTTP client, stages and publishes saved bundles under `filesDirectory()/nitro-ui-dev-bundles/<key>/`, evaluates `client.js` then `app.js` in the Hermes runtime with server-based source URLs, falls back to the saved pair when the server is unreachable, and passes HTTP 500 `{title, message}` bodies to the build error sheet. `Application.reloadRuntime()` invokes the dev reload handler, which consumes `DevBundles.openAfterRestart()` from the dev client and re-evaluates the downloaded pair in the same runtime (otherwise it shows the launcher). Verified on device on 2026-12-21: `hdc rport tcp:8081 tcp:8081` forwards to the host (`hdc fport ls` lists the reverse rule), the `Dev Servers` launcher renders before the app window, selecting the server logs `dev: loading`, `dev: evaluating client.js ... (cached=0)`, `dev: evaluating app.js ...` and `dev: app bundle loaded ... (cached=0)` and renders Home, stopping the server and relaunching logs the unreachable error, `using the saved bundle`, `cached=1` and shows the `Cached bundle · Offline` toast, an edited Home text patched in place on HMR (`Update ready.`), the dev server terminal's `m` opens the `Development build` menu and its `Reload` re-evaluates the pair through `Application.reloadRuntime()` in the same process (one `hermes runtime created`), and a syntax error shows the error sheet with the dev server's `{title, message}`. Overlays stay above the app root and full-screen overlays block touches. Gaps: same Hermes runtime on reload (module state and native callbacks persist, and the AOT unit is skipped rather than hot-replaced), no symbolication or source cards in the error sheet, no error notification badge, toast `symbol`/animation ignored, no clipboard copy, no launcher discovery or saved-bundle list, light palette and no viewport/appearance updates. Without `devServerURL`, standalone AOT builds are unchanged and still require rebuild and reinstall. |
+| Hot reload / dev server | Dev server | Partial | Dev mode is entered through `NitroUIOptions.devServerURL` (the example reads the `NitroUIDevServerURL` launch parameter). It shows the dev launcher, downloads `client.js` (8 s) and `app.js?platform=harmony` (60 s) through the shared HTTP client, stages and publishes saved bundles under `filesDirectory()/nitro-ui-dev-bundles/<key>/`, evaluates `client.js` then `app.js` in the Hermes runtime with server-based source URLs, falls back to the saved pair when the server is unreachable, and passes HTTP 500 `{title, message}` bodies to the build error sheet. `Application.reloadRuntime()` invokes the dev reload handler, which consumes `DevBundles.openAfterRestart()` from the dev client and re-evaluates the downloaded pair in the same runtime (otherwise it shows the launcher). Verified on device on 2026-12-21: `hdc rport tcp:8081 tcp:8081` forwards to the host (`hdc fport ls` lists the reverse rule), the `Dev Servers` launcher renders before the app window, selecting the server logs `dev: loading`, `dev: evaluating client.js ... (cached=0)`, `dev: evaluating app.js ...` and `dev: app bundle loaded ... (cached=0)` and renders Home, stopping the server and relaunching logs the unreachable error, `using the saved bundle`, `cached=1` and shows the `Cached bundle · Offline` toast, an edited Home text patched in place on HMR (`Update ready.`), the dev server terminal's `m` opens the `Development build` menu and its `Reload` re-evaluates the pair through `Application.reloadRuntime()` in the same process (one `hermes runtime created`), and a syntax error shows the error sheet with the dev server's `{title, message}`. Overlays stay above the app root and full-screen overlays block touches. A follow-up pass added native `POST /symbolicate` (5 s timeout on a worker thread, applied on the UI thread) for error reports and build errors, `/open-in-editor` requests from source/frame rows, saved-bundle `url.txt` metadata for the launcher's Recent list, and `OH_Pasteboard` clipboard writes for the error text and server URL. Gaps: same Hermes runtime on reload (module state and native callbacks persist, and the AOT unit is skipped rather than hot-replaced), no mDNS network discovery on HarmonyOS (the ArkTS `@ohos.net.mdns` API has no NDK/NAPI entry exposed to this runtime, so the launcher offers only the USB server, the last server and saved bundles), light palette and no viewport/appearance updates. Without `devServerURL`, standalone AOT builds are unchanged and still require rebuild and reinstall. |
 
 ### Renderer components and styles
 
@@ -130,7 +130,7 @@ intentional platform difference.
 | Networking | `networking` Nitro module + fetch | Partial | `networking.Networking.fetch` is registered and implements HTTP/1.1 over POSIX sockets and mbedTLS 3.6.5 with the bundled CA bundle, string/`ArrayBuffer`/multipart bodies, redirects, cancellation, response metadata, and `readBodyChunk` streaming. Verified on device: an HTTPS GET of a reachable PNG returned HTTP 200 with all 15444 bytes and rendered. The example's `raw.githubusercontent.com` URL failed at the network level on the test network: DNS resolved, one TCP address timed out, another connected and its TLS handshake got `ECONNRESET`. `module.json5` must declare `ohos.permission.INTERNET`; the example and CLI template do. Added this pass (local host checks only; device was offline): streaming gzip/deflate decoding with NDK zlib (`Accept-Encoding: gzip, deflate`, compressed `Content-Length` framing, decoded `Content-Encoding` and compressed `Content-Length` omitted from JS headers/entries); bounded keep-alive pool (max 8 idle, 2 per origin/proxy route) keyed by origin+proxy route with stale-socket retry, `Connection: close`/HTTP/1.0 handling, redirect discard and shutdown cleanup; configurable 30s default request timeout via `NITRO_UI_NETWORKING_TIMEOUT_MS` covering connect/headers/body with cancellation priority; process-wide in-memory cookie jar (`Set-Cookie` Domain/Path/Expires/Max-Age/Secure/HttpOnly/SameSite) across redirects; HTTP proxy via `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` with absolute-form, `Proxy-Connection`, CONNECT+TLS and percent-decoded `Proxy-Authorization` without credential logging. Local temporary executable checks covered gzip/deflate/raw/chained and chunked decoding, cookie domain/path/secure/expiry and redirect replay, proxy absolute-form/CONNECT auth/`NO_PROXY` bypass, 250ms header/body timeouts and cancellation priority, stale pooled-socket retry, the 8-connection pool bound, HTTPS TLS keep-alive reuse, HTTPS CONNECT tunnel reuse, secure-cookie replay over HTTPS and TLS-handshake timeout cleanup (using a temporary local CA only in the host harness); `build-ohos.sh` rc=0. Gaps: brotli not decoded (no library bundled; explicit error, not advertised), multi-member gzip not merged, no CORS filtering, no HTTP/2 or custom trust store, proxies limited to HTTP endpoints from env (no HTTPS-to-proxy or SOCKS; `NO_PROXY` has no CIDR), cookie jar is memory-only per process with no full public-suffix list and `SameSite`/`HttpOnly` are not enforced, and blocking `getaddrinfo` is outside the polled timeout. |
 | WebSocket | `WebSocket` transport | Partial | The Android C++ WebSocket state machine and libwebsockets transport are adapted to `networking::harmony` and installed/closed by the runtime host. Text/binary messages, listeners, buffering limits and close handling are implemented; `networking.WebSocket` is registered on device, but no WebSocket connection was exercised in this pass. |
 | Storage (MMKV) | `nitro-mmkv` native store | Partial | The shared `HybridMMKV` wrapper and Tencent MMKV v2.4.2 core are cross compiled and linked; stores open under `filesDirectory()/mmkv` with a per-runtime SHA-256 store ID and `mmkv-tmp` directory. Verified on device with a temporary JS probe: `set`, `getString`, `getNumber`, `contains` and `remove` round-tripped, store files appeared under `files/mmkv`, and MMKV core logs were written to hilog under the `MMKV` tag. Gap: single-process OHOS integration only. |
-| Dev launcher, errors, loading, menu, toast | `nitro-ui-dev` static Hybrids | Partial | All five static classes are registered on device (`dev.DevBundles`, `dev.DevErrors`, `dev.DevLoadingView`, `dev.DevMenu`, `dev.DevToast`) and draw ArkUI overlays on the runtime `NodeContent`: launcher (USB server, persisted last server, optional close), error sheet with report repeat counts and build errors, loading cover, dev menu with reload/switch-server actions, and toast pill with press callback. Verified on device (2026-12-21): the `Dev Servers` launcher renders and its row taps through `uitest`; selecting a server shows the `Reloading...` cover; the `Console Warning` error sheet renders over Home (nitro-core version warning) with `Reload` and `Hide`; the `Cached bundle · Offline` toast pill renders; the `Development build` menu opens from the dev server terminal `m` and its `Reload` triggers a bundle reload; a syntax error shows the `Syntax Error` build error sheet with the dev server's message and a single `Reload` button. Overlays sit above the app window, modal overlays block touches to the app below, and reload unmounts the previous window root. Gaps: no symbolication/stack/source view (the build error message shows the raw `/app.js` stack and absolute source path), no error notification badge, toast symbol/animation ignored, no clipboard copy, no server discovery or saved-bundle list, light palette only, no viewport/appearance updates. |
+| Dev launcher, errors, loading, menu, toast | `nitro-ui-dev` static Hybrids | Partial | All five static classes are registered on device (`dev.DevBundles`, `dev.DevErrors`, `dev.DevLoadingView`, `dev.DevMenu`, `dev.DevToast`) and draw ArkUI overlays on the runtime `NodeContent`: launcher with the USB server, the persisted/last server, saved-bundle Recent rows (`size · MM-DD HH:MM`) and a hint stating that network discovery is unavailable; error sheet with dynamic ArkUI content inside a scroll view (message, source card with the error line highlighted, symbolicated stack frames with a collapsible Framework frames toggle, report repeat badge, `Reload` / `Copy error` / `Hide` buttons, `Copied!`/`Copy failed` feedback that reverts after 1.5 s); error notification pill with error/warning dots and counts; loading cover; dev menu with `Reload`, `Go home` and `Copy server URL`; toast pill with an icon glyph derived from the `symbol` argument (`wifi`/`wifi.slash` mapped to `◉`/`⊘` Unicode glyphs because the runtime has no SF Symbol/Material icon renderer), entrance spring slide-in from above the safe area and ease-in exit slide-out. Verified on device (2026-12-21): the launcher renders and rows tap through `uitest`; `/symbolicate` produces source cards and frames (`App.tsx:196`, `_temp`, `src/App.tsx:196:13`, `▸ Framework frames (16)` expanding to the framework rows; `NitroModules.js:10` for the version warning); `Copy error` and `Copy server URL` log `clipboard: wrote N bytes (status=0, hasPlainText=1)` and flip the button to `Copied!`, reverting to `Copy error`/`Copy server URL` after 1.5 s; the `Cached bundle · Offline` toast shows `⊘` + text at the top after launch with the dev server stopped, `Bundler disconnected` after the server is killed while connected, and tapping it opens the launcher; the build error sheet shows `Syntax Error`, the RollDown message, `Call Stack`, `Framework frames (4)`, `Reload` and `Copy error` (no `Hide`), and closes when the next rebuild succeeds. Overlays sit above the app window, modal overlays block touches to the app below, and reload unmounts the previous window root. Gaps: clipboard read (`readClipboardText`) needs `ohos.permission.READ_PASTEBOARD` and is not exposed to JS; no multi-report paging or delete; no per-token syntax colouring in source cards; no network discovery (mDNS); light palette only and no viewport/appearance updates. |
 | Fonts | Register fonts globally | Gap | See custom fonts row. |
 | Glass container spacing and glass view properties | Liquid glass controls | Unsupported | Properties are stored and validated on plain fallback stacks; no glass rendering. |
 
@@ -196,7 +196,8 @@ task delivery, overlay layering/hit testing and window teardown on reload. Evide
    client.js for http://localhost:8081 (181736 bytes, cached=0)`, `dev: evaluating app.js
    for http://localhost:8081 (1475941 bytes)`, `dev: app bundle loaded from
    http://localhost:8081 (cached=0)`. The `Dev Servers` launcher (title,
-   `This computer` / `http://localhost:8081`, discovery hint) rendered before the window;
+   `This computer` / `http://localhost:8081`, hint noting network discovery is unavailable)
+   rendered before the window;
    after selection the loading cover showed `Reloading...` and then the Home screen with
    all rows and tab bar rendered. The dev client's console hook opened the error sheet for
    the nitro-core version warning (`Console Warning`); `Hide` dismissed it.
@@ -248,12 +249,17 @@ directories. The host routes are checked by
 `/app.js`, platform-less `/app.js` 400, `/hmr?platform=harmony` 101 and `Connected`,
 `/symbolicate`).
 
-Still unverified or missing on device: symbolicated stacks/source cards in the error sheet
-(the message shows the raw `/app.js` stack; the host `/symbolicate` route itself returns a
-JSON message and frames array), error notification badge, toast `symbol` and slide-in
-animation, clipboard copy of the server URL, server discovery and saved-bundle list, a
-fresh Hermes runtime on reload (module state and native callbacks persist), and
-viewport/appearance updates for overlays (light palette only).
+Verified on device in the 2026-12-21 pass: symbolicated stacks and source cards in the
+error sheet (native `POST /symbolicate`; framework-frame collapse), the error notification
+pill with error/warning counts, toast `symbol` glyph and slide-in/out animation, clipboard
+copy of the server URL and error text (`OH_Pasteboard` write; `Copied!` feedback reverts
+after 1.5 s), and the launcher's Recent saved-bundle list. Source/frame rows request
+`POST /open-in-editor`; the device pass did not launch a host editor. Still missing on
+device: server discovery (mDNS is not exposed through this runtime's NDK/NAPI surface, so
+the launcher lists only the USB server, the last server and saved bundles), clipboard
+read-back (`ohos.permission.READ_PASTEBOARD` is not requested), a fresh Hermes runtime on
+reload (module state and native callbacks persist), and viewport/appearance updates for
+overlays (light palette only).
 
 ## Comparison with iOS and Android
 
@@ -265,8 +271,8 @@ viewport/appearance updates for overlays (light palette only).
   list refresh/anchors/indicator attributes, text selection and keyboard avoidance,
   shared-element and interactive navigation transitions, system Back dispatch, wide split
   columns, live system appearance, Linking, remaining networking gaps (brotli/CORS/HTTP2),
-  dev tooling gaps (symbolication, error badge, toast symbol, clipboard, discovery,
-  fresh runtime on reload), MMKV multi-process handling, and Liquid Glass.
+  dev tooling gaps (mDNS discovery, multi-report paging, a fresh runtime on reload), MMKV
+  multi-process handling, and Liquid Glass.
 - Harmony navigation chrome is implemented with native ArkUI stacks, text nodes, and
   buttons rather than a system navigation controller. Geometry, titles, tints, badges, and
   sheet detents follow the example and the Android/iOS specs closely enough for these
@@ -326,15 +332,25 @@ Remaining gaps:
    toast), plus manual HMR text patch (`Update ready.`, applied in place and reverted), dev
    menu from the terminal `m` key with `Reload` re-evaluating `client.js`/`app.js` in the
    same runtime (one `hermes runtime created`, old window root unmounted), and the
-   `Syntax Error` build error sheet with the dev server's `{title, message}`. This pass
-   fixed worker-thread main-thread task delivery (Node-API threadsafe wake), overlay
-   layering above the app window with modal overlays blocking touches, and window-root
-   unmount on reload. Still missing: symbolication in the error sheet (the message shows
-   the raw `/app.js` stack and absolute source path), error notification badge, toast
-   symbol/animation, clipboard copy, server discovery and saved-bundle list, a fresh
-   runtime on reload (module state and native callbacks persist; the AOT bundle is skipped
-   in dev mode rather than hot-replaced), and overlay viewport/appearance updates (light
-   palette only). HMR patches keep the updated row layout stable after the re-measure fix
+   `Syntax Error` build error sheet with the dev server's `{title, message}`. A follow-up
+   pass added the remaining dev-overlay capabilities and verified them on device:
+   `/symbolicate`-driven source cards and stack frames with collapsible framework rows
+   (`App.tsx:195-196`, `NitroModules.js:10`; `_temp` frame and 16 framework frames), the
+   error notification pill (`1 error`, `3 warnings`), toast glyph `⊘` with slide-in/out
+   animation (`Cached bundle · Offline`, `Bundler disconnected`), clipboard copy of the
+   error and server URL with `Copied!` feedback reverting after 1.5 s, the launcher's
+   Recent saved-bundle rows (`1.6 MB · MM-DD HH:MM`), and the `Syntax Error` build sheet
+   with `Reload`/`Copy error`. Timers and frame callbacks now wake through
+   `OH_ArkUI_PostIdleCallback` so the loop keeps advancing while the UI is idle (idle
+   reconnect and feedback timers). This pass also fixed worker-thread main-thread task
+   delivery (Node-API threadsafe wake), overlay layering above the app window with modal
+   overlays blocking touches, and window-root unmount on reload. Still missing: mDNS
+   network discovery (the ArkTS `@ohos.net.mdns` API has no NDK/NAPI entry exposed to the
+   runtime; the launcher offers the USB server, the last server and saved bundles
+   instead), multi-report paging/delete, clipboard read permission, a fresh runtime on
+   reload (module state and native callbacks persist; the AOT bundle is skipped in dev
+   mode rather than hot-replaced), and overlay viewport/appearance updates (light palette
+   only). HMR patches keep the updated row layout stable after the re-measure fix
    (`dev-mode-hmr-check/layout-{baseline,hmr-edited,hmr-reverted}.json`).
 6. `nitro-mmkv` now reuses the shared `HybridMMKV` wrapper with Tencent MMKV v2.4.2
    cross compiled for OHOS and stores files under `filesDirectory()/mmkv`. On-device
