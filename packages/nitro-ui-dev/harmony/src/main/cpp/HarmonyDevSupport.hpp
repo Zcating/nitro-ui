@@ -44,6 +44,11 @@ void devHideToast();
 // Marks the currently evaluated app bundle as loaded. Called by the runtime host after JS evaluation.
 void markDevAppLoaded();
 
+// Updates the selected server and cached-bundle flag before a dev bundle is evaluated.
+void devPrepareSession(const std::string& serverURL, bool fromCache);
+// Seeds the launcher's last-server row with a launch-provided dev server URL.
+void devSeedServerURL(const std::string& serverURL);
+
 // Clears runtime-bound callbacks and destroys the ArkUI overlay tree on host stop.
 void shutdownDev();
 

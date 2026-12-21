@@ -179,4 +179,13 @@ size_t idleConnectionCount();
 // Performs a synchronous GET download for multipart FormData remote file references.
 std::vector<uint8_t> downloadBytes(const std::string& url, const std::atomic<bool>* cancelled);
 
+struct HttpResponse {
+  int status = 0;
+  std::string body;
+};
+
+// Performs a synchronous GET and returns the HTTP status and decoded body.
+// Redirects are followed; non-2xx statuses are returned instead of thrown.
+HttpResponse get(const std::string& url, const std::atomic<bool>* cancelled, std::chrono::milliseconds timeout);
+
 } // namespace margelo::nitro::networking::harmony::http

@@ -1,5 +1,6 @@
 #include "HarmonyDevSupport.hpp"
 
+#include "HarmonyDevServer.hpp"
 #include "HarmonyHttp.hpp"
 #include "HarmonyPlatform.hpp"
 #include "HarmonyRendererClasses.hpp"
@@ -958,7 +959,29 @@ void markDevAppLoaded() {
   s.appLoaded = true;
 }
 
+void devPrepareSession(const std::string& serverURL, bool fromCache) {
+  State& s = state();
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    ensureLoadedLocked(s);
+    s.serverURL = serverURL;
+    s.lastServerURL = serverURL;
+    s.savedBundle = fromCache;
+    s.appLoaded = false;
+    s.pendingServer.reset();
+  }
+  persistLastServer(serverURL);
+}
+
+void devSeedServerURL(const std::string& serverURL) {
+  State& s = state();
+  std::lock_guard<std::mutex> lock(s.mutex);
+  ensureLoadedLocked(s);
+  s.lastServerURL = serverURL;
+}
+
 void shutdownDev() {
+  shutdownDevServer();
   {
     State& s = state();
     std::lock_guard<std::mutex> lock(s.mutex);

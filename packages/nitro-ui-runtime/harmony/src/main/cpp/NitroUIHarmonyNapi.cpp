@@ -2,10 +2,12 @@
 
 #include "HarmonyDispatcher.hpp"
 #include "HarmonyPlatform.hpp"
+#include "HarmonyRuntimeHost.hpp"
 
 #include "NitroUICoreHarmonyAutolinking.hpp"
 #include "NitroUIDevHarmonyAutolinking.hpp"
 #include "NitroGlassHarmonyAutolinking.hpp"
+#include "HarmonyDevServer.hpp"
 #include "HarmonyDevSupport.hpp"
 #include "FetchState.hpp"
 #include "NitroStorageHarmonyAutolinking.hpp"
@@ -43,29 +45,6 @@ extern "C" SHUnit* sh_export_nitro_framework(void);
 namespace {
 
 constexpr const char* kTag = "NitroUI/Harmony";
-
-class StringBuffer final : public jsi::Buffer {
-public:
-  explicit StringBuffer(std::string data) : _data(std::move(data)) {}
-  size_t size() const override { return _data.size(); }
-  const uint8_t* data() const override { return reinterpret_cast<const uint8_t*>(_data.data()); }
-
-private:
-  std::string _data;
-};
-
-struct RuntimeHolder {
-  std::unique_ptr<facebook::hermes::HermesRuntime> runtime;
-  std::shared_ptr<margelo::nitro::harmony_runtime::HarmonyDispatcher> dispatcher;
-  std::shared_ptr<margelo::nitro::renderer::harmony::HybridWindow> window;
-  napi_env env = nullptr;
-  bool started = false;
-};
-
-RuntimeHolder& runtimeHolder() {
-  static RuntimeHolder holder;
-  return holder;
-}
 
 void logInfo(const char* format, ...) {
   va_list arguments;
@@ -174,7 +153,7 @@ std::string getString(napi_env env, napi_value object, const char* name) {
 }
 
 void stopRuntime() {
-  RuntimeHolder& holder = runtimeHolder();
+  margelo::nitro::harmony_runtime::RuntimeHolder& holder = margelo::nitro::harmony_runtime::runtimeHolder();
   if (!holder.started) return;
   holder.started = false;
   margelo::nitro::dev::harmony::shutdownDev();
@@ -209,7 +188,7 @@ napi_value start(napi_env env, napi_callback_info info) {
   }
 
   logInfo("start called");
-  RuntimeHolder& holder = runtimeHolder();
+  margelo::nitro::harmony_runtime::RuntimeHolder& holder = margelo::nitro::harmony_runtime::runtimeHolder();
   if (holder.started) {
     stopRuntime();
   }
@@ -239,6 +218,8 @@ napi_value start(napi_env env, napi_callback_info info) {
   config.safeAreaRight = getDouble(env, argv[0], "safeAreaRight", 0);
   config.safeAreaBottom = getDouble(env, argv[0], "safeAreaBottom", 0);
   config.safeAreaLeft = getDouble(env, argv[0], "safeAreaLeft", 0);
+  const std::string devServerURL = getString(env, argv[0], "devServerURL");
+  const bool devMode = !devServerURL.empty();
 
   try {
     margelo::nitro::harmony_runtime::initializeHarmonyPlatform(config);
@@ -269,38 +250,47 @@ napi_value start(napi_env env, napi_callback_info info) {
       margelo::nitro::networking::harmony::registerHarmonyClasses();
       margelo::nitro::dev::harmony::registerHarmonyClasses();
 
+      if (!devMode) {
 #ifdef NITRO_UI_STATIC_FRAMEWORK
-      logInfo("evaluating Static Hermes framework");
-      auto& hermes = static_cast<facebook::hermes::IHermes&>(static_cast<facebook::hermes::HermesRuntime&>(*holder.runtime));
-      hermes.evaluateSHUnit(&sh_export_nitro_framework);
+        logInfo("evaluating Static Hermes framework");
+        auto& hermes = static_cast<facebook::hermes::IHermes&>(static_cast<facebook::hermes::HermesRuntime&>(*holder.runtime));
+        hermes.evaluateSHUnit(&sh_export_nitro_framework);
 #else
-      std::string source;
-      if (!margelo::nitro::harmony_runtime::readRawFile("nitro-ui-harmony.js", source)) {
-        std::string contents;
-        // Fallback for development: the bundle is expected in rawfile.
-        throw std::runtime_error("Missing rawfile nitro-ui-harmony.js");
-      }
-      logInfo("evaluating %zu bytes of JavaScript source", source.size());
-      auto buffer = std::make_shared<StringBuffer>(source);
-      holder.runtime->evaluateJavaScript(buffer, "nitro-ui-harmony.js");
+        std::string source;
+        if (!margelo::nitro::harmony_runtime::readRawFile("nitro-ui-harmony.js", source)) {
+          // Fallback for development: the bundle is expected in rawfile.
+          throw std::runtime_error("Missing rawfile nitro-ui-harmony.js");
+        }
+        logInfo("evaluating %zu bytes of JavaScript source", source.size());
+        std::string error;
+        if (!margelo::nitro::harmony_runtime::evaluateJavaScriptSource(source, "nitro-ui-harmony.js", &error)) {
+          throw std::runtime_error(error.empty() ? "Failed to evaluate nitro-ui-harmony.js" : error);
+        }
 #endif
-      logInfo("JavaScript evaluated");
-      margelo::nitro::dev::harmony::markDevAppLoaded();
-    });
-
-    holder.dispatcher->withJSEntry(*holder.runtime, [&] {
-      logInfo("creating window");
-      holder.window = margelo::nitro::renderer::harmony::HybridApplication::createWindow();
-      logInfo("window created %s", holder.window ? "yes" : "no");
-      if (!holder.window) {
-        throw std::runtime_error("Application.registerRoot returned no window.");
+        logInfo("JavaScript evaluated");
+        margelo::nitro::dev::harmony::markDevAppLoaded();
       }
-      holder.window->makeKeyAndVisible();
-      logInfo("window visible");
     });
 
-    holder.started = true;
-    logInfo("start finished");
+    if (!devMode) {
+      holder.dispatcher->withJSEntry(*holder.runtime, [&] {
+        logInfo("creating window");
+        holder.window = margelo::nitro::renderer::harmony::HybridApplication::createWindow();
+        logInfo("window created %s", holder.window ? "yes" : "no");
+        if (!holder.window) {
+          throw std::runtime_error("Application.registerRoot returned no window.");
+        }
+        holder.window->makeKeyAndVisible();
+        logInfo("window visible");
+      });
+      holder.started = true;
+      logInfo("start finished");
+    } else {
+      holder.started = true;
+      logInfo("entering dev mode for %s", devServerURL.c_str());
+      margelo::nitro::dev::harmony::startDevMode(devServerURL);
+      logInfo("start finished in dev mode; launcher shown");
+    }
     margelo::nitro::harmony_runtime::postToMainThread([] {});
   } catch (const std::exception& exception) {
     logError("start failed: %s", exception.what());

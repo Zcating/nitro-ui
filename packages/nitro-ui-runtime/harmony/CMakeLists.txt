@@ -134,6 +134,7 @@ add_library(nitroui SHARED
   src/main/cpp/NitroUIHarmonyNapi.cpp
   src/main/cpp/HarmonyPlatform.cpp
   src/main/cpp/HarmonyDispatcher.cpp
+  src/main/cpp/HarmonyRuntimeHost.cpp
   src/main/cpp/HarmonyThreadUtils.cpp
   "${NITRO_UI_RENDERER}/harmony/src/main/cpp/HarmonyRenderer.cpp"
   "${NITRO_UI_RENDERER}/harmony/src/main/cpp/HarmonyRendererExtra.cpp"
@@ -215,6 +216,8 @@ add_library(nitroui SHARED
   "${NITRO_UI_DEV_HARMONY_GENERATED}/HybridDevMenuSpecClass.cpp"
   "${NITRO_UI_DEV_HARMONY_GENERATED}/HybridDevToastSpecClass.cpp"
   "${NITRO_UI_DEV_HARMONY_GENERATED}/NitroUIDevHarmonyAutolinking.cpp"
+  "${NITRO_UI_DEV}/harmony/src/main/cpp/HarmonyDevBundle.cpp"
+  "${NITRO_UI_DEV}/harmony/src/main/cpp/HarmonyDevServer.cpp"
   "${NITRO_UI_DEV}/harmony/src/main/cpp/HarmonyDevSupport.cpp"
   "${NITRO_UI_DEV}/harmony/src/main/cpp/HybridDevClasses.cpp"
   "${NITRO_LAYOUT_C}"

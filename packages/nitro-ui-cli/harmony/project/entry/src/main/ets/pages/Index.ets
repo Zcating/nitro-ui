@@ -67,7 +67,8 @@ struct Index {
       } catch (ignored) {
       }
 
-      console.warn(`NitroUI: starting runtime viewport=${width}x${height} density=${density} insets=${safeAreaTop},${safeAreaRight},${safeAreaBottom},${safeAreaLeft}`)
+      const devServerURL = AppStorage.get<string>('nitroDevServerURL')
+      console.warn(`NitroUI: starting runtime viewport=${width}x${height} density=${density} insets=${safeAreaTop},${safeAreaRight},${safeAreaBottom},${safeAreaLeft} devServerURL=${devServerURL ?? ''}`)
       NitroUI.start({
         uiContext: this.getUIContext(),
         content: this.content,
@@ -80,6 +81,7 @@ struct Index {
         safeAreaRight: safeAreaRight,
         safeAreaBottom: safeAreaBottom,
         safeAreaLeft: safeAreaLeft,
+        devServerURL: devServerURL,
       })
     } catch (error) {
       this.started = false

@@ -1,6 +1,7 @@
 #include "HarmonyRendererClasses.hpp"
 
 #include "HarmonyPlatform.hpp"
+#include "HarmonyRuntimeHost.hpp"
 
 #include <arkui/native_interface.h>
 #include <arkui/native_interface_focus.h>
@@ -426,7 +427,9 @@ void HybridApplication::registerRoot(const Callback<std::shared_ptr<HybridWindow
 }
 
 void HybridApplication::reloadRuntime() {
-  ::margelo::nitro::harmony_runtime::logMessage(LOG_WARN, "NitroUI/Harmony", "reloadRuntime is not supported by the standalone host");
+  if (::margelo::nitro::harmony_runtime::requestRuntimeReload()) return;
+  ::margelo::nitro::harmony_runtime::logMessage(LOG_WARN, "NitroUI/Harmony",
+                                                "reloadRuntime is not supported outside dev mode by the standalone host");
 }
 
 std::shared_ptr<HybridWindow> HybridApplication::createWindow() {

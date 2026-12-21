@@ -26,6 +26,12 @@ export interface NitroUIOptions {
   safeAreaBottom: number
   /** Safe area left inset in vp. */
   safeAreaLeft: number
+  /**
+   * Optional dev server URL (for example `http://localhost:8081`). When set, the
+   * runtime shows the dev launcher, downloads `client.js` and `app.js` for the
+   * `harmony` platform and evaluates them instead of the bundled script.
+   */
+  devServerURL?: string
 }
 
 /**
