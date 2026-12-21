@@ -276,6 +276,8 @@ skip_steps() {
   done
 }
 
+OVERALL_RESULT="PASS"
+
 print_summary() {
   local overall="PASS"
   local i=0
@@ -283,27 +285,24 @@ print_summary() {
     if [ "${STEP_RESULTS[$i]}" = "FAIL" ]; then overall="FAIL"; fi
     i=$((i + 1))
   done
-  printf '\n=== dev mode device check summary ===\n'
-  printf 'Device: %s  Bundle: %s  Port: %s\n' "$DEVICE" "$BUNDLE" "$PORT"
-  printf 'Evidence: %s\n' "$EVIDENCE_DIR"
-  printf '%-6s %-46s %s\n' "RESULT" "STEP" "EVIDENCE"
-  i=0
-  while [ "$i" -lt "$STEP_COUNT" ]; do
-    printf '%-6s %-46s %s\n' "${STEP_RESULTS[$i]}" "${STEP_NAMES[$i]}" "${STEP_EVIDENCE[$i]}"
-    i=$((i + 1))
-  done
-  printf '\nOVERALL: %s\n' "$overall"
+  OVERALL_RESULT="$overall"
+  {
+    printf '\n=== dev mode device check summary ===\n'
+    printf 'Device: %s  Bundle: %s  Port: %s\n' "$DEVICE" "$BUNDLE" "$PORT"
+    printf 'Evidence: %s\n' "$EVIDENCE_DIR"
+    printf '%-6s %-46s %s\n' "RESULT" "STEP" "EVIDENCE"
+    i=0
+    while [ "$i" -lt "$STEP_COUNT" ]; do
+      printf '%-6s %-46s %s\n' "${STEP_RESULTS[$i]}" "${STEP_NAMES[$i]}" "${STEP_EVIDENCE[$i]}"
+      i=$((i + 1))
+    done
+    printf '\nOVERALL: %s\n' "$overall"
+  } | tee "${EVIDENCE_DIR}/summary.txt"
 }
 
 finish() {
-  local overall="PASS"
-  local i=0
-  while [ "$i" -lt "$STEP_COUNT" ]; do
-    if [ "${STEP_RESULTS[$i]}" = "FAIL" ]; then overall="FAIL"; fi
-    i=$((i + 1))
-  done
-  print_summary | tee "${EVIDENCE_DIR}/summary.txt"
-  if [ "$overall" = "PASS" ]; then
+  print_summary
+  if [ "$OVERALL_RESULT" = "PASS" ]; then
     exit 0
   fi
   exit 1
@@ -351,36 +350,23 @@ capture_hilog() {
   "$HDC_BIN" -t "$DEVICE" shell hilog -x 2>/dev/null | tr -d '\r' | grep -E 'NitroUI/Harmony|NITRO_UI_HARMONY|NitroUI:' > "$out" || true
 }
 
+# wait_for_log <pattern> <timeout-seconds> <log> [regex]
 wait_for_log() {
   local pattern="$1"
   local timeout="$2"
   local log="$3"
+  local mode="${4:-fixed}"
+  local flag="-F"
+  if [ "$mode" = "regex" ]; then flag="-E"; fi
   local waited=0
   while [ "$waited" -lt "$timeout" ]; do
     capture_hilog "$log"
-    if grep -Fq -- "$pattern" "$log"; then return 0; fi
+    if grep "$flag" -q -- "$pattern" "$log"; then return 0; fi
     sleep 1
     waited=$((waited + 1))
   done
   capture_hilog "$log"
-  if grep -Fq -- "$pattern" "$log"; then return 0; fi
-  return 1
-}
-
-wait_for_log_regex() {
-  local pattern="$1"
-  local timeout="$2"
-  local log="$3"
-  local waited=0
-  while [ "$waited" -lt "$timeout" ]; do
-    capture_hilog "$log"
-    if grep -Eq -- "$pattern" "$log"; then return 0; fi
-    sleep 1
-    waited=$((waited + 1))
-  done
-  capture_hilog "$log"
-  if grep -Eq -- "$pattern" "$log"; then return 0; fi
-  return 1
+  grep "$flag" -q -- "$pattern" "$log"
 }
 
 launch_output_ok() {
@@ -401,13 +387,29 @@ launch_app() {
   return 1
 }
 
-dump_layout() {
-  local tag="$1"
-  local remote="/data/local/tmp/nitro-ui-dev-${tag}.json"
-  local local_file="${EVIDENCE_DIR}/layout-${tag}.json"
-  local log="${EVIDENCE_DIR}/layout-${tag}-command.log"
+# capture_device_artifact <layout|screenshot> <tag>
+# Captures a layout JSON or JPEG on the device, receives it into the evidence
+# directory, and prints the local path.
+capture_device_artifact() {
+  local kind="$1"
+  local tag="$2"
+  local extension command remote local_file log
+  if [ "$kind" = "layout" ]; then
+    extension="json"
+  else
+    extension="jpeg"
+  fi
+  remote="/data/local/tmp/nitro-ui-dev-${tag}.${extension}"
+  local_file="${EVIDENCE_DIR}/${kind}-${tag}.${extension}"
+  if [ "$kind" = "layout" ]; then
+    command="uitest dumpLayout -p ${remote}"
+    log="${EVIDENCE_DIR}/layout-${tag}-command.log"
+  else
+    command="snapshot_display -f ${remote}"
+    log="${EVIDENCE_DIR}/screenshot-${tag}.log"
+  fi
   rm -f "$local_file"
-  if ! "$HDC_BIN" -t "$DEVICE" shell "uitest dumpLayout -p ${remote}" > "$log" 2>&1; then
+  if ! "$HDC_BIN" -t "$DEVICE" shell "$command" > "$log" 2>&1; then
     return 1
   fi
   if ! "$HDC_BIN" -t "$DEVICE" file recv "$remote" "$local_file" >> "$log" 2>&1; then
@@ -455,7 +457,7 @@ tap_last_server() {
     tap=""
     if [ -n "${NITRO_UI_DEVICE_TAP:-}" ]; then
       tap="$NITRO_UI_DEVICE_TAP"
-    elif layout="$(dump_layout "launcher-${phase}")" && [ -s "$layout" ]; then
+    elif layout="$(capture_device_artifact layout "launcher-${phase}")" && [ -s "$layout" ]; then
       tap="$(launcher_tap_point "$layout" "http://localhost:${PORT}" 2>>"${EVIDENCE_DIR}/layout-parse.log" || true)"
     fi
     if [ -n "$tap" ]; then
@@ -469,25 +471,6 @@ tap_last_server() {
   done
   printf 'could not find or tap the http://localhost:%s row in the launcher layout\n' "$PORT"
   return 1
-}
-
-take_screenshot() {
-  local tag="$1"
-  local remote="/data/local/tmp/nitro-ui-dev-${tag}.jpeg"
-  local local_file="${EVIDENCE_DIR}/screenshot-${tag}.jpeg"
-  local log="${EVIDENCE_DIR}/screenshot-${tag}.log"
-  rm -f "$local_file"
-  if ! "$HDC_BIN" -t "$DEVICE" shell "snapshot_display -f ${remote}" > "$log" 2>&1; then
-    return 1
-  fi
-  if ! "$HDC_BIN" -t "$DEVICE" file recv "$remote" "$local_file" >> "$log" 2>&1; then
-    return 1
-  fi
-  if [ ! -s "$local_file" ]; then
-    return 1
-  fi
-  "$HDC_BIN" -t "$DEVICE" shell "rm -f ${remote}" >/dev/null 2>&1 || true
-  return 0
 }
 
 # --- Step 2: optional build and install. ---
@@ -606,7 +589,7 @@ fi
 # --- Step 7: first load markers (server bundle, cached=0). ---
 FIRST_LOAD_OK=0
 FIRST_REASON=""
-if wait_for_log_regex "dev: app bundle loaded from .*\(cached=0\)" 60 "${EVIDENCE_DIR}/hilog-first.txt"; then
+if wait_for_log "dev: app bundle loaded from .*\(cached=0\)" 60 "${EVIDENCE_DIR}/hilog-first.txt" regex; then
   MISSING=""
   for marker in \
     "dev: entering dev mode" \
@@ -641,9 +624,9 @@ fi
 # --- Step 8: screenshot and layout dump after the dev app loaded. ---
 sleep 2
 SHOT_OK=0
-if take_screenshot first; then SHOT_OK=1; fi
+if capture_device_artifact screenshot first >/dev/null; then SHOT_OK=1; fi
 LAYOUT_FIRST=""
-if LAYOUT_FIRST="$(dump_layout app-first)"; then :; else LAYOUT_FIRST=""; fi
+if LAYOUT_FIRST="$(capture_device_artifact layout app-first)"; then :; else LAYOUT_FIRST=""; fi
 if [ "$SHOT_OK" -eq 1 ] && [ -n "$LAYOUT_FIRST" ] && [ -s "$LAYOUT_FIRST" ]; then
   record_step "$STEP_SCREENSHOT" "PASS" "screenshot-first.jpeg, layout-app-first.json"
 else
@@ -685,17 +668,12 @@ else
       printf '%s\n' "$TAP_OUT_SECOND" > "${EVIDENCE_DIR}/tap-second.txt"
     fi
   fi
-  if wait_for_log_regex "dev: app bundle loaded from .*\(cached=1\)" 30 "${EVIDENCE_DIR}/hilog-second.txt"; then
-    if grep -Fq "dev: app bundle loaded from" "${EVIDENCE_DIR}/hilog-second.txt" && \
-      grep -Eq "dev: app bundle loaded from .*\(cached=1\)" "${EVIDENCE_DIR}/hilog-second.txt"; then
-      CACHE_OK=1
-    fi
-  else
-    capture_hilog "${EVIDENCE_DIR}/hilog-second.txt"
+  if wait_for_log "dev: app bundle loaded from .*\(cached=1\)" 30 "${EVIDENCE_DIR}/hilog-second.txt" regex; then
+    CACHE_OK=1
   fi
   sleep 1
-  take_screenshot second || true
-  dump_layout app-second >/dev/null 2>&1 || true
+  capture_device_artifact screenshot second >/dev/null || true
+  capture_device_artifact layout app-second >/dev/null 2>&1 || true
   if [ "$CACHE_OK" -eq 1 ]; then
     record_step "$STEP_CACHE" "PASS" "hilog-second.txt, launch-second.txt, screenshot-second.jpeg"
   else
