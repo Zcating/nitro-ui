@@ -234,6 +234,10 @@ void applyReady(uint64_t generation, const std::string& serverURL, bool fromCach
 
   try {
     runtime::RuntimeHolder& holder = runtime::runtimeHolder();
+    // HybridWindow::~HybridWindow also unmounts its root, but the previous window
+    // can outlive holder.window through JavaScript hybrid wrappers or pending
+    // callbacks. Detach the old root explicitly so the replacement window is the
+    // only root in the NodeContent as soon as it is shown.
     if (holder.window) holder.window->unmountRoot();
     holder.window.reset();
     auto window = renderer::HybridApplication::createWindow();

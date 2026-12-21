@@ -162,6 +162,8 @@ void stopRuntime() {
   }
   margelo::nitro::networking::harmony::shutdownFetching();
   margelo::nitro::networking::harmony::WebSocketRuntime::close();
+  // Stop detaches the root up front for the same reason dev reload does: the
+  // destructor may run later if JavaScript still holds the window wrapper.
   if (holder.window) holder.window->unmountRoot();
   holder.window.reset();
   holder.dispatcher.reset();
