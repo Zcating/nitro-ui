@@ -474,7 +474,8 @@ Remaining gaps:
     lines under `NitroUI/Harmony` do not appear in the release run (they appear in the
     debug run).
 14. CI: `.github/workflows/harmony.yml` runs `bun install --frozen-lockfile --ignore-scripts`,
-    `bun run typecheck`, `bun test packages/bundler/test` and
+    `bun run typecheck`, prepares the `linux-x64` Hermes compiler (restored from or saved to
+    an Actions cache keyed by `compilerVersion()`), `bun test packages/bundler/test` and
     `cd packages/nitro-ui-renderer && bun test` on `ubuntu-24.04`. It carries no signing
     material or secrets and cannot build a HarmonyOS HAP or run on a device (that needs the
     OpenHarmony SDK/DevEco Studio and local signing material). The fork `nitro-core`
