@@ -53,7 +53,16 @@ constexpr double kWhite = 0xffffffff;
 constexpr double kField = 0xf2f2f7ff;
 constexpr double kCodeBackground = 0xf6f6f9ff;
 constexpr double kCodeSelected = 0xff2d5512;
-constexpr double kErrorPillBackground = 0xfffffff5;
+constexpr double kErrorPillBackground = 0xf2f2f7ff;
+constexpr double kErrorPillBorder = 0xd1d1d6ff;
+
+// Height of the bottom tab bar drawn by nitro-ui-navigation (kTabBarHeight) and the
+// gap between the floating pills and the bar.
+constexpr double kNavigationTabBarHeight = 56.0;
+constexpr double kErrorPillBottomMargin = 12.0;
+// Fixed sheet footer: 44 point buttons with 20 points below them.
+constexpr double kErrorSheetFooterHeight = 64.0;
+constexpr double kErrorScrollFooterGap = 8.0;
 
 constexpr int64_t kSymbolicateTimeoutMs = 5000;
 constexpr double kBuildErrorRevealDelayMs = 300.0;
@@ -480,6 +489,80 @@ double measureLabelHeight(const std::shared_ptr<renderer::HybridLabel>& label, d
   return std::max(0.0, size.height);
 }
 
+std::vector<size_t> utf8Starts(const std::string& text) {
+  std::vector<size_t> starts;
+  size_t index = 0;
+  while (index < text.size()) {
+    starts.push_back(index);
+    ++index;
+    while (index < text.size() && (static_cast<unsigned char>(text[index]) & 0xC0) == 0x80) ++index;
+  }
+  starts.push_back(text.size());
+  return starts;
+}
+
+// Truncates a stack frame location in the middle while keeping its tail (file name
+// and :line:column). ArkUI only exposes tail ellipsis, and the location suffix is the
+// useful part of a frame row, so the text is fitted before it is set on the label.
+std::string fitStackLocation(const std::shared_ptr<renderer::HybridLabel>& label, const std::string& text,
+                             double maxWidth) {
+  const std::string ellipsis = "\u2026";
+  label->setText(text);
+  if (measureLabelWidth(label) <= maxWidth) return text;
+  const size_t slash = text.rfind('/');
+  if (slash != std::string::npos && slash + 1 < text.size()) {
+    const std::string candidate = ellipsis + text.substr(slash);
+    label->setText(candidate);
+    if (measureLabelWidth(label) <= maxWidth) return candidate;
+  }
+  const std::vector<size_t> starts = utf8Starts(text);
+  size_t low = 0;
+  size_t high = starts.size() - 1;
+  while (low < high) {
+    const size_t mid = low + (high - low) / 2;
+    label->setText(ellipsis + text.substr(starts[mid]));
+    if (measureLabelWidth(label) <= maxWidth) {
+      high = mid;
+    } else {
+      low = mid + 1;
+    }
+  }
+  const std::string candidate = ellipsis + text.substr(starts[low]);
+  label->setText(candidate);
+  return candidate;
+}
+
+// Truncates a frame name in the middle, keeping both the start and the end.
+std::string fitStackName(const std::shared_ptr<renderer::HybridLabel>& label, const std::string& text,
+                         double maxWidth) {
+  const std::string ellipsis = "\u2026";
+  label->setText(text);
+  if (measureLabelWidth(label) <= maxWidth) return text;
+  const std::vector<size_t> starts = utf8Starts(text);
+  const size_t count = starts.size() - 1;
+  size_t low = 0;
+  size_t high = count;
+  std::string best = ellipsis;
+  while (low <= high) {
+    const size_t kept = low + (high - low) / 2;
+    const size_t headCount = kept / 2;
+    const size_t tailCount = kept - headCount;
+    const std::string candidate =
+        text.substr(0, starts[headCount]) + ellipsis + text.substr(starts[count - tailCount]);
+    label->setText(candidate);
+    if (measureLabelWidth(label) <= maxWidth) {
+      best = candidate;
+      low = kept + 1;
+    } else if (kept == 0) {
+      break;
+    } else {
+      high = kept - 1;
+    }
+  }
+  label->setText(best);
+  return best;
+}
+
 // Maps the dev client's SF Symbol names to plain Unicode glyphs. HarmonyOS has no
 // SF Symbol or Material icon renderer in this runtime, so the toast draws a text glyph.
 std::string toastGlyphForSymbol(const std::string& symbol) {
@@ -598,6 +681,8 @@ bool ensureUi() {
   // Toast pill: icon glyph + message inside a pink rounded stack.
   u.toast = makeBox(kToastBackground, 18);
   u.toast->setOnClick([] { toastPressAction(); });
+  renderer::detail::setInt(u.toast->viewState()->node, NODE_HIT_TEST_BEHAVIOR,
+                           ARKUI_HIT_TEST_MODE_BLOCK_HIERARCHY);
   addNode(u.root, u.toast);
 
   u.toastIcon = makeLabel("", 15, kWhite, renderer::FontWeight::SEMIBOLD, renderer::TextAlignment::CENTER);
@@ -684,9 +769,15 @@ bool ensureUi() {
   u.errorHide->setOnClick([] { devHideErrors(); });
   addNode(u.errorSheet, u.errorHide);
 
-  // Error notification pill (bottom centered, non-modal).
+  // Error notification pill (floating capsule above the bottom tab bar, non-modal).
   u.errorPill = makeBox(kErrorPillBackground, 18);
+  u.errorPill->setBorderWidth(1.0);
+  u.errorPill->setBorderColor(kErrorPillBorder);
   u.errorPill->setOnClick([] { openErrorSheetAction(); });
+  // The overlay root is transparent so touches outside the floating capsules reach
+  // the app; block lower layers only where the capsules themselves are hit.
+  renderer::detail::setInt(u.errorPill->viewState()->node, NODE_HIT_TEST_BEHAVIOR,
+                           ARKUI_HIT_TEST_MODE_BLOCK_HIERARCHY);
   addNode(u.root, u.errorPill);
 
   u.errorPillDot = makeLabel("\u25CF", 10, kAccent, renderer::FontWeight::REGULAR, renderer::TextAlignment::CENTER);
@@ -913,16 +1004,49 @@ void buildErrorContent(DevUi& u, const Snapshot& snapshot, double contentWidth) 
       }
       while (lines.size() > 1 && lines.back().empty()) lines.pop_back();
     }
-    const double rowHeight = 24.0;
+    const double minRowHeight = 24.0;
     const double headerHeight = 40.0;
-    const double cardHeight = headerHeight + static_cast<double>(lines.size()) * rowHeight + 8.0;
     const auto slash = source.fileName.rfind('/');
     const std::string fileName = slash == std::string::npos ? source.fileName : source.fileName.substr(slash + 1);
     const std::string lineText =
         "Line " + std::to_string(source.line) + (source.editorLocation.has_value() ? "  \u2197" : "");
 
+    const int lastNumber = source.firstLine + static_cast<int>(lines.size()) - 1;
+    const int digits = static_cast<int>(std::to_string(std::max(1, lastNumber)).size());
+    const double gutterWidth = std::max(26.0, 8.0 * static_cast<double>(digits) + 12.0);
+    const double codeX = pad + 12.0 + gutterWidth + 8.0;
+    const double codeWidth = std::max(40.0, innerWidth - 12.0 - gutterWidth - 8.0 - 10.0);
+
     auto card = makeBox(kCodeBackground, 12);
     attach(card);
+
+    // Long source lines wrap to multiple lines instead of being clipped at the
+    // right edge. Measure each wrapped line first so the card height, highlight
+    // and gutter rows match the label heights.
+    std::vector<double> lineHeights;
+    lineHeights.reserve(lines.size());
+    {
+      auto probe = makeLabel("", 12.5, kText);
+      probe->setNumberOfLines(0);
+      probe->setLineHeight(17);
+      if (probe->viewState() && probe->viewState()->node) {
+        renderer::detail::setInt(probe->viewState()->node, NODE_TEXT_WORD_BREAK, ARKUI_WORD_BREAK_BREAK_ALL);
+      }
+      attach(probe);
+      for (const std::string& line : lines) {
+        probe->setText(line);
+        lineHeights.push_back(std::max(minRowHeight, std::ceil(measureLabelHeight(probe, codeWidth))));
+      }
+      if (runtime::nodeApi() != nullptr && u.errorContent->viewState() && u.errorContent->viewState()->node &&
+          probe->viewState() && probe->viewState()->node) {
+        runtime::nodeApi()->removeChild(u.errorContent->viewState()->node, probe->viewState()->node);
+      }
+      nodes.pop_back();
+      probe.reset();
+    }
+    double codeHeight = 8.0;
+    for (double height : lineHeights) codeHeight += height;
+    const double cardHeight = headerHeight + codeHeight;
     card->setFrame(renderer::Frame{pad, y, innerWidth, cardHeight});
 
     auto fileLabel = makeLabel(fileName, 13, source.editorLocation.has_value() ? kAccent : kText,
@@ -942,15 +1066,11 @@ void buildErrorContent(DevUi& u, const Snapshot& snapshot, double contentWidth) 
       lineLabel->setOnClick([location] { openInEditorAction(location); });
     }
 
-    const int lastNumber = source.firstLine + static_cast<int>(lines.size()) - 1;
-    const int digits = static_cast<int>(std::to_string(std::max(1, lastNumber)).size());
-    const double gutterWidth = std::max(26.0, 8.0 * static_cast<double>(digits) + 12.0);
-    const double codeX = pad + 12.0 + gutterWidth + 8.0;
-    const double codeWidth = std::max(40.0, innerWidth - 12.0 - gutterWidth - 8.0 - 10.0);
     double lineY = y + headerHeight;
     for (size_t index = 0; index < lines.size(); ++index) {
       const int number = source.firstLine + static_cast<int>(index);
       const bool selected = number == source.line;
+      const double rowHeight = lineHeights[index];
       if (selected) {
         auto highlight = makeBox(kCodeSelected, 6);
         attach(highlight);
@@ -964,9 +1084,11 @@ void buildErrorContent(DevUi& u, const Snapshot& snapshot, double contentWidth) 
       gutter->setFrame(renderer::Frame{pad + 8, lineY, gutterWidth, rowHeight});
 
       auto codeLabel = makeLabel(lines[index], 12.5, kText);
-      codeLabel->setNumberOfLines(1);
-      codeLabel->setEllipsizeMode(renderer::EllipsizeMode::CLIP);
-      setVerticalCenter(codeLabel);
+      codeLabel->setNumberOfLines(0);
+      codeLabel->setLineHeight(17);
+      if (codeLabel->viewState() && codeLabel->viewState()->node) {
+        renderer::detail::setInt(codeLabel->viewState()->node, NODE_TEXT_WORD_BREAK, ARKUI_WORD_BREAK_BREAK_ALL);
+      }
       attach(codeLabel);
       codeLabel->setFrame(renderer::Frame{codeX, lineY, codeWidth, rowHeight});
       lineY += rowHeight;
@@ -983,20 +1105,26 @@ void buildErrorContent(DevUi& u, const Snapshot& snapshot, double contentWidth) 
 
     auto addFrameRow = [&](const DevStackFrame& frame, bool framework) {
       const double rowHeight = 48.0;
+      const double textWidth = std::max(40.0, innerWidth - 24.0);
+      const double fitWidth = std::max(20.0, textWidth - 2.0);
       auto row = makeBox(kField, 10);
       attach(row);
       row->setFrame(renderer::Frame{pad, y, innerWidth, rowHeight});
-      auto name = makeLabel(frame.name.empty() ? "(anonymous)" : frame.name, 13,
-                            framework ? kSecondary : kText, renderer::FontWeight::MEDIUM);
+      const std::string rawName = frame.name.empty() ? std::string("(anonymous)") : frame.name;
+      auto name = makeLabel(rawName, 13, framework ? kSecondary : kText, renderer::FontWeight::MEDIUM);
       name->setNumberOfLines(1);
+      name->setEllipsizeMode(renderer::EllipsizeMode::CLIP);
       attach(name);
-      name->setFrame(renderer::Frame{pad + 12, y + 6, innerWidth - 24, 18});
-      auto location = makeLabel(frame.file + ":" + std::to_string(frame.line) + ":" + std::to_string(frame.column),
-                                11, kSecondary);
+      fitStackName(name, rawName, fitWidth);
+      name->setFrame(renderer::Frame{pad + 12, y + 6, textWidth, 18});
+      const std::string rawLocation =
+          frame.file + ":" + std::to_string(frame.line) + ":" + std::to_string(frame.column);
+      auto location = makeLabel(rawLocation, 11, kSecondary);
       location->setNumberOfLines(1);
       location->setEllipsizeMode(renderer::EllipsizeMode::CLIP);
       attach(location);
-      location->setFrame(renderer::Frame{pad + 12, y + 25, innerWidth - 24, 15});
+      fitStackLocation(location, rawLocation, fitWidth);
+      location->setFrame(renderer::Frame{pad + 12, y + 25, textWidth, 15});
       if (frame.editorLocation.has_value()) {
         const std::string editorLocation = *frame.editorLocation;
         const std::function<void()> open = [editorLocation] { openInEditorAction(editorLocation); };
@@ -1038,7 +1166,9 @@ void buildErrorContent(DevUi& u, const Snapshot& snapshot, double contentWidth) 
     }
   }
 
-  u.errorContentHeight = y + 8.0;
+  // Reserve the fixed footer's height at the end of the scroll content so the last
+  // frame row can scroll clear above the Reload / Copy error / Hide buttons.
+  u.errorContentHeight = y + kErrorSheetFooterHeight;
 }
 
 void syncUi() {
@@ -1217,11 +1347,11 @@ void syncUi() {
     u.errorBadge->setText(snapshot.errorCount > 1 ? std::string("\u00D7") + std::to_string(snapshot.errorCount) : std::string());
     u.errorBadge->setFrame(renderer::Frame{sheetWidth - 84.0, 18.0, 64.0, 26.0});
 
-    const double footerTop = sheetHeight - 64.0;
+    const double footerTop = sheetHeight - kErrorSheetFooterHeight;
     const double scrollX = 6.0;
     const double scrollY = 54.0;
     const double scrollWidth = std::max(160.0, sheetWidth - 12.0);
-    const double scrollHeight = std::max(40.0, footerTop - scrollY - 4.0);
+    const double scrollHeight = std::max(40.0, footerTop - scrollY - kErrorScrollFooterGap);
     u.errorScroll->setFrame(renderer::Frame{scrollX, scrollY, scrollWidth, scrollHeight});
     const std::pair<uint64_t, double> key{snapshot.errorRevision, scrollWidth};
     if (!u.errorBuildKey.has_value() || *u.errorBuildKey != key) {
@@ -1286,7 +1416,9 @@ void syncUi() {
     }
     const double pillWidth = std::clamp(cursor + 14.0, 72.0, std::max(72.0, width - 32.0));
     const double pillX = (width - pillWidth) / 2.0;
-    const double pillY = height - bottom - 12.0 - pillHeight;
+    // Float above the tab bar instead of covering its middle item, and clear the
+    // bottom safe-area inset on devices that report one.
+    const double pillY = height - bottom - kNavigationTabBarHeight - kErrorPillBottomMargin - pillHeight;
     u.errorPill->setFrame(renderer::Frame{pillX, pillY, pillWidth, pillHeight});
   }
 }
