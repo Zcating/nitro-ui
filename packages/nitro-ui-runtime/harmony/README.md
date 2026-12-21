@@ -44,20 +44,32 @@ Bump both pins together once the fork is published and drop the overlay.
   runtime, `HarmonyDispatcher`, renderer window and Node-API env) and exports
   `evaluateJavaScriptSource(source, sourceURL)` for evaluating scripts in that runtime's
   JS entry, `hasRuntime()`, and a reload handler that `Application.reloadRuntime()` invokes.
-- `src/main/cpp/NitroUIHarmonyNapi.cpp` registers `start`, `stop`, and `reload`, creates
-  the Hermes runtime, installs a hilog-backed `console` global (Hermes has none before
-  the bundle's `installGlobals` runs), installs nitro-core, calls the generated
-  `registerHarmonyClasses()` functions for the core, renderer, navigation, glass,
-  storage, networking and dev packages, installs `WebSocketRuntime`, evaluates the Static
-  Hermes unit (or a rawfile bundle when built without `NITRO_UI_HARMONY_FRAMEWORK_SOURCE`),
-  and attaches the root ArkUI node to the `NodeContent`. When `NitroUIOptions.devServerURL`
-  is set, `start` skips the Static Hermes/rawfile evaluation and window creation and hands
-  the URL to the dev session (`nitro-ui-dev`'s `startDevMode`), which shows the launcher
-  and evaluates the downloaded dev scripts. On stop it calls `shutdownDev()` to
-  invalidate in-flight dev loads, clear dev callbacks and native overlays before
-  clearing the dispatcher.
-- `HarmonyPlatform.cpp` owns the viewport, safe-area insets, frame/timer scheduling, Node-API
-  node API access, and rawfile reads.
+- `src/main/cpp/NitroUIHarmonyNapi.cpp` registers `start`, `stop`, `reload` and the host
+  bridge exports (`setKeyboardHeight`, `setSafeArea`, `setViewport`, `setColorScheme`,
+  `dispatchBackPress`), creates the Hermes runtime, installs a hilog-backed `console`
+  global (Hermes has none before the bundle's `installGlobals` runs), installs nitro-core,
+  calls the generated `registerHarmonyClasses()` functions for the core, renderer,
+  navigation, glass, storage, networking and dev packages, installs `WebSocketRuntime`,
+  evaluates the Static Hermes unit (or a rawfile bundle when built without
+  `NITRO_UI_HARMONY_FRAMEWORK_SOURCE`), and attaches the root ArkUI node to the
+  `NodeContent`. It parses the optional `NitroUIOptions` callbacks (`window`,
+  `colorScheme`, `registerFont`, `openURL`, `dismissKeyboard`, `onSplashScreenChange`),
+  installs the dispatcher-backed JS entry runner (`setHostJSEntry`) so host metric and
+  completion callbacks drain Hermes microtasks, and clears it on stop. When
+  `NitroUIOptions.devServerURL` is set, `start` skips the Static Hermes/rawfile evaluation
+  and window creation and hands the URL to the dev session (`nitro-ui-dev`'s
+  `startDevMode`), which shows the launcher and evaluates the downloaded dev scripts. On
+  stop it calls `shutdownDev()` to invalidate in-flight dev loads, clear dev callbacks and
+  native overlays before clearing the dispatcher.
+- `HarmonyPlatform.cpp` owns the viewport, safe-area insets, keyboard height, system
+  color scheme, back-press handler, listener lists, frame/timer scheduling, Node-API node
+  API access, and rawfile reads. Host metric/appearance setters (`hostSetKeyboardHeightPx`,
+  `hostSetSafeArea`, `hostSetViewport`, `hostSetSystemDark`) notify native listeners and
+  call `drainMainThreadWork()`; host completions (`hostOpenURL`, `hostDismissKeyboard`,
+  `hostSetSplashVisible`, `notifyFontRegistered`) call ArkTS through Node-API callbacks,
+  with URL and keyboard completions delivered through a Node-API function whose native
+  trampoline enters the JS entry so promise reactions run. `dispatchBackPress()` reports
+  whether the active navigator handled the system Back key/gesture.
 - `HarmonyDispatcher.cpp` and `HarmonyThreadUtils.cpp` marshal JavaScript calls to the
   ArkUI main thread.
 - `CMakeLists.txt` builds the runtime against the Nitrogen-generated harmony sources
@@ -76,9 +88,32 @@ Bump both pins together once the fork is published and drop the overlay.
   (https://github.com/Zcating/nitro/issues/2,
   https://github.com/Zcating/nitro/pull/3).
 
-`har/index.ets` is the only hand-written ArkTS surface, and it only forwards
-`NitroUI.start` and `NitroUI.stop` to the Node-API module. `NitroUIOptions` has an optional
-`devServerURL` field for dev mode. HybridObject bindings come from Nitrogen.
+`har/index.ets` is the hand-written ArkTS surface around the Node-API module.
+`NitroUI.start(options)` reads the initial color scheme from `resourceManager` when
+`colorScheme` is omitted, resolves the host callbacks from options or defaults, forwards
+the runtime configuration, and installs window observers (`window.on('avoidAreaChange')`,
+`window.on('windowSizeChange')`, `window.on('keyboardHeightChange')`) and the
+`ApplicationContext.on('environment')` color-mode observer; `NitroUI.stop()` removes them.
+Default `openURL` starts an `ohos.want.action.viewData` Want with
+`entity.system.browsable` through the host UIAbility context and completes the native
+promise (resolving in JS, or rejecting with `No app could open <url>.`). Default
+`dismissKeyboard` stops the input session, optionally clears focus, and completes when the
+IME stops (the native promise also settles when the keyboard inset reaches 0). Optional
+`openURL`, `dismissKeyboard`, `registerFont` and `onSplashScreenChange` callbacks can be
+supplied by the host; `onSplashScreenChange` pairs with the ArkTS splash overlay in
+`Index.ets`. `NitroUI.dispatchBackPress()` forwards to `nitroui.dispatchBackPress()` and
+the `@Entry` page `Index.ets` returns it from `onBackPress()` so system Back reaches
+navigation and `onAndroidBackPress` handlers. `NitroUIOptions` also has optional
+`devServerURL` for dev mode. HybridObject bindings come from Nitrogen.
+
+Splash visibility has no ArkUI window API that displays the app logo, so the example and
+CLI template `Index.ets` host an ArkTS `Stack` overlay (app icon on
+`$r('app.color.start_window_background')`) driven by `onSplashScreenChange`; screen
+brightness stays fixed at 0.5 because the ArkUI NDK exposes no brightness accessor.
+
+Remaining gaps: shared-element transitions and interactive navigation gestures
+(edge-swipe back, drag-to-dismiss sheets, draggable detents) are not implemented; see
+`packages/nitro-ui-navigation/harmony/README.md` and `docs/harmony-coverage.md`.
 
 ## Dev mode and Static Hermes AOT
 

@@ -21,19 +21,28 @@ ArkUI stacks and native chrome nodes.
 - `NavigationTabs` renders the bottom tab bar with icon tinting, labels, badges, selection,
   and tab listener notifications.
 - `NavigationSplit` implements the collapsed phone flow (sidebar, detail, pushed detail,
-  inspector) plus display-mode and inspector callbacks. Wide layouts still show a single
-  active pane instead of side-by-side columns.
+  inspector) plus display-mode and inspector callbacks. Above the 600 x 480 vp fit
+  threshold it lays out sidebar, detail and inspector columns side by side with default
+  320 vp sidebar/inspector widths, minimum/maximum/preferred sidebar bounds, a detail
+  minimum width, `showSidebar`/`hideSidebar` toggles, sidebar and inspector header chromes
+  and a detail header back button when the detail stack grows. `HybridNavigationScreen`
+  adopts its root view lazily in `getViewController()` so `useViewControllerSize` follows
+  the column the navigator assigns.
+- System Back is routed through `NitroUI.dispatchBackPress()` in the runtime HAR; the
+  ArkTS `Index.ets` page overrides `onBackPress()` to return it. The native dispatcher
+  hides an open keyboard first (`keepFocus` keeps the focused input), then dismisses the
+  top modal or inspector, pops the stack, and runs the top screen's `onAndroidBackPress`
+  handlers; returning `false` at the root lets the platform background the app.
 
 ## Known gaps
 
 - Shared-element transitions are not animated. `SharedElement` and `sharedElementId` are
   stored and rendered in place.
-- System Back is not wired to `UIAbility.onBackPressed`; header back always emits pop and
-  `onAndroidBackPress` is not dispatched.
-- Swipe-back, drag-to-dismiss modals, and draggable sheet detents are not implemented.
-- Wide split columns and sidebar toggle chrome are not implemented.
+- Interactive swipe-back, drag-to-dismiss modals and draggable sheet detents are not
+  implemented; Back is driven by the header button, sheet buttons/backdrop, or system Back.
 - SF Symbols are iOS-only and throw when requested on Harmony; use image icons through
   `Platform.select`.
-- `androidBackTransition` values are stored but not used for animations.
+- `androidBackTransition` values are stored but not used for predictive-back or transition
+  animations.
 
 See `docs/harmony-coverage.md` for the verified navigation matrix.
