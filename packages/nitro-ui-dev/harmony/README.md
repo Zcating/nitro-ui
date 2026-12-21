@@ -102,8 +102,9 @@ support reload.
   code only when `devServerURL` is absent.
 - HMR WebSocket updates, patch application, and the dev menu command path have not
   been exercised on a device in this pass (the device was offline). The host checks
-  covered the dev server responses and the native transport indirectly through
-  `http::get`.
+  covered the dev server endpoints with `curl`; the native HTTP client and bundle
+  evaluation path compiled in the OHOS build (`build-ohos.sh` rc=0) but did not run on
+  a host or device.
 - Error reports are not symbolicated through `/symbolicate`, stack frames/source cards
   are not rendered, and reports open the sheet immediately instead of using the compact
   notification badge. The sheet has no expand/collapse, paging, delete, copy, or editor
