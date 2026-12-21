@@ -146,6 +146,15 @@ std::shared_ptr<HybridNavigationScreen> HybridNavigationScreen::constructor() {
 }
 
 std::shared_ptr<renderer::HybridViewControllerSpec> HybridNavigationScreen::getViewController() {
+  // JavaScript creates the screen through the generated constructor, which bypasses
+  // this class's `constructor()`. Adopt the screen view once it is owned by a
+  // shared_ptr so the controller's view reports this screen's frame and insets.
+  if (controller) {
+    auto self = std::dynamic_pointer_cast<renderer::HybridView>(shared());
+    if (self && controller->rootView() != self) {
+      controller->adoptRootView(self);
+    }
+  }
   return controller;
 }
 
@@ -1064,11 +1073,30 @@ renderer::ListenerSubscription HybridNavigationSplit::addOnDisplayModeChangedLis
 }
 
 void HybridNavigationSplit::showSidebar() {
+  if (_isCollapsed) return;
+  const renderer::Frame bounds = getFrame();
+  const double width = std::max(0.0, bounds.width);
+  const double minimum = _minimumSidebarWidth.value_or(0.0);
+  const double maximum = std::min(_maximumSidebarWidth.value_or(width), width);
+  const double preferred = _preferredSidebarWidth.value_or(320.0);
+  const double sidebarWidth = std::clamp(preferred, minimum, std::max(minimum, maximum));
+  const double inspectorWidth = _preferredInspectorWidth.value_or(320.0);
+  const double detailMinimum = _minimumDetailWidth.value_or(320.0);
+  const bool sidebarFits = width - inspectorWidth - sidebarWidth >= detailMinimum;
+  const bool inspectorShown = _inspectorVisible && _screens.size() > 1;
   _sidebarShown = true;
+  if (inspectorShown && !sidebarFits) {
+    // The sidebar needs the inspector's column; close the inspector as the width check does.
+    _inspectorVisible = false;
+    updateScreens();
+    _inspectorHiddenListeners->emit();
+    return;
+  }
   updateScreens();
 }
 
 void HybridNavigationSplit::hideSidebar() {
+  if (_isCollapsed) return;
   _sidebarShown = false;
   updateScreens();
 }
@@ -1082,6 +1110,8 @@ void HybridNavigationSplit::ensureChrome() {
   auto self = std::dynamic_pointer_cast<renderer::HybridView>(shared());
   if (!self) return;
   _header.attach(self, 10);
+  _sidebarHeader.attach(self, 12);
+  _inspectorHeader.attach(self, 14);
   _chromeReady = true;
 }
 
@@ -1101,7 +1131,9 @@ void HybridNavigationSplit::updateScreens() {
   const renderer::Frame bounds = getFrame();
   const double width = std::max(0.0, bounds.width);
   const double height = std::max(0.0, bounds.height);
-  const bool collapsed = _prefersCollapsed || !(width >= 600.0);
+  // Android's medium window: both dimensions must fit a sidebar and a detail column.
+  const bool fits = width >= 600.0 && height >= 480.0;
+  const bool collapsed = _prefersCollapsed || !fits;
   const bool collapsedChanged = collapsed != _isCollapsed;
   _isCollapsed = collapsed;
 
@@ -1111,70 +1143,135 @@ void HybridNavigationSplit::updateScreens() {
   const bool hasRoutes = _screens.size() > 2;
   const bool hasDetails = _screens.size() > 3;
   const size_t sidebarIndex = 2;
-  const size_t activeDetailIndex = _screens.size() - 1;
+  const bool hasInspectorScreen = _screens.size() > 1;
+  const bool showInspector = _inspectorVisible && hasInspectorScreen;
   const bool wantsSidebar = _sidebarShown.has_value()
       ? *_sidebarShown
       : (_preferredDisplayMode != SplitDisplayMode::DETAILONLY);
-
-  _header.hide();
+  bool hidesSidebar = !wantsSidebar;
 
   if (width > 0 && height > 0 && !_screens.empty()) {
     const renderer::EdgeInsets insets = getSafeAreaInsets();
     const double topInset = std::max(0.0, insets.top);
-    const bool showInspector = _inspectorVisible && _screens.size() > 1;
-    size_t activeIndex = 0;
-    if (showInspector) {
-      activeIndex = 1;
-    } else if (hasRoutes) {
-      activeIndex = hasDetails ? activeDetailIndex : sidebarIndex;
-      if (_sidebarShown.has_value()) {
-        if (*_sidebarShown) {
-          activeIndex = sidebarIndex;
-        } else if (hasDetails) {
-          activeIndex = activeDetailIndex;
+    std::weak_ptr<HybridNavigationSplit> weak = std::dynamic_pointer_cast<HybridNavigationSplit>(shared());
+    const auto back = [weak]() {
+      if (auto self = weak.lock()) self->emitPop(1.0);
+    };
+    if (collapsed) {
+      _sidebarHeader.hide();
+      _inspectorHeader.hide();
+      size_t activeIndex = 0;
+      if (showInspector) {
+        activeIndex = 1;
+      } else if (hasRoutes) {
+        activeIndex = hasDetails ? _screens.size() - 1 : sidebarIndex;
+        if (_sidebarShown.has_value()) {
+          if (*_sidebarShown) {
+            activeIndex = sidebarIndex;
+          } else if (hasDetails) {
+            activeIndex = _screens.size() - 1;
+          }
         }
       }
-    }
-    activeIndex = std::min(activeIndex, _screens.size() - 1);
-    auto screen = _screens[activeIndex];
-    for (auto& candidate : _screens) {
-      candidate->setHidden(candidate != screen);
-      if (candidate->viewState()) {
-        renderer::detail::setInt(candidate->viewState()->node, NODE_Z_INDEX, 0);
+      activeIndex = std::min(activeIndex, _screens.size() - 1);
+      auto screen = _screens[activeIndex];
+      for (auto& candidate : _screens) {
+        candidate->setHidden(candidate != screen);
+        if (candidate->viewState()) {
+          renderer::detail::setInt(candidate->viewState()->node, NODE_Z_INDEX, 0);
+        }
+      }
+      const bool headerShown = screen->getHeaderShown();
+      const double headerHeight = headerShown ? topInset + chrome::kHeaderBarHeight : 0.0;
+      screen->layoutIn(renderer::Frame{0, headerHeight, width, std::max(0.0, height - headerHeight)});
+      const bool showBack = !showInspector && hasDetails && activeIndex >= 3;
+      _header.layout(0, 0, width, topInset, chrome::kHeaderBarHeight, headerShown, showBack,
+                     screen->getTitle(), screen->getHeaderTintColor(), back, true, true);
+    } else {
+      // Wide: the sidebar, the detail and the inspector column side by side.
+      const double minimum = _minimumSidebarWidth.value_or(0.0);
+      const double maximum = std::min(_maximumSidebarWidth.value_or(width), width);
+      const double preferred = _preferredSidebarWidth.value_or(320.0);
+      const double sidebarWidth = std::clamp(preferred, minimum, std::max(minimum, maximum));
+      const double inspectorWidth = _preferredInspectorWidth.value_or(320.0);
+      const double detailMinimum = _minimumDetailWidth.value_or(320.0);
+      const bool inspectorFits = width - inspectorWidth >= detailMinimum;
+      const bool sidebarFits = width - inspectorWidth - sidebarWidth >= detailMinimum;
+      const bool inspectorBeside = showInspector && inspectorFits;
+      // The inspector's column wins over the sidebar when both leave the detail too narrow.
+      hidesSidebar = !wantsSidebar || (inspectorBeside && !sidebarFits);
+      const bool showsSidebar = hasRoutes && !hidesSidebar;
+
+      const double inspectorColumnWidth = inspectorBeside ? inspectorWidth : 0.0;
+      const double sidebarColumnWidth = showsSidebar ? sidebarWidth : 0.0;
+      const double detailX = sidebarColumnWidth;
+      const double detailWidth = std::max(0.0, width - detailX - inspectorColumnWidth);
+      const double inspectorX = std::max(detailX, width - inspectorColumnWidth);
+
+      auto detailScreen = hasDetails ? _screens.back() : _screens[0];
+      auto sidebarScreen = hasRoutes ? _screens[sidebarIndex] : nullptr;
+      auto inspectorScreen = hasInspectorScreen ? _screens[1] : nullptr;
+
+      for (auto& candidate : _screens) {
+        const bool shown = candidate == detailScreen
+            || (showsSidebar && candidate == sidebarScreen)
+            || (inspectorBeside && candidate == inspectorScreen);
+        candidate->setHidden(!shown);
+        if (candidate->viewState()) {
+          renderer::detail::setInt(candidate->viewState()->node, NODE_Z_INDEX, 0);
+        }
+      }
+
+      auto layoutColumn = [&](const std::shared_ptr<HybridNavigationScreen>& screen, double x, double columnWidth,
+                              chrome::HeaderChrome& header, bool showBack) {
+        if (columnWidth <= 0.0) {
+          header.hide();
+          return;
+        }
+        const bool headerShown = screen->getHeaderShown();
+        const double headerHeight = headerShown ? topInset + chrome::kHeaderBarHeight : 0.0;
+        screen->layoutIn(renderer::Frame{x, headerHeight, columnWidth, std::max(0.0, height - headerHeight)});
+        header.layout(x, 0, columnWidth, topInset, chrome::kHeaderBarHeight, headerShown, showBack,
+                      screen->getTitle(), screen->getHeaderTintColor(), back, true, true);
+      };
+
+      if (showsSidebar && sidebarScreen) {
+        layoutColumn(sidebarScreen, 0, sidebarColumnWidth, _sidebarHeader, false);
+      } else {
+        _sidebarHeader.hide();
+      }
+      // The detail keeps a back button only while it shows more than its first screen.
+      layoutColumn(detailScreen, detailX, detailWidth, _header, hasDetails && _screens.size() > 4);
+      if (inspectorBeside && inspectorScreen) {
+        layoutColumn(inspectorScreen, inspectorX, inspectorColumnWidth, _inspectorHeader, false);
+      } else {
+        _inspectorHeader.hide();
       }
     }
-    const bool headerShown = screen->getHeaderShown();
-    const double headerHeight = headerShown ? topInset + chrome::kHeaderBarHeight : 0.0;
-    const renderer::Frame contentRect{0, headerHeight, width, std::max(0.0, height - headerHeight)};
-    screen->setHidden(false);
-    screen->layoutIn(contentRect);
-    const bool showBack = !showInspector && hasDetails && activeIndex >= 3;
-    std::weak_ptr<HybridNavigationSplit> weak = std::dynamic_pointer_cast<HybridNavigationSplit>(shared());
-    _header.layout(0, 0, width, topInset, chrome::kHeaderBarHeight, headerShown, showBack,
-                   screen->getTitle(), screen->getHeaderTintColor(),
-                   [weak]() {
-                     if (auto self = weak.lock()) self->emitPop(1.0);
-                   },
-                   true, true);
-  } else if (!_screens.empty()) {
+  } else {
     for (auto& screen : _screens) {
       screen->setHidden(true);
       if (screen->viewState()) {
         renderer::detail::setInt(screen->viewState()->node, NODE_Z_INDEX, 0);
       }
     }
+    _header.hide();
+    _sidebarHeader.hide();
+    _inspectorHeader.hide();
   }
 
   if (collapsedChanged) {
     _collapsedListeners->emit(_isCollapsed);
   }
 
-  const SplitDisplayMode mode = _preferredDisplayMode != SplitDisplayMode::AUTOMATIC
-      ? _preferredDisplayMode
-      : (wantsSidebar ? SplitDisplayMode::SIDEBARBESIDEDETAIL : SplitDisplayMode::DETAILONLY);
-  if (mode != _displayMode) {
-    _displayMode = mode;
-    _displayModeListeners->emit(_displayMode);
+  if (!collapsed && width > 0 && height > 0 && !_screens.empty()) {
+    const SplitDisplayMode mode = _preferredDisplayMode != SplitDisplayMode::AUTOMATIC
+        ? _preferredDisplayMode
+        : (hidesSidebar ? SplitDisplayMode::DETAILONLY : SplitDisplayMode::SIDEBARBESIDEDETAIL);
+    if (mode != _displayMode) {
+      _displayMode = mode;
+      _displayModeListeners->emit(_displayMode);
+    }
   }
 }
 

@@ -322,6 +322,8 @@ private:
   std::vector<std::shared_ptr<HybridNavigationScreen>> _screens;
   std::weak_ptr<renderer::HybridViewController> _parent;
   chrome::HeaderChrome _header;
+  chrome::HeaderChrome _sidebarHeader;
+  chrome::HeaderChrome _inspectorHeader;
   bool _chromeReady = false;
   std::optional<bool> _sidebarShown;
   bool _isCollapsed = true;
