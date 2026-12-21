@@ -111,6 +111,8 @@ public:
 private:
   static int bioSend(void* context, const unsigned char* data, size_t length);
   static int bioRecv(void* context, unsigned char* data, size_t length);
+  static int tunnelBioSend(void* context, const unsigned char* data, size_t length);
+  static int tunnelBioRecv(void* context, unsigned char* data, size_t length);
 
   bool isCancelled() const;
   [[noreturn]] void throwTimeout(const char* stage);
@@ -118,12 +120,20 @@ private:
   void waitSocket(short events, const char* stage);
   void openSocket(const std::string& host, int port);
   void startTls(const std::string& host);
+  void startTlsSession(const std::string& host, bool outer, bool viaOuter);
+  void freePrimaryTls();
+  void freeOuterTls();
+  mbedtls_ssl_context& activeTls() { return _innerActive ? _ssl : (_outerActive ? _outerSsl : _ssl); }
+  void socks5Connect(const ParsedUrl& url, const ProxyEndpoint& proxy);
+  void readExactRaw(uint8_t* out, size_t size, const char* stage);
   bool fillBuffer();
   size_t readFromTransport(uint8_t* out, size_t maxSize);
 
   const std::atomic<bool>* _cancelled;
   int _fd = -1;
   bool _tls = false;
+  bool _outerActive = false;
+  bool _innerActive = false;
   bool _sslInitialized = false;
   bool _confInitialized = false;
   bool _entropyInitialized = false;
@@ -132,6 +142,14 @@ private:
   mbedtls_ssl_config _conf{};
   mbedtls_entropy_context _entropy{};
   mbedtls_ctr_drbg_context _drbg{};
+  bool _outerSslInitialized = false;
+  bool _outerConfInitialized = false;
+  bool _outerEntropyInitialized = false;
+  bool _outerDrbgInitialized = false;
+  mbedtls_ssl_context _outerSsl{};
+  mbedtls_ssl_config _outerConf{};
+  mbedtls_entropy_context _outerEntropy{};
+  mbedtls_ctr_drbg_context _outerDrbg{};
   std::vector<uint8_t> _buffer;
   size_t _offset = 0;
   std::chrono::steady_clock::time_point _deadline{};

@@ -2,11 +2,27 @@
 
 #include <arpa/inet.h>
 
+#if defined(NITRO_UI_OHOS)
+#include "HarmonyPlatform.hpp"
+#endif
+
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <limits>
+#include <mutex>
+#include <sstream>
+#include <string_view>
+#include <unordered_map>
 
 namespace margelo::nitro::networking::harmony::http {
+
+extern const char kPublicSuffixListData[];
+extern const unsigned int kPublicSuffixListLen;
+
 namespace {
 
   std::string lowerAscii(std::string value) {
@@ -301,7 +317,274 @@ namespace {
     return parts;
   }
 
+  struct PublicSuffixRuleSet {
+    std::unordered_map<std::string, uint8_t> exact;
+    std::unordered_map<std::string, uint8_t> wildcard;
+    std::unordered_map<std::string, uint8_t> exceptionRules;
+
+    void load() {
+      const std::string_view data(kPublicSuffixListData, kPublicSuffixListLen);
+      size_t start = 0;
+      while (start < data.size()) {
+        const auto newline = data.find('\n', start);
+        const size_t end = newline == std::string_view::npos ? data.size() : newline;
+        std::string line(data.substr(start, end - start));
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        start = newline == std::string_view::npos ? data.size() : newline + 1;
+        if (line.empty() || line[0] == '/') continue;
+        const std::string lower = lowerAscii(line);
+        if (lower[0] == '!') {
+          exceptionRules.emplace(lower.substr(1), 1);
+        } else if (lower.size() > 2 && lower[0] == '*' && lower[1] == '.') {
+          wildcard.emplace(lower.substr(2), 1);
+        } else {
+          exact.emplace(lower, 1);
+        }
+      }
+    }
+  };
+
+  const PublicSuffixRuleSet& publicSuffixRules() {
+    static std::once_flag once;
+    static PublicSuffixRuleSet rules;
+    std::call_once(once, [] { rules.load(); });
+    return rules;
+  }
+
+  // Returns true when `domain` is itself a public suffix and therefore cannot
+  // be used as a cookie Domain attribute.
+  bool isPublicSuffix(const std::string& domain) {
+    const auto& rules = publicSuffixRules();
+    if (rules.exact.empty() && rules.wildcard.empty() && rules.exceptionRules.empty()) {
+      return domain.find('.') == std::string::npos;
+    }
+    std::vector<std::string> labels;
+    size_t start = 0;
+    while (start <= domain.size()) {
+      const auto dot = domain.find('.', start);
+      const auto end = dot == std::string::npos ? domain.size() : dot;
+      labels.push_back(domain.substr(start, end - start));
+      if (dot == std::string::npos) break;
+      start = dot + 1;
+    }
+    const int count = static_cast<int>(labels.size());
+    int best = 0;
+    int exceptionLabels = 0;
+    for (int index = 0; index < count; ++index) {
+      std::string suffix;
+      for (int part = index; part < count; ++part) {
+        if (!suffix.empty()) suffix += '.';
+        suffix += labels[part];
+      }
+      if (rules.exceptionRules.find(suffix) != rules.exceptionRules.end()) {
+        exceptionLabels = count - index;
+        break;
+      }
+      if (rules.exact.find(suffix) != rules.exact.end()) {
+        best = std::max(best, count - index);
+      }
+      if (index + 1 < count) {
+        std::string base;
+        for (int part = index + 1; part < count; ++part) {
+          if (!base.empty()) base += '.';
+          base += labels[part];
+        }
+        if (rules.wildcard.find(base) != rules.wildcard.end()) {
+          best = std::max(best, count - index);
+        }
+      }
+    }
+    const int prevailing = exceptionLabels > 0 ? exceptionLabels - 1 : (best > 0 ? best : 1);
+    return count <= prevailing;
+  }
+
+  std::string persistPath() {
+#if defined(NITRO_UI_OHOS)
+    const std::string filesDir = ::margelo::nitro::harmony_runtime::filesDirectory();
+    if (!filesDir.empty()) return filesDir + "/nitro-networking/cookies.txt";
+#else
+    const char* overrideDir = std::getenv("NITRO_UI_HOME");
+    if (overrideDir != nullptr && overrideDir[0] != '\0') {
+      return std::string(overrideDir) + "/nitro-networking/cookies.txt";
+    }
+#endif
+    return {};
+  }
+
+  std::string escapeField(const std::string& value) {
+    std::string escaped;
+    escaped.reserve(value.size());
+    for (const unsigned char character : value) {
+      switch (character) {
+        case '%':
+          escaped += "%25";
+          break;
+        case '\t':
+          escaped += "%09";
+          break;
+        case '\n':
+          escaped += "%0A";
+          break;
+        case '\r':
+          escaped += "%0D";
+          break;
+        default:
+          escaped.push_back(static_cast<char>(character));
+          break;
+      }
+    }
+    return escaped;
+  }
+
+  std::string unescapeField(const std::string& value) {
+    auto digit = [](char character) -> int {
+      if (character >= '0' && character <= '9') return character - '0';
+      if (character >= 'a' && character <= 'f') return character - 'a' + 10;
+      if (character >= 'A' && character <= 'F') return character - 'A' + 10;
+      return -1;
+    };
+    std::string decoded;
+    decoded.reserve(value.size());
+    for (size_t index = 0; index < value.size(); ++index) {
+      if (value[index] == '%' && index + 2 < value.size()) {
+        const int high = digit(value[index + 1]);
+        const int low = digit(value[index + 2]);
+        if (high >= 0 && low >= 0) {
+          decoded.push_back(static_cast<char>((high << 4) | low));
+          index += 2;
+          continue;
+        }
+      }
+      decoded.push_back(value[index]);
+    }
+    return decoded;
+  }
+
+  std::string sameSiteName(int value) {
+    switch (value) {
+      case 1:
+        return "strict";
+      case 2:
+        return "lax";
+      case 3:
+        return "none";
+      default:
+        return "unspecified";
+    }
+  }
+
+  int sameSiteValue(const std::string& value) {
+    if (value == "strict") return 1;
+    if (value == "lax") return 2;
+    if (value == "none") return 3;
+    return 0;
+  }
+
+  bool parseInt64(const std::string& text, long long& value) {
+    if (text.empty()) return false;
+    size_t index = 0;
+    bool negative = false;
+    if (text[0] == '-') {
+      negative = true;
+      index = 1;
+      if (index >= text.size()) return false;
+    }
+    long long parsed = 0;
+    for (; index < text.size(); ++index) {
+      if (text[index] < '0' || text[index] > '9') return false;
+      parsed = parsed * 10 + (text[index] - '0');
+    }
+    value = negative ? -parsed : parsed;
+    return true;
+  }
+
 } // namespace
+
+void CookieJar::ensureLoadedLocked() const {
+  if (_loaded) return;
+  _loaded = true;
+  const std::string path = persistPath();
+  if (path.empty()) return;
+  std::ifstream file(path);
+  if (!file) return;
+  const auto now = std::chrono::system_clock::now();
+  std::string line;
+  bool headerSeen = false;
+  while (std::getline(file, line)) {
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    if (!headerSeen) {
+      if (line == "# nitro-networking cookies v1") headerSeen = true;
+      continue;
+    }
+    if (line.empty() || line[0] == '#') continue;
+    std::vector<std::string> fields;
+    size_t start = 0;
+    while (start <= line.size()) {
+      const auto tab = line.find('\t', start);
+      const auto end = tab == std::string::npos ? line.size() : tab;
+      fields.push_back(unescapeField(line.substr(start, end - start)));
+      if (tab == std::string::npos) break;
+      start = tab + 1;
+    }
+    if (fields.size() != 9) continue;
+    StoredCookie cookie;
+    cookie.domain = fields[0];
+    cookie.hostOnly = fields[1] == "1";
+    cookie.path = fields[2];
+    cookie.secure = fields[3] == "1";
+    cookie.httpOnly = fields[4] == "1";
+    cookie.sameSite = static_cast<SameSite>(sameSiteValue(fields[5]));
+    long long expiresSeconds = 0;
+    if (!parseInt64(fields[6], expiresSeconds)) continue;
+    if (expiresSeconds != 0) {
+      cookie.hasExpiry = true;
+      cookie.expires = std::chrono::system_clock::time_point(std::chrono::seconds(expiresSeconds));
+      if (cookie.expires <= now) continue;
+    }
+    cookie.name = fields[7];
+    cookie.value = fields[8];
+    if (!isCookieName(cookie.name) || !isCookieValue(cookie.value) || cookie.domain.empty()) continue;
+    cookie.sequence = _nextSequence++;
+    _cookies.push_back(std::move(cookie));
+  }
+}
+
+bool CookieJar::saveLocked() const {
+  const std::string path = persistPath();
+  if (path.empty()) return false;
+  std::error_code error;
+  const auto parent = std::filesystem::path(path).parent_path();
+  if (!parent.empty()) std::filesystem::create_directories(parent, error);
+  std::ostringstream output;
+  output << "# nitro-networking cookies v1\n";
+  for (const StoredCookie& cookie : _cookies) {
+    long long expiresSeconds = 0;
+    if (cookie.hasExpiry) {
+      expiresSeconds = std::chrono::duration_cast<std::chrono::seconds>(
+                           cookie.expires.time_since_epoch())
+                           .count();
+    }
+    output << escapeField(cookie.domain) << '\t' << (cookie.hostOnly ? '1' : '0') << '\t'
+           << escapeField(cookie.path) << '\t' << (cookie.secure ? '1' : '0') << '\t'
+           << (cookie.httpOnly ? '1' : '0') << '\t'
+           << sameSiteName(static_cast<int>(cookie.sameSite)) << '\t' << expiresSeconds << '\t'
+           << escapeField(cookie.name) << '\t' << escapeField(cookie.value) << '\n';
+  }
+  const std::string temporary = path + ".tmp";
+  {
+    std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
+    if (!file) return false;
+    const std::string content = output.str();
+    file.write(content.data(), static_cast<std::streamsize>(content.size()));
+    if (!file) return false;
+  }
+  std::filesystem::rename(temporary, path, error);
+  if (error) {
+    std::filesystem::remove(temporary, error);
+    return false;
+  }
+  return true;
+}
 
 void CookieJar::storeFromSetCookie(const std::string& requestHost, bool requestTls, const std::string& requestPath,
                                    const std::string& setCookie) {
@@ -396,11 +679,14 @@ void CookieJar::storeFromSetCookie(const std::string& requestHost, bool requestT
     if (!domainMatchesRequest(host, domain)) return;
     if (isIpHost(host)) {
       if (host != domain) return;
-    } else if (!isIpHost(domain) && domain.find('.') == std::string::npos && domain != host) {
-      // Reject obvious TLD supercookies; a full Public Suffix List is not bundled.
-      return;
+    } else if (!isIpHost(domain) && isPublicSuffix(domain)) {
+      // A public suffix is not registrable as a cookie Domain. When it equals
+      // the request host, RFC 6265 treats the cookie as host-only.
+      if (domain != host) return;
+      hasDomain = false;
     }
-    cookie.domain = std::move(domain);
+    cookie.domain = hasDomain ? std::move(domain) : host;
+    cookie.hostOnly = !hasDomain;
   } else {
     cookie.domain = host;
   }
@@ -410,9 +696,11 @@ void CookieJar::storeFromSetCookie(const std::string& requestHost, bool requestT
   if (hasMaxAge) {
     if (maxAge <= 0) {
       std::lock_guard<std::mutex> lock(_mutex);
+      ensureLoadedLocked();
       std::erase_if(_cookies, [&](const StoredCookie& existing) {
         return existing.name == cookie.name && existing.domain == cookie.domain && existing.path == cookie.path;
       });
+      saveLocked();
       return;
     }
     const long long maxSeconds = 10LL * 365 * 24 * 60 * 60;
@@ -422,9 +710,11 @@ void CookieJar::storeFromSetCookie(const std::string& requestHost, bool requestT
   } else if (hasExpires) {
     if (expires <= now) {
       std::lock_guard<std::mutex> lock(_mutex);
+      ensureLoadedLocked();
       std::erase_if(_cookies, [&](const StoredCookie& existing) {
         return existing.name == cookie.name && existing.domain == cookie.domain && existing.path == cookie.path;
       });
+      saveLocked();
       return;
     }
     cookie.hasExpiry = true;
@@ -432,6 +722,7 @@ void CookieJar::storeFromSetCookie(const std::string& requestHost, bool requestT
   }
 
   std::lock_guard<std::mutex> lock(_mutex);
+  ensureLoadedLocked();
   std::erase_if(_cookies, [&](const StoredCookie& existing) {
     if (existing.hasExpiry && existing.expires <= now) return true;
     return existing.name == cookie.name && existing.domain == cookie.domain && existing.path == cookie.path;
@@ -447,6 +738,7 @@ void CookieJar::storeFromSetCookie(const std::string& requestHost, bool requestT
                                    });
     _cookies.erase(oldest);
   }
+  saveLocked();
 }
 
 std::string CookieJar::cookieHeader(const std::string& requestHost, bool requestTls,
@@ -457,9 +749,12 @@ std::string CookieJar::cookieHeader(const std::string& requestHost, bool request
   const auto now = std::chrono::system_clock::now();
 
   std::lock_guard<std::mutex> lock(_mutex);
+  ensureLoadedLocked();
+  const size_t before = _cookies.size();
   std::erase_if(_cookies, [&](const StoredCookie& cookie) {
     return cookie.hasExpiry && cookie.expires <= now;
   });
+  if (_cookies.size() != before) saveLocked();
 
   std::vector<const StoredCookie*> matches;
   for (const StoredCookie& cookie : _cookies) {
@@ -484,7 +779,9 @@ std::string CookieJar::cookieHeader(const std::string& requestHost, bool request
 
 void CookieJar::clear() {
   std::lock_guard<std::mutex> lock(_mutex);
+  ensureLoadedLocked();
   _cookies.clear();
+  saveLocked();
 }
 
 CookieJar& cookieJar() {

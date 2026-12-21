@@ -57,6 +57,20 @@ set(NITRO_NETWORKING_HARMONY_GENERATED "${NITRO_NETWORKING}/nitrogen/generated/h
 set(NITRO_UI_DEV_HARMONY_GENERATED "${NITRO_UI_DEV}/nitrogen/generated/harmony/c++")
 set(NITRO_NETWORKING_TRANSPORT "${NITRO_NETWORKING}/third-party")
 set(NITRO_FETCH "${NITRO_NETWORKING_TRANSPORT}/nitro-fetch")
+set(NITRO_BROTLI "${NITRO_NETWORKING_TRANSPORT}/brotli")
+# Decoder-only subset of google/brotli v1.1.0 (MIT) used by HttpDecoding.
+set(NITRO_BROTLI_SOURCES
+  "${NITRO_BROTLI}/common/constants.c"
+  "${NITRO_BROTLI}/common/context.c"
+  "${NITRO_BROTLI}/common/dictionary.c"
+  "${NITRO_BROTLI}/common/platform.c"
+  "${NITRO_BROTLI}/common/shared_dictionary.c"
+  "${NITRO_BROTLI}/common/transform.c"
+  "${NITRO_BROTLI}/dec/bit_reader.c"
+  "${NITRO_BROTLI}/dec/decode.c"
+  "${NITRO_BROTLI}/dec/huffman.c"
+  "${NITRO_BROTLI}/dec/state.c"
+)
 
 # MMKV core (Tencent/MMKV v2.4.2) cross compiled for OpenHarmony.
 set(NITRO_MMKV_CORE "${NITRO_MMKV}/third-party/mmkv/Core")
@@ -108,6 +122,14 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/cacert_pem.cpp" "
 namespace margelo::nitro::nitrofetchwebsockets {
 extern const char kCacertPemData[] = R\"CACERT(${CA_BUNDLE})CACERT\";
 extern const unsigned int kCacertPemLen = sizeof(kCacertPemData) - 1;
+}
+")
+
+file(READ "${NITRO_NETWORKING_TRANSPORT}/psl/public_suffix_list.dat" PSL_DATA)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/psl_data.cpp" "
+namespace margelo::nitro::networking::harmony::http {
+extern const char kPublicSuffixListData[] = R\"PSL(${PSL_DATA})PSL\";
+extern const unsigned int kPublicSuffixListLen = sizeof(kPublicSuffixListData) - 1;
 }
 ")
 
@@ -209,7 +231,9 @@ add_library(nitroui SHARED
   "${NITRO_NETWORKING}/harmony/src/main/cpp/WebSocketRuntime.cpp"
   "${NITRO_FETCH}/WebSocketConnection.cpp"
   "${NITRO_FETCH}/LwsContext.cpp"
+  ${NITRO_BROTLI_SOURCES}
   "${CMAKE_CURRENT_BINARY_DIR}/cacert_pem.cpp"
+  "${CMAKE_CURRENT_BINARY_DIR}/psl_data.cpp"
   "${NITRO_UI_DEV_HARMONY_GENERATED}/HybridDevBundlesSpecClass.cpp"
   "${NITRO_UI_DEV_HARMONY_GENERATED}/HybridDevErrorsSpecClass.cpp"
   "${NITRO_UI_DEV_HARMONY_GENERATED}/HybridDevLoadingViewSpecClass.cpp"
@@ -256,6 +280,7 @@ target_include_directories(nitroui PRIVATE
   "${NITRO_NETWORKING}/harmony/src/main/cpp"
   "${NITRO_NETWORKING_HARMONY_GENERATED}"
   "${NITRO_FETCH}"
+  "${NITRO_BROTLI}/include"
   "${NITRO_NETWORKING_TRANSPORT}/libwebsockets/include"
   "${CMAKE_CURRENT_BINARY_DIR}/networking-libwebsockets"
   "${NITRO_NETWORKING_TRANSPORT}/mbedtls/include"

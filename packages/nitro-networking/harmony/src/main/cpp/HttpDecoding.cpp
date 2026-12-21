@@ -1,10 +1,12 @@
 #include "HttpDecoding.hpp"
 
+#include <brotli/decode.h>
 #include <zlib.h>
 
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <cstring>
 #include <limits>
 #include <stdexcept>
 
@@ -35,7 +37,15 @@ namespace {
   constexpr size_t kMaxContentCodings = 16;
 
   const char* codingName(ContentCoding coding) {
-    return coding == ContentCoding::Gzip ? "gzip" : "deflate";
+    switch (coding) {
+      case ContentCoding::Gzip:
+        return "gzip";
+      case ContentCoding::Deflate:
+        return "deflate";
+      case ContentCoding::Brotli:
+        return "brotli";
+    }
+    return "unknown";
   }
 
 } // namespace
@@ -56,8 +66,7 @@ std::vector<ContentCoding> parseContentEncoding(const std::string& headerValue) 
       } else if (token == "deflate") {
         codings.push_back(ContentCoding::Deflate);
       } else if (token == "br" || token == "brotli") {
-        throw std::runtime_error(
-            "Unsupported Content-Encoding: brotli is not available in this build.");
+        codings.push_back(ContentCoding::Brotli);
       } else {
         throw std::runtime_error("Unsupported Content-Encoding: " + token);
       }
@@ -73,20 +82,29 @@ struct ContentDecoder::Impl {
     explicit Stage(ContentCoding value) : coding(value), input(16 * 1024) {}
 
     ~Stage() {
-      if (initialized) zlibEnd();
-    }
-
-    void zlibEnd() {
-      inflateEnd(&stream);
-      initialized = false;
+      if (initialized) {
+        if (coding == ContentCoding::Brotli) {
+          if (brotli != nullptr) BrotliDecoderDestroyInstance(brotli);
+        } else {
+          inflateEnd(&stream);
+        }
+        initialized = false;
+      }
     }
 
     ContentCoding coding;
     z_stream stream{};
+    BrotliDecoderState* brotli = nullptr;
     bool initialized = false;
     bool finished = false;
     bool upstreamEof = false;
+    // Set after gzip reaches Z_STREAM_END: the next bytes may start another
+    // concatenated gzip member.
+    bool gzipEnd = false;
     std::vector<uint8_t> input;
+    // Shared input cursor (brotli uses this directly, zlib mirrors stream fields).
+    uint8_t* nextIn = nullptr;
+    size_t availIn = 0;
   };
 
   explicit Impl(std::vector<ContentCoding> headerOrder) {
@@ -101,6 +119,15 @@ struct ContentDecoder::Impl {
   }
 
   void initialize(Stage& stage, size_t index, const RawReader& rawReader) {
+    if (stage.coding == ContentCoding::Brotli) {
+      stage.brotli = BrotliDecoderCreateInstance(nullptr, nullptr, nullptr);
+      if (stage.brotli == nullptr) {
+        throw std::runtime_error("Could not initialize brotli response decoding.");
+      }
+      stage.initialized = true;
+      return;
+    }
+
     size_t got = 0;
     const size_t initialWanted = stage.coding == ContentCoding::Deflate ? 2 : 1;
     while (got < initialWanted && stage.input.size() > got) {
@@ -127,8 +154,40 @@ struct ContentDecoder::Impl {
                                " response decoding.");
     }
     stage.initialized = true;
-    stage.stream.next_in = stage.input.data();
-    stage.stream.avail_in = static_cast<uInt>(got);
+    stage.nextIn = stage.input.data();
+    stage.availIn = got;
+    stage.stream.next_in = stage.nextIn;
+    stage.stream.avail_in = static_cast<uInt>(stage.availIn);
+  }
+
+  void syncZlibInput(Stage& stage) {
+    stage.stream.next_in = stage.nextIn;
+    stage.stream.avail_in = static_cast<uInt>(stage.availIn);
+  }
+
+  void readZlibInput(Stage& stage) {
+    stage.nextIn = stage.stream.next_in;
+    stage.availIn = stage.stream.avail_in;
+  }
+
+  // Ensures at least two bytes are buffered for the gzip member header check,
+  // compacting any leftover bytes to the start of the stage buffer.
+  void ensureGzipLookahead(Stage& stage, size_t index, const RawReader& rawReader) {
+    while (stage.availIn < 2 && !stage.upstreamEof) {
+      if (stage.availIn > 0 && stage.nextIn != stage.input.data()) {
+        std::memmove(stage.input.data(), stage.nextIn, stage.availIn);
+      }
+      uint8_t* destination = stage.input.data() + stage.availIn;
+      const size_t space = stage.input.size() - stage.availIn;
+      const size_t count = fill(index, destination, space, rawReader);
+      stage.nextIn = stage.input.data();
+      if (count == 0) {
+        stage.upstreamEof = true;
+        break;
+      }
+      stage.availIn += count;
+    }
+    syncZlibInput(stage);
   }
 
   [[noreturn]] void throwDecodeError(const Stage& stage, int result) const {
@@ -146,41 +205,107 @@ struct ContentDecoder::Impl {
     throw std::runtime_error(message);
   }
 
+  size_t pumpBrotli(Stage& stage, size_t index, uint8_t* out, size_t maxSize, const RawReader& rawReader) {
+    const size_t outputLimit = std::min<size_t>(maxSize, std::numeric_limits<uInt>::max());
+    for (;;) {
+      if (stage.finished) return 0;
+      if (stage.availIn == 0 && !stage.upstreamEof) {
+        const size_t count = fill(index, stage.input.data(), stage.input.size(), rawReader);
+        if (count == 0) {
+          stage.upstreamEof = true;
+        } else {
+          stage.nextIn = stage.input.data();
+          stage.availIn = count;
+        }
+      }
+
+      size_t availableOut = outputLimit;
+      uint8_t* nextOut = out;
+      const uint8_t* brotliNextIn = stage.nextIn;
+      const BrotliDecoderResult result = BrotliDecoderDecompressStream(
+          stage.brotli, &stage.availIn, &brotliNextIn, &availableOut, &nextOut, nullptr);
+      stage.nextIn = const_cast<uint8_t*>(brotliNextIn);
+      const size_t produced = outputLimit - availableOut;
+      if (result == BROTLI_DECODER_RESULT_SUCCESS) {
+        stage.finished = true;
+        return produced;
+      }
+      if (result == BROTLI_DECODER_RESULT_NEEDS_MORE_OUTPUT) {
+        if (produced > 0) return produced;
+        if (stage.availIn == 0 && !stage.upstreamEof) continue;
+        throw std::runtime_error("Compressed response body is truncated.");
+      }
+      if (result == BROTLI_DECODER_RESULT_NEEDS_MORE_INPUT) {
+        if (produced > 0) return produced;
+        if (stage.availIn == 0 && !stage.upstreamEof) continue;
+        throw std::runtime_error("Compressed response body is truncated.");
+      }
+      throw std::runtime_error("Failed to decode brotli response body.");
+    }
+  }
+
   size_t pump(size_t index, uint8_t* out, size_t maxSize, const RawReader& rawReader) {
     Stage& stage = *stages[index];
     if (stage.finished) return 0;
     if (maxSize == 0) return 0;
     const size_t outputLimit = std::min<size_t>(maxSize, std::numeric_limits<uInt>::max());
     if (!stage.initialized) initialize(stage, index, rawReader);
+    if (stage.coding == ContentCoding::Brotli) return pumpBrotli(stage, index, out, maxSize, rawReader);
 
     for (;;) {
       if (stage.finished) return 0;
-      if (stage.stream.avail_in == 0) {
-        if (stage.upstreamEof) throw std::runtime_error("Compressed response body is truncated.");
+      if (stage.gzipEnd) {
+        ensureGzipLookahead(stage, index, rawReader);
+        if (stage.availIn == 0) {
+          // Clean end of the last gzip member.
+          stage.finished = true;
+          return 0;
+        }
+        if (stage.availIn >= 2 && stage.nextIn[0] == 0x1F && stage.nextIn[1] == 0x8B) {
+          const int reset = inflateReset(&stage.stream);
+          if (reset != Z_OK) throwDecodeError(stage, reset);
+          stage.gzipEnd = false;
+          syncZlibInput(stage);
+          // Continue inflating the next concatenated member.
+        } else {
+          throw std::runtime_error("Failed to decode gzip response body: invalid trailing data.");
+        }
+      }
+      if (stage.availIn == 0 && !stage.upstreamEof) {
         const size_t count = fill(index, stage.input.data(), stage.input.size(), rawReader);
         if (count == 0) {
           stage.upstreamEof = true;
-          throw std::runtime_error("Compressed response body is truncated.");
+        } else {
+          stage.nextIn = stage.input.data();
+          stage.availIn = count;
         }
-        stage.stream.next_in = stage.input.data();
-        stage.stream.avail_in = static_cast<uInt>(count);
+        syncZlibInput(stage);
       }
 
       const uInt inputBefore = stage.stream.avail_in;
       stage.stream.next_out = out;
       stage.stream.avail_out = static_cast<uInt>(outputLimit);
       const int result = inflate(&stage.stream, Z_NO_FLUSH);
+      readZlibInput(stage);
       const size_t produced = outputLimit - static_cast<size_t>(stage.stream.avail_out);
 
       if (result == Z_OK) {
         if (produced > 0) return produced;
         if (stage.stream.avail_in == inputBefore) {
           if (stage.stream.avail_in == 0 && !stage.upstreamEof) continue;
+          if (stage.stream.avail_in == 0 && stage.upstreamEof) {
+            throw std::runtime_error("Compressed response body is truncated.");
+          }
           throwDecodeError(stage, result);
         }
         continue;
       }
       if (result == Z_STREAM_END) {
+        if (stage.coding == ContentCoding::Gzip) {
+          stage.gzipEnd = true;
+          if (produced > 0) return produced;
+          continue;
+        }
         stage.finished = true;
         return produced;
       }

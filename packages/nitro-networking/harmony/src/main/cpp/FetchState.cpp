@@ -551,7 +551,7 @@ void runFetch(std::shared_ptr<FetchState> state, PreparedRequest request) {
             head += name + ": " + value + "\r\n";
           }
           if (!http::hasHeaderIgnoreCase(headers, "accept-encoding")) {
-            head += "Accept-Encoding: gzip, deflate\r\n";
+            head += "Accept-Encoding: gzip, deflate, br\r\n";
           }
           head += "Host: " + parsed.hostHeader + "\r\n";
           head += "Connection: keep-alive\r\n";

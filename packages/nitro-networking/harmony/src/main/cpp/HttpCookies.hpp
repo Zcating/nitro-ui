@@ -8,7 +8,9 @@
 
 namespace margelo::nitro::networking::harmony::http {
 
-// In-memory, process-wide cookie jar used by fetch and FormData downloads.
+// Process-wide cookie jar used by fetch and FormData downloads. Cookies are
+// persisted to filesDirectory()/nitro-networking/cookies.txt and loaded on
+// first use in each process.
 class CookieJar {
 public:
   // Stores one Set-Cookie field received for the given request URL parts.
@@ -36,9 +38,13 @@ private:
     uint64_t sequence = 0;
   };
 
+  void ensureLoadedLocked() const;
+  bool saveLocked() const;
+
   mutable std::mutex _mutex;
   mutable std::vector<StoredCookie> _cookies;
-  uint64_t _nextSequence = 0;
+  mutable uint64_t _nextSequence = 0;
+  mutable bool _loaded = false;
 };
 
 CookieJar& cookieJar();

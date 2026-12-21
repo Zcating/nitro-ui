@@ -3,6 +3,7 @@
 // react-native-nitro-fetch (MIT, see __tests__/THIRD_PARTY_LICENSES.md).
 // `nitro-ui test` starts it through `harness.servers` in app.json and forwards its port to Android devices.
 import { Buffer } from 'node:buffer'
+import { brotliCompressSync } from 'node:zlib'
 
 const port = Number(process.env.PORT ?? 9876)
 
@@ -71,6 +72,16 @@ function textBody(url: URL) {
   if (url.searchParams.has('gzip')) {
     headers.set('Content-Encoding', 'gzip')
     return new Response(Bun.gzipSync(body), { headers: headers })
+  }
+  if (url.searchParams.has('gzipMulti')) {
+    // Two concatenated gzip members, as some servers produce for streamed responses.
+    headers.set('Content-Encoding', 'gzip')
+    const middle = Math.floor(body.length / 2)
+    return new Response(Buffer.concat([Bun.gzipSync(body.subarray(0, middle)), Bun.gzipSync(body.subarray(middle))]), { headers: headers })
+  }
+  if (url.searchParams.has('brotli')) {
+    headers.set('Content-Encoding', 'br')
+    return new Response(brotliCompressSync(body), { headers: headers })
   }
   if (url.searchParams.has('chunked')) {
     // Bun sends a Content-Length for a stream that is complete up front, so each piece waits a tick.
@@ -183,6 +194,15 @@ const server = Bun.serve<SocketData>({
     if (path === '/text') return textBody(url)
     if (path === '/drip') return drip(request, url, server)
     if (path === '/drip/aborted') return Response.json({ aborted: dripAborted.get(url.searchParams.get('id') ?? '') ?? null })
+    if (path === '/cookies/set') {
+      const name = (url.searchParams.get('name') ?? 'session').replace(/[^A-Za-z0-9_-]/g, '')
+      const value = (url.searchParams.get('value') ?? '1').replace(/[^A-Za-z0-9_.-]/g, '')
+      const maxAge = Math.max(0, Number.parseInt(url.searchParams.get('maxAge') ?? '86400', 10) || 0)
+      return new Response('cookie set', {
+        headers: { 'Set-Cookie': `${name || 'session'}=${value}; Path=/; Max-Age=${maxAge}` },
+      })
+    }
+    if (path === '/cookies/get') return Response.json({ cookie: request.headers.get('cookie') ?? '' })
     if (path === '/trickle') return trickle(url)
     if (first === 'delay') return delayed(request, url, Math.min(60, Math.max(0, Number.parseInt(second ?? '0', 10) || 0)))
     return new Response('Not found', { status: 404 })

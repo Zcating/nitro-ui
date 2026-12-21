@@ -2,6 +2,9 @@
 
 #include "CaBundle.hpp"
 #include "HttpCookies.hpp"
+#if defined(NITRO_UI_OHOS)
+#include "HarmonyPlatform.hpp"
+#endif
 
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -16,14 +19,17 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cerrno>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <mutex>
 #include <stdexcept>
 #include <string_view>
+#include <thread>
 #include <unordered_map>
 #include <utility>
 
@@ -42,21 +48,73 @@ namespace {
     return std::string(buffer);
   }
 
+  std::optional<std::string> envValue(const char* name);
+
   mbedtls_x509_crt* caChain() {
     static std::once_flag once;
     static mbedtls_x509_crt chain;
-    static int parseResult = 0;
+    static std::string parseError;
     std::call_once(once, [] {
       mbedtls_x509_crt_init(&chain);
-      parseResult = mbedtls_x509_crt_parse(&chain,
-                                           reinterpret_cast<const unsigned char*>(
-                                               ::margelo::nitro::nitrofetchwebsockets::kCacertPemData),
-                                           ::margelo::nitro::nitrofetchwebsockets::kCacertPemLen + 1);
+      const int bundleResult =
+          mbedtls_x509_crt_parse(&chain,
+                                 reinterpret_cast<const unsigned char*>(
+                                     ::margelo::nitro::nitrofetchwebsockets::kCacertPemData),
+                                 ::margelo::nitro::nitrofetchwebsockets::kCacertPemLen + 1);
+      if (bundleResult < 0) {
+        parseError = "Could not parse the CA certificate bundle: " + mbedtlsError(bundleResult);
+        return;
+      }
+
+      // Additional trust anchors are appended to the bundled chain. Sources:
+      // NITRO_UI_NETWORKING_CA_BUNDLE (PEM path) and filesDirectory()/nitro-networking/cacert.pem.
+      std::vector<std::string> extraPaths;
+      if (const auto envPath = envValue("NITRO_UI_NETWORKING_CA_BUNDLE")) {
+        extraPaths.push_back(*envPath);
+      }
+#if defined(NITRO_UI_OHOS)
+      const std::string filesDir = ::margelo::nitro::harmony_runtime::filesDirectory();
+      if (!filesDir.empty()) {
+        const std::string runtimePath = filesDir + "/nitro-networking/cacert.pem";
+        if (::access(runtimePath.c_str(), R_OK) == 0) extraPaths.push_back(runtimePath);
+      }
+#endif
+      for (const auto& path : extraPaths) {
+        const int extraResult = mbedtls_x509_crt_parse_file(&chain, path.c_str());
+        if (extraResult < 0) {
+          parseError = "Could not parse CA certificates from " + path + ": " + mbedtlsError(extraResult);
+          return;
+        }
+      }
     });
-    if (parseResult < 0) {
-      throw std::runtime_error("Could not parse the CA certificate bundle: " + mbedtlsError(parseResult));
-    }
+    if (!parseError.empty()) throw std::runtime_error(parseError);
     return &chain;
+  }
+
+  struct ResolveJob {
+    std::string host;
+    std::string portText;
+    addrinfo hints{};
+    addrinfo* resolved = nullptr;
+    int status = 0;
+    int readFd = -1;
+    int writeFd = -1;
+    bool done = false;
+    bool abandoned = false;
+    std::mutex mutex;
+  };
+
+  void abandonResolve(const std::shared_ptr<ResolveJob>& job) {
+    std::lock_guard<std::mutex> lock(job->mutex);
+    job->abandoned = true;
+    if (job->resolved != nullptr) {
+      freeaddrinfo(job->resolved);
+      job->resolved = nullptr;
+    }
+    if (job->done && job->readFd >= 0) {
+      ::close(job->readFd);
+      job->readFd = -1;
+    }
   }
 
   bool startsWithIgnoreCase(std::string_view value, std::string_view prefix) {
@@ -393,7 +451,7 @@ HttpRoute resolveHttpRoute(const ParsedUrl& target, const ProxySettings& setting
   const auto proxy = proxyForUrl(target.scheme, target.host, target.port, settings);
   if (proxy) {
     route.useProxy = true;
-    route.tunnel = target.tls;
+    route.tunnel = target.tls || proxy->isSocks();
     route.proxy = *proxy;
     route.poolKey = target.originKey + (route.tunnel ? "|proxy-tunnel|" : "|proxy|") + proxy->key;
   } else {
@@ -430,7 +488,7 @@ Transport::~Transport() {
   close();
 }
 
-void Transport::close() {
+void Transport::freePrimaryTls() {
   if (_sslInitialized) {
     mbedtls_ssl_free(&_ssl);
     _sslInitialized = false;
@@ -447,11 +505,37 @@ void Transport::close() {
     mbedtls_entropy_free(&_entropy);
     _entropyInitialized = false;
   }
+}
+
+void Transport::freeOuterTls() {
+  if (_outerSslInitialized) {
+    mbedtls_ssl_free(&_outerSsl);
+    _outerSslInitialized = false;
+  }
+  if (_outerConfInitialized) {
+    mbedtls_ssl_config_free(&_outerConf);
+    _outerConfInitialized = false;
+  }
+  if (_outerDrbgInitialized) {
+    mbedtls_ctr_drbg_free(&_outerDrbg);
+    _outerDrbgInitialized = false;
+  }
+  if (_outerEntropyInitialized) {
+    mbedtls_entropy_free(&_outerEntropy);
+    _outerEntropyInitialized = false;
+  }
+}
+
+void Transport::close() {
+  freePrimaryTls();
+  freeOuterTls();
   if (_fd >= 0) {
     ::close(_fd);
     _fd = -1;
   }
   _tls = false;
+  _outerActive = false;
+  _innerActive = false;
   _buffer.clear();
   _offset = 0;
 }
@@ -522,39 +606,83 @@ int Transport::bioRecv(void* context, unsigned char* data, size_t length) {
   return MBEDTLS_ERR_NET_RECV_FAILED;
 }
 
+int Transport::tunnelBioSend(void* context, const unsigned char* data, size_t length) {
+  auto* self = static_cast<Transport*>(context);
+  if (self->isCancelled()) return MBEDTLS_ERR_NET_SEND_FAILED;
+  const int result = mbedtls_ssl_write(&self->_outerSsl, data, length);
+  if (result > 0) return result;
+  if (result == MBEDTLS_ERR_SSL_WANT_READ) return MBEDTLS_ERR_SSL_WANT_READ;
+  if (result == MBEDTLS_ERR_SSL_WANT_WRITE) return MBEDTLS_ERR_SSL_WANT_WRITE;
+  return MBEDTLS_ERR_NET_SEND_FAILED;
+}
+
+int Transport::tunnelBioRecv(void* context, unsigned char* data, size_t length) {
+  auto* self = static_cast<Transport*>(context);
+  if (self->isCancelled()) return MBEDTLS_ERR_NET_RECV_FAILED;
+  const int result = mbedtls_ssl_read(&self->_outerSsl, data, length);
+  if (result > 0) return result;
+  if (result == 0 || result == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) return 0;
+  if (result == MBEDTLS_ERR_SSL_WANT_READ) return MBEDTLS_ERR_SSL_WANT_READ;
+  if (result == MBEDTLS_ERR_SSL_WANT_WRITE) return MBEDTLS_ERR_SSL_WANT_WRITE;
+  return MBEDTLS_ERR_NET_RECV_FAILED;
+}
+
 void Transport::startTls(const std::string& host) {
-  if (caChain() == nullptr) throw std::runtime_error("CA certificates are unavailable.");
-  mbedtls_ssl_init(&_ssl);
-  _sslInitialized = true;
-  mbedtls_ssl_config_init(&_conf);
-  _confInitialized = true;
-  mbedtls_entropy_init(&_entropy);
-  _entropyInitialized = true;
-  mbedtls_ctr_drbg_init(&_drbg);
-  _drbgInitialized = true;
+  startTlsSession(host, false, false);
+}
+
+void Transport::startTlsSession(const std::string& host, bool outer, bool viaOuter) {
+  mbedtls_x509_crt* chain = caChain();
+  if (chain == nullptr) throw std::runtime_error("CA certificates are unavailable.");
+  if (outer) {
+    freeOuterTls();
+  } else {
+    freePrimaryTls();
+  }
+  mbedtls_ssl_context& ssl = outer ? _outerSsl : _ssl;
+  mbedtls_ssl_config& conf = outer ? _outerConf : _conf;
+  mbedtls_entropy_context& entropy = outer ? _outerEntropy : _entropy;
+  mbedtls_ctr_drbg_context& drbg = outer ? _outerDrbg : _drbg;
+  bool& sslInitialized = outer ? _outerSslInitialized : _sslInitialized;
+  bool& confInitialized = outer ? _outerConfInitialized : _confInitialized;
+  bool& entropyInitialized = outer ? _outerEntropyInitialized : _entropyInitialized;
+  bool& drbgInitialized = outer ? _outerDrbgInitialized : _drbgInitialized;
+
+  mbedtls_ssl_init(&ssl);
+  sslInitialized = true;
+  mbedtls_ssl_config_init(&conf);
+  confInitialized = true;
+  mbedtls_entropy_init(&entropy);
+  entropyInitialized = true;
+  mbedtls_ctr_drbg_init(&drbg);
+  drbgInitialized = true;
 
   static constexpr const char* personalization = "nitro-ui-networking";
-  int result = mbedtls_ctr_drbg_seed(&_drbg, mbedtls_entropy_func, &_entropy,
+  int result = mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &entropy,
                                      reinterpret_cast<const unsigned char*>(personalization),
                                      std::strlen(personalization));
   if (result != 0) throw std::runtime_error("Could not seed the TLS random generator: " + mbedtlsError(result));
 
-  result = mbedtls_ssl_config_defaults(&_conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
+  result = mbedtls_ssl_config_defaults(&conf, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM,
                                        MBEDTLS_SSL_PRESET_DEFAULT);
   if (result != 0) throw std::runtime_error("Could not configure TLS: " + mbedtlsError(result));
-  mbedtls_ssl_conf_authmode(&_conf, MBEDTLS_SSL_VERIFY_REQUIRED);
-  mbedtls_ssl_conf_ca_chain(&_conf, caChain(), nullptr);
-  mbedtls_ssl_conf_rng(&_conf, mbedtls_ctr_drbg_random, &_drbg);
+  mbedtls_ssl_conf_authmode(&conf, MBEDTLS_SSL_VERIFY_REQUIRED);
+  mbedtls_ssl_conf_ca_chain(&conf, chain, nullptr);
+  mbedtls_ssl_conf_rng(&conf, mbedtls_ctr_drbg_random, &drbg);
 
-  result = mbedtls_ssl_setup(&_ssl, &_conf);
+  result = mbedtls_ssl_setup(&ssl, &conf);
   if (result != 0) throw std::runtime_error("Could not create the TLS session: " + mbedtlsError(result));
-  result = mbedtls_ssl_set_hostname(&_ssl, host.c_str());
+  result = mbedtls_ssl_set_hostname(&ssl, host.c_str());
   if (result != 0) throw std::runtime_error("Could not set the TLS hostname: " + mbedtlsError(result));
-  mbedtls_ssl_set_bio(&_ssl, this, &Transport::bioSend, &Transport::bioRecv, nullptr);
+  if (viaOuter) {
+    mbedtls_ssl_set_bio(&ssl, this, &Transport::tunnelBioSend, &Transport::tunnelBioRecv, nullptr);
+  } else {
+    mbedtls_ssl_set_bio(&ssl, this, &Transport::bioSend, &Transport::bioRecv, nullptr);
+  }
 
   for (;;) {
     ensureRequestActive("performing the TLS handshake");
-    result = mbedtls_ssl_handshake(&_ssl);
+    result = mbedtls_ssl_handshake(&ssl);
     if (result == 0) break;
     if (result == MBEDTLS_ERR_SSL_WANT_READ) {
       waitSocket(POLLIN, "performing the TLS handshake");
@@ -571,14 +699,81 @@ void Transport::startTls(const std::string& host) {
 
 void Transport::openSocket(const std::string& host, int port) {
   ensureRequestActive("connecting");
-  addrinfo hints{};
-  hints.ai_family = AF_UNSPEC;
-  hints.ai_socktype = SOCK_STREAM;
+  int fds[2] = {-1, -1};
+  if (::pipe(fds) != 0) {
+    throw std::runtime_error(std::string("Could not create the resolver pipe: ") + std::strerror(errno));
+  }
+  fcntl(fds[0], F_SETFD, FD_CLOEXEC);
+  fcntl(fds[1], F_SETFD, FD_CLOEXEC);
+
+  auto job = std::make_shared<ResolveJob>();
+  job->host = host;
+  job->portText = std::to_string(port);
+  job->hints.ai_family = AF_UNSPEC;
+  job->hints.ai_socktype = SOCK_STREAM;
+  job->readFd = fds[0];
+  job->writeFd = fds[1];
+
+  std::thread([job] {
+    addrinfo* result = nullptr;
+    const int status = getaddrinfo(job->host.c_str(), job->portText.c_str(), &job->hints, &result);
+    std::lock_guard<std::mutex> lock(job->mutex);
+    job->resolved = result;
+    job->status = status;
+    job->done = true;
+    if (job->writeFd >= 0) {
+      const char ready = 1;
+      const ssize_t ignored = ::write(job->writeFd, &ready, 1);
+      (void)ignored;
+      ::close(job->writeFd);
+      job->writeFd = -1;
+    }
+    if (job->abandoned) {
+      if (job->resolved != nullptr) {
+        freeaddrinfo(job->resolved);
+        job->resolved = nullptr;
+      }
+      if (job->readFd >= 0) {
+        ::close(job->readFd);
+        job->readFd = -1;
+      }
+    }
+  }).detach();
+
   addrinfo* resolved = nullptr;
-  const std::string portText = std::to_string(port);
-  const int gai = getaddrinfo(host.c_str(), portText.c_str(), &hints, &resolved);
-  if (gai != 0) {
-    throw std::runtime_error("Could not resolve host \"" + host + "\": " + gai_strerror(gai));
+  int gai = 0;
+  try {
+    for (;;) {
+      waitFd(fds[0], POLLIN, "resolving host", false);
+      char ready = 0;
+      const ssize_t count = ::read(fds[0], &ready, 1);
+      if (count > 0) break;
+      if (count < 0 && errno == EINTR) continue;
+      if (count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) continue;
+      // The helper closed the pipe without a result.
+      break;
+    }
+  } catch (...) {
+    abandonResolve(job);
+    throw;
+  }
+
+  {
+    std::lock_guard<std::mutex> lock(job->mutex);
+    resolved = job->resolved;
+    job->resolved = nullptr;
+    gai = job->status;
+    job->abandoned = true;
+    if (job->readFd >= 0) {
+      ::close(job->readFd);
+      job->readFd = -1;
+    }
+  }
+
+  if (gai != 0 || resolved == nullptr) {
+    if (resolved != nullptr) freeaddrinfo(resolved);
+    const std::string detail = gai != 0 ? gai_strerror(gai) : "no usable address";
+    throw std::runtime_error("Could not resolve host \"" + host + "\": " + detail);
   }
   ensureRequestActive("connecting");
 
@@ -647,13 +842,132 @@ void Transport::connect(const ParsedUrl& url) {
   }
 }
 
+void Transport::readExactRaw(uint8_t* out, size_t size, const char* stage) {
+  size_t received = 0;
+  while (received < size) {
+    if (_offset < _buffer.size()) {
+      const size_t available = _buffer.size() - _offset;
+      const size_t count = std::min(size - received, available);
+      std::memcpy(out + received, _buffer.data() + _offset, count);
+      _offset += count;
+      received += count;
+      if (_offset >= _buffer.size()) {
+        _buffer.clear();
+        _offset = 0;
+      }
+      continue;
+    }
+    ensureRequestActive(stage);
+    const size_t count = readFromTransport(out + received, size - received);
+    if (count == 0) throw std::runtime_error("The proxy closed the connection during the SOCKS5 handshake.");
+    received += count;
+  }
+}
+
+void Transport::socks5Connect(const ParsedUrl& url, const ProxyEndpoint& proxy) {
+  const bool wantsCredentials = proxy.hasCredentials();
+  std::vector<uint8_t> greeting;
+  greeting.push_back(0x05);
+  greeting.push_back(wantsCredentials ? 0x02 : 0x01);
+  greeting.push_back(0x00);
+  if (wantsCredentials) greeting.push_back(0x02);
+  writeAll(greeting.data(), greeting.size());
+
+  uint8_t methodReply[2] = {};
+  readExactRaw(methodReply, sizeof(methodReply), "negotiating with the SOCKS5 proxy");
+  if (methodReply[0] != 0x05) throw std::runtime_error("Invalid SOCKS5 proxy greeting.");
+  if (methodReply[1] == 0xFF) throw std::runtime_error("SOCKS5 proxy rejected all authentication methods.");
+  if (methodReply[1] == 0x02) {
+    if (!wantsCredentials) throw std::runtime_error("SOCKS5 proxy requested username/password authentication.");
+    if (proxy.username.size() > 255 || proxy.password.size() > 255) {
+      throw std::runtime_error("SOCKS5 proxy credentials are too long.");
+    }
+    std::vector<uint8_t> auth;
+    auth.push_back(0x01);
+    auth.push_back(static_cast<uint8_t>(proxy.username.size()));
+    auth.insert(auth.end(), proxy.username.begin(), proxy.username.end());
+    auth.push_back(static_cast<uint8_t>(proxy.password.size()));
+    auth.insert(auth.end(), proxy.password.begin(), proxy.password.end());
+    writeAll(auth.data(), auth.size());
+    uint8_t authReply[2] = {};
+    readExactRaw(authReply, sizeof(authReply), "authenticating with the SOCKS5 proxy");
+    if (authReply[0] != 0x01 || authReply[1] != 0x00) {
+      throw std::runtime_error("SOCKS5 proxy authentication failed.");
+    }
+  } else if (methodReply[1] != 0x00) {
+    throw std::runtime_error("SOCKS5 proxy selected an unsupported authentication method.");
+  }
+
+  std::vector<uint8_t> request;
+  request.push_back(0x05);
+  request.push_back(0x01); // CONNECT
+  request.push_back(0x00);
+  in_addr ipv4{};
+  in6_addr ipv6{};
+  if (inet_pton(AF_INET, url.host.c_str(), &ipv4) == 1) {
+    request.push_back(0x01);
+    const auto* bytes = reinterpret_cast<const uint8_t*>(&ipv4);
+    request.insert(request.end(), bytes, bytes + 4);
+  } else if (inet_pton(AF_INET6, url.host.c_str(), &ipv6) == 1) {
+    request.push_back(0x04);
+    const auto* bytes = reinterpret_cast<const uint8_t*>(&ipv6);
+    request.insert(request.end(), bytes, bytes + 16);
+  } else {
+    if (url.host.empty() || url.host.size() > 255) {
+      throw std::runtime_error("SOCKS5 target host name is invalid.");
+    }
+    request.push_back(0x03);
+    request.push_back(static_cast<uint8_t>(url.host.size()));
+    request.insert(request.end(), url.host.begin(), url.host.end());
+  }
+  request.push_back(static_cast<uint8_t>((url.port >> 8) & 0xFF));
+  request.push_back(static_cast<uint8_t>(url.port & 0xFF));
+  writeAll(request.data(), request.size());
+
+  uint8_t replyHead[4] = {};
+  readExactRaw(replyHead, sizeof(replyHead), "connecting through the SOCKS5 proxy");
+  if (replyHead[0] != 0x05) throw std::runtime_error("Invalid SOCKS5 proxy reply.");
+  if (replyHead[1] != 0x00) {
+    throw std::runtime_error("SOCKS5 proxy CONNECT failed with status " + std::to_string(replyHead[1]) + ".");
+  }
+  size_t addressLength = 0;
+  if (replyHead[3] == 0x01) {
+    addressLength = 4;
+  } else if (replyHead[3] == 0x04) {
+    addressLength = 16;
+  } else if (replyHead[3] == 0x03) {
+    uint8_t length = 0;
+    readExactRaw(&length, 1, "connecting through the SOCKS5 proxy");
+    addressLength = length;
+  } else {
+    throw std::runtime_error("Invalid SOCKS5 proxy reply address type.");
+  }
+  std::vector<uint8_t> discard(addressLength + 2);
+  if (!discard.empty()) readExactRaw(discard.data(), discard.size(), "connecting through the SOCKS5 proxy");
+}
+
 void Transport::connectViaProxy(const ParsedUrl& url, const ProxyEndpoint& proxy, bool tunnel) {
   close();
   ensureRequestActive("connecting");
   openSocket(proxy.host, proxy.port);
   try {
-    if (tunnel) {
+    if (proxy.isSocks()) {
       _tls = false;
+      socks5Connect(url, proxy);
+      if (url.tls) {
+        _tls = true;
+        startTls(url.host);
+      }
+      return;
+    }
+
+    _tls = false;
+    if (proxy.isTls()) {
+      startTlsSession(proxy.host, true, false);
+      _outerActive = true;
+      _tls = true;
+    }
+    if (tunnel) {
       const std::string targetAuthority =
           (url.host.find(':') != std::string::npos ? "[" + url.host + "]" : url.host) + ":" +
           std::to_string(url.port);
@@ -676,9 +990,9 @@ void Transport::connectViaProxy(const ParsedUrl& url, const ProxyEndpoint& proxy
       _buffer.clear();
       _offset = 0;
       _tls = true;
-      startTls(url.host);
-    } else {
-      _tls = false;
+      const bool overProxyTls = proxy.isTls();
+      startTlsSession(url.host, false, overProxyTls);
+      _innerActive = overProxyTls;
     }
   } catch (...) {
     close();
@@ -695,7 +1009,7 @@ void Transport::writeAll(const uint8_t* bytes, size_t size) {
   while (written < size) {
     ensureRequestActive("sending the request");
     if (_tls) {
-      const int result = mbedtls_ssl_write(&_ssl, bytes + written, size - written);
+      const int result = mbedtls_ssl_write(&activeTls(), bytes + written, size - written);
       if (result > 0) {
         written += static_cast<size_t>(result);
         continue;
@@ -729,7 +1043,7 @@ size_t Transport::readFromTransport(uint8_t* out, size_t maxSize) {
   for (;;) {
     ensureRequestActive("reading the response");
     if (_tls) {
-      const int result = mbedtls_ssl_read(&_ssl, out, maxSize);
+      const int result = mbedtls_ssl_read(&activeTls(), out, maxSize);
       if (result > 0) return static_cast<size_t>(result);
       if (result == 0 || result == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY || result == MBEDTLS_ERR_SSL_CONN_EOF) return 0;
       if (result == MBEDTLS_ERR_SSL_WANT_READ) {
@@ -826,7 +1140,7 @@ void Transport::resetForRequest(const std::atomic<bool>* cancelled, std::chrono:
 bool Transport::verifyIdleAlive() {
   if (_fd < 0) return false;
   if (hasBufferedBytes()) return false;
-  if (_tls && _sslInitialized && mbedtls_ssl_check_pending(&_ssl) != 0) return false;
+  if (_tls && (_sslInitialized || _outerSslInitialized) && mbedtls_ssl_check_pending(&activeTls()) != 0) return false;
   for (;;) {
     pollfd descriptor{_fd, POLLIN, 0};
     const int result = ::poll(&descriptor, 1, 0);
@@ -1098,7 +1412,7 @@ GetResult requestWithStatus(const std::string& method, const std::string& url, c
           if (route.proxy.hasAuthorization()) request += "Proxy-Authorization: " + route.proxy.authorization + "\r\n";
         }
         request += "Accept: */*\r\n";
-        request += "Accept-Encoding: gzip, deflate\r\n";
+        request += "Accept-Encoding: gzip, deflate, br\r\n";
         if (sendsBody) {
           if (!currentContentType.empty()) request += "Content-Type: " + currentContentType + "\r\n";
           request += "Content-Length: " + std::to_string(currentBody.size()) + "\r\n";

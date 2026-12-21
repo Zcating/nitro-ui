@@ -9,13 +9,13 @@
 
 namespace margelo::nitro::networking::harmony::http {
 
-enum class ContentCoding { Gzip, Deflate };
+enum class ContentCoding { Gzip, Deflate, Brotli };
 
-// Parses Content-Encoding in application order. Throws for brotli and unknown codings.
+// Parses Content-Encoding in application order. Throws for unknown codings.
 std::vector<ContentCoding> parseContentEncoding(const std::string& headerValue);
 
-// Streaming gzip/deflate decoder. Header order is reversed internally so the
-// outermost applied coding is decoded first.
+// Streaming gzip/deflate/brotli decoder. Header order is reversed internally so
+// the outermost applied coding is decoded first.
 class ContentDecoder {
 public:
   using RawReader = std::function<size_t(uint8_t*, size_t)>;

@@ -5,8 +5,10 @@
 #include <cctype>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <stdexcept>
 #include <string_view>
+#include <sys/socket.h>
 
 namespace margelo::nitro::networking::harmony::http {
 namespace {
@@ -61,11 +63,29 @@ namespace {
     return true;
   }
 
-  bool isIpAddress(const std::string& host) {
-    in_addr ipv4{};
-    if (inet_pton(AF_INET, host.c_str(), &ipv4) == 1) return true;
-    in6_addr ipv6{};
-    return inet_pton(AF_INET6, host.c_str(), &ipv6) == 1;
+  bool parseIpAddress(const std::string& host, int& family, unsigned char* bytes) {
+    if (inet_pton(AF_INET, host.c_str(), bytes) == 1) {
+      family = AF_INET;
+      return true;
+    }
+    if (inet_pton(AF_INET6, host.c_str(), bytes) == 1) {
+      family = AF_INET6;
+      return true;
+    }
+    return false;
+  }
+
+  bool prefixMatches(const unsigned char* network, const unsigned char* address, int prefixLength) {
+    const int fullBytes = prefixLength / 8;
+    const int remainingBits = prefixLength % 8;
+    for (int index = 0; index < fullBytes; ++index) {
+      if (network[index] != address[index]) return false;
+    }
+    if (remainingBits > 0) {
+      const unsigned char mask = static_cast<unsigned char>(0xFFu << (8 - remainingBits));
+      if ((network[fullBytes] & mask) != (address[fullBytes] & mask)) return false;
+    }
+    return true;
   }
 
   std::string normalizeHost(std::string host) {
@@ -146,10 +166,19 @@ ProxyEndpoint parseProxyUrl(const std::string& raw, const std::string& envName) 
   if (trimmed.empty()) throw std::runtime_error(envName + " is empty.");
 
   size_t authorityStart = 0;
+  ProxyEndpoint endpoint;
   const auto schemeEnd = trimmed.find("://");
   if (schemeEnd != std::string::npos) {
     const std::string scheme = lowerAscii(trimmed.substr(0, schemeEnd));
-    if (scheme != "http") throw std::runtime_error("Unsupported proxy scheme in " + envName + ".");
+    if (scheme == "http") {
+      endpoint.kind = ProxyKind::Http;
+    } else if (scheme == "https") {
+      endpoint.kind = ProxyKind::Https;
+    } else if (scheme == "socks5" || scheme == "socks5h") {
+      endpoint.kind = ProxyKind::Socks5;
+    } else {
+      throw std::runtime_error("Unsupported proxy scheme in " + envName + ".");
+    }
     authorityStart = schemeEnd + 3;
   } else if (trimmed.find(':') == 0 || trimmed.find('/') == 0) {
     throw std::runtime_error("Invalid proxy URL in " + envName + ".");
@@ -159,7 +188,6 @@ ProxyEndpoint parseProxyUrl(const std::string& raw, const std::string& envName) 
       authorityStart, authorityEnd == std::string::npos ? std::string::npos : authorityEnd - authorityStart);
   if (authority.empty()) throw std::runtime_error("Invalid proxy URL in " + envName + ".");
 
-  ProxyEndpoint endpoint;
   const auto at = authority.rfind('@');
   if (at != std::string::npos) {
     const std::string userInfo = authority.substr(0, at);
@@ -167,7 +195,11 @@ ProxyEndpoint parseProxyUrl(const std::string& raw, const std::string& envName) 
     const auto colon = userInfo.find(':');
     const std::string user = percentDecode(colon == std::string::npos ? userInfo : userInfo.substr(0, colon));
     const std::string password = colon == std::string::npos ? std::string() : percentDecode(userInfo.substr(colon + 1));
-    endpoint.authorization = "Basic " + base64Encode(user + ":" + password);
+    endpoint.username = user;
+    endpoint.password = password;
+    if (endpoint.kind != ProxyKind::Socks5) {
+      endpoint.authorization = "Basic " + base64Encode(user + ":" + password);
+    }
   }
   if (authority.empty()) throw std::runtime_error("Invalid proxy URL in " + envName + ".");
 
@@ -201,14 +233,20 @@ ProxyEndpoint parseProxyUrl(const std::string& raw, const std::string& envName) 
     if (!isValidHostText(endpoint.host)) throw std::runtime_error("Invalid proxy URL in " + envName + ".");
   }
 
-  endpoint.port = 80;
+  const int defaultPort = endpoint.kind == ProxyKind::Https ? 443
+                          : endpoint.kind == ProxyKind::Socks5 ? 1080
+                                                               : 80;
+  endpoint.port = defaultPort;
   if (!portText.empty() && !parsePortText(portText, endpoint.port)) {
     throw std::runtime_error("Invalid proxy port in " + envName + ".");
   }
 
   const std::string hostPart = ipv6 ? "[" + endpoint.host + "]" : endpoint.host;
-  endpoint.hostHeader = endpoint.port == 80 ? hostPart : hostPart + ":" + std::to_string(endpoint.port);
-  endpoint.key = hostPart + ":" + std::to_string(endpoint.port);
+  endpoint.hostHeader = endpoint.port == defaultPort ? hostPart : hostPart + ":" + std::to_string(endpoint.port);
+  const char* schemeName = endpoint.kind == ProxyKind::Https ? "https"
+                           : endpoint.kind == ProxyKind::Socks5 ? "socks5"
+                                                                : "http";
+  endpoint.key = std::string(schemeName) + "://" + hostPart + ":" + std::to_string(endpoint.port);
   return endpoint;
 }
 
@@ -221,45 +259,82 @@ std::vector<NoProxyRule> parseNoProxy(const std::string& raw) {
     std::string token = trim(raw.substr(start, end - start));
     if (!token.empty()) {
       if (token == "*") {
-        rules.push_back(NoProxyRule{true, {}, 0});
+        rules.push_back(NoProxyRule{true, {}, 0, false, 0, 0});
       } else {
         const auto schemeEnd = token.find("://");
         if (schemeEnd != std::string::npos) token = token.substr(schemeEnd + 3);
+        bool handled = false;
         const auto slash = token.find('/');
-        if (slash != std::string::npos) token = token.substr(0, slash);
-
-        bool valid = !token.empty();
-        std::string host;
-        int port = 0;
-        if (valid && token[0] == '[') {
-          const auto bracket = token.find(']');
-          if (bracket == std::string::npos) {
-            valid = false;
-          } else {
-            host = token.substr(1, bracket - 1);
-            const std::string suffix = token.substr(bracket + 1);
-            if (!suffix.empty()) {
-              if (suffix[0] != ':' || !parsePortText(suffix.substr(1), port)) valid = false;
+        if (slash != std::string::npos) {
+          const std::string left = token.substr(0, slash);
+          const std::string right = token.substr(slash + 1);
+          std::string literal = left;
+          if (literal.size() >= 2 && literal.front() == '[' && literal.back() == ']') {
+            literal = literal.substr(1, literal.size() - 2);
+          }
+          int family = 0;
+          unsigned char address[16] = {};
+          const bool rightIsNumeric =
+              !right.empty() && right.find_first_not_of("0123456789") == std::string::npos;
+          if (rightIsNumeric && parseIpAddress(literal, family, address)) {
+            handled = true;
+            int prefixLength = 0;
+            bool overflow = false;
+            for (const char character : right) {
+              prefixLength = prefixLength * 10 + (character - '0');
+              if (prefixLength > 128) {
+                overflow = true;
+                break;
+              }
+            }
+            const int maxBits = family == AF_INET ? 32 : 128;
+            if (!overflow && prefixLength <= maxBits) {
+              NoProxyRule rule;
+              rule.host = normalizeHost(literal);
+              rule.cidr = true;
+              rule.family = family;
+              rule.prefixLength = prefixLength;
+              rules.push_back(std::move(rule));
             }
           }
-        } else {
-          const auto firstColon = token.find(':');
-          const auto lastColon = token.rfind(':');
-          if (firstColon != lastColon) {
-            host = token;
-          } else if (lastColon != std::string::npos) {
-            host = token.substr(0, lastColon);
-            if (!parsePortText(token.substr(lastColon + 1), port)) valid = false;
-          } else {
-            host = token;
-          }
+          if (!handled) token = left;
         }
-        if (valid) {
-          if (host.size() >= 2 && host.front() == '*' && host[1] == '.') host = host.substr(2);
-          while (!host.empty() && host.front() == '.') host.erase(host.begin());
-          host = normalizeHost(std::move(host));
-          if (!host.empty() && isValidHostText(host)) {
-            rules.push_back(NoProxyRule{false, std::move(host), port});
+        if (handled) {
+          // CIDR token already parsed.
+        } else {
+          bool valid = !token.empty();
+          std::string host;
+          int port = 0;
+          if (valid && token[0] == '[') {
+            const auto bracket = token.find(']');
+            if (bracket == std::string::npos) {
+              valid = false;
+            } else {
+              host = token.substr(1, bracket - 1);
+              const std::string suffix = token.substr(bracket + 1);
+              if (!suffix.empty()) {
+                if (suffix[0] != ':' || !parsePortText(suffix.substr(1), port)) valid = false;
+              }
+            }
+          } else {
+            const auto firstColon = token.find(':');
+            const auto lastColon = token.rfind(':');
+            if (firstColon != lastColon) {
+              host = token;
+            } else if (lastColon != std::string::npos) {
+              host = token.substr(0, lastColon);
+              if (!parsePortText(token.substr(lastColon + 1), port)) valid = false;
+            } else {
+              host = token;
+            }
+          }
+          if (valid) {
+            if (host.size() >= 2 && host.front() == '*' && host[1] == '.') host = host.substr(2);
+            while (!host.empty() && host.front() == '.') host.erase(host.begin());
+            host = normalizeHost(std::move(host));
+            if (!host.empty() && isValidHostText(host)) {
+              rules.push_back(NoProxyRule{false, std::move(host), port, false, 0, 0});
+            }
           }
         }
       }
@@ -273,12 +348,28 @@ std::vector<NoProxyRule> parseNoProxy(const std::string& raw) {
 bool shouldBypassProxy(const std::string& host, int port, const std::vector<NoProxyRule>& rules) {
   const std::string normalized = normalizeHost(host);
   if (normalized.empty()) return false;
-  const bool hostIsIp = isIpAddress(normalized);
+  int hostFamily = 0;
+  unsigned char hostAddress[16] = {};
+  const bool hostIsIp = parseIpAddress(normalized, hostFamily, hostAddress);
   for (const auto& rule : rules) {
     if (rule.port != 0 && rule.port != port) continue;
     if (rule.wildcard) return true;
+    if (rule.cidr) {
+      if (!hostIsIp || hostFamily != rule.family) continue;
+      int ruleFamily = 0;
+      unsigned char networkAddress[16] = {};
+      if (!parseIpAddress(rule.host, ruleFamily, networkAddress) || ruleFamily != hostFamily) continue;
+      if (prefixMatches(networkAddress, hostAddress, rule.prefixLength)) return true;
+      continue;
+    }
     if (normalized == rule.host) return true;
-    const bool ruleIsIp = isIpAddress(rule.host);
+    int ruleFamily = 0;
+    unsigned char ruleAddress[16] = {};
+    const bool ruleIsIp = parseIpAddress(rule.host, ruleFamily, ruleAddress);
+    if (hostIsIp && ruleIsIp && hostFamily == ruleFamily &&
+        std::memcmp(hostAddress, ruleAddress, hostFamily == AF_INET ? 4 : 16) == 0) {
+      return true;
+    }
     if (hostIsIp || ruleIsIp) continue;
     if (normalized.size() > rule.host.size() && endsWith(normalized, "." + rule.host)) return true;
   }
