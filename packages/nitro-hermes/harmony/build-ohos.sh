@@ -99,7 +99,7 @@ build_ohos_engine() {
     -DNITRO_UI_HERMES_SOURCE="${HERMES_SOURCE}" \
     -DNITRO_UI_HERMES_VERSION="$(hermes_version)" \
     -DNITRO_UI_HERMES_HOST_COMPILERS="${HOST_BUILD}" \
-    -DNITRO_UI_HARMONY_FRAMEWORK_SOURCE="${NITRO_UI_HARMONY_FRAMEWORK_SOURCE}" \
+    -DNITRO_UI_HARMONY_FRAMEWORK_SOURCE="${NITRO_UI_HARMONY_FRAMEWORK_SOURCE:-}" \
     -DNITRO_UI_HARMONY_OUTPUT_DIR="${OUTPUT_DIR}" >/dev/null
   log "Building libhermes.so + libnitrohermes.so with -j${JOBS} (this takes a while)"
   cmake --build "${OHOS_BUILD}" --target hermesvm nitro_hermes_napi --parallel "${JOBS}"
