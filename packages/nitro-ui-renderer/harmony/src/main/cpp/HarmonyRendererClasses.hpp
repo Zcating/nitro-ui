@@ -88,6 +88,7 @@ struct ViewState {
   std::weak_ptr<HybridView> parent;
   float density = 1.0f;
   Frame layoutFrame{0, 0, 0, 0};
+  bool hasFrame = false;
   std::optional<double> backgroundColor;
   double opacity = 1.0;
   std::optional<double> borderWidth;
@@ -135,6 +136,7 @@ struct ViewState {
   void applyTransform();
   void applyClipping();
   void setMeasure(std::function<Size(float, NLConstraintMode, float, NLConstraintMode)> fn);
+  std::optional<Size> measureIntrinsic(float width, NLConstraintMode widthMode, float height, NLConstraintMode heightMode);
   double measureNow(float width, NLConstraintMode widthMode, float height, NLConstraintMode heightMode);
   void ensureTouchEvents();
   void installEvents();

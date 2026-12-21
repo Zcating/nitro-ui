@@ -233,6 +233,7 @@ void ViewState::destroy() {
 
 void ViewState::applyFrame(const Frame& frame) {
   layoutFrame = frame;
+  hasFrame = true;
   if (node == nullptr) return;
   detail::setWidthHeight(node, frame.width, frame.height);
   if (frame.x == 0.0 && frame.y == 0.0) {
@@ -327,6 +328,45 @@ void ViewState::setMeasure(std::function<Size(float, NLConstraintMode, float, NL
   if (layoutNode != nullptr) {
     NLSetMeasureCallback(layoutNode, this, measure ? measureTrampoline : nullptr);
   }
+}
+
+std::optional<Size> ViewState::measureIntrinsic(float width, NLConstraintMode widthMode, float height, NLConstraintMode heightMode) {
+  if (node == nullptr) return std::nullopt;
+  auto* nodeApi = api();
+  if (nodeApi == nullptr) return std::nullopt;
+  ArkUI_LayoutConstraint* constraint = OH_ArkUI_LayoutConstraint_Create();
+  if (constraint == nullptr) return std::nullopt;
+  const float scale = density > 0 ? density : 1.0f;
+  const int32_t large = 100000;
+  int32_t maxW = widthMode == NLMeasureUndefined ? large : static_cast<int32_t>(std::ceil(std::max(0.0f, width) * scale));
+  int32_t minW = widthMode == NLMeasureExactly ? maxW : 0;
+  int32_t maxH = heightMode == NLMeasureUndefined ? large : static_cast<int32_t>(std::ceil(std::max(0.0f, height) * scale));
+  int32_t minH = heightMode == NLMeasureExactly ? maxH : 0;
+  OH_ArkUI_LayoutConstraint_SetMinWidth(constraint, minW);
+  OH_ArkUI_LayoutConstraint_SetMaxWidth(constraint, maxW);
+  OH_ArkUI_LayoutConstraint_SetMinHeight(constraint, minH);
+  OH_ArkUI_LayoutConstraint_SetMaxHeight(constraint, maxH);
+  OH_ArkUI_LayoutConstraint_SetPercentReferenceWidth(constraint, maxW);
+  OH_ArkUI_LayoutConstraint_SetPercentReferenceHeight(constraint, maxH);
+  // applyFrame sets NODE_WIDTH/NODE_HEIGHT to the last frame, and ArkUI resolves
+  // those explicit dimensions over the content size when measureNode runs. Clear
+  // them for the intrinsic measurement and restore the applied frame until the
+  // next layout applies its own frame; otherwise a re-measured label keeps its
+  // previous height and Yoga adds padding again on every update (HMR drift).
+  detail::reset(node, NODE_WIDTH);
+  detail::reset(node, NODE_HEIGHT);
+  int32_t result = nodeApi->measureNode(node, constraint);
+  OH_ArkUI_LayoutConstraint_Dispose(constraint);
+  if (hasFrame) {
+    detail::setWidthHeight(node, layoutFrame.width, layoutFrame.height);
+  }
+  if (result != 0) return std::nullopt;
+  ArkUI_IntSize size = nodeApi->getMeasuredSize(node);
+  double w = static_cast<double>(size.width) / scale;
+  double h = static_cast<double>(size.height) / scale;
+  if (widthMode == NLMeasureExactly) w = width;
+  if (heightMode == NLMeasureExactly) h = height;
+  return Size{w, h};
 }
 
 double ViewState::measureNow(float width, NLConstraintMode widthMode, float height, NLConstraintMode heightMode) {
@@ -966,35 +1006,8 @@ void HybridLabel::applyLabelAttributes() {
 }
 
 Size HybridLabel::measureLabel(float width, NLConstraintMode widthMode, float height, NLConstraintMode heightMode) {
-  auto* nodeApi = api();
-  float density = _state->density > 0 ? _state->density : 1.0f;
-  if (nodeApi != nullptr) {
-    ArkUI_LayoutConstraint* constraint = OH_ArkUI_LayoutConstraint_Create();
-    if (constraint != nullptr) {
-      const int32_t large = 100000;
-      int32_t maxW = widthMode == NLMeasureUndefined ? large : static_cast<int32_t>(std::ceil(std::max(0.0f, width) * density));
-      int32_t minW = widthMode == NLMeasureExactly ? maxW : 0;
-      int32_t maxH = heightMode == NLMeasureUndefined ? large : static_cast<int32_t>(std::ceil(std::max(0.0f, height) * density));
-      int32_t minH = heightMode == NLMeasureExactly ? maxH : 0;
-      OH_ArkUI_LayoutConstraint_SetMinWidth(constraint, minW);
-      OH_ArkUI_LayoutConstraint_SetMaxWidth(constraint, maxW);
-      OH_ArkUI_LayoutConstraint_SetMinHeight(constraint, minH);
-      OH_ArkUI_LayoutConstraint_SetMaxHeight(constraint, maxH);
-      OH_ArkUI_LayoutConstraint_SetPercentReferenceWidth(constraint, maxW);
-      OH_ArkUI_LayoutConstraint_SetPercentReferenceHeight(constraint, maxH);
-      int32_t result = nodeApi->measureNode(_state->node, constraint);
-      OH_ArkUI_LayoutConstraint_Dispose(constraint);
-      if (result == 0) {
-        ArkUI_IntSize size = nodeApi->getMeasuredSize(_state->node);
-        double w = static_cast<double>(size.width) / density;
-        double h = static_cast<double>(size.height) / density;
-        if (w > 0 && h > 0) {
-          if (widthMode == NLMeasureExactly) w = width;
-          if (heightMode == NLMeasureExactly) h = height;
-          return Size{w, h};
-        }
-      }
-    }
+  if (auto measured = _state->measureIntrinsic(width, widthMode, height, heightMode)) {
+    if (measured->width > 0 && measured->height > 0) return *measured;
   }
   // Fallback estimate using the current text.
   std::string text = _text.value_or("");

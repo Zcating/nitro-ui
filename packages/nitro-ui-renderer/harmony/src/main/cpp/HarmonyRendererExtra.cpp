@@ -417,35 +417,8 @@ Promise<std::shared_ptr<HybridImageSpec>> HybridImage::renderIntoAsync(const std
 HybridImageView::HybridImageView() : HybridView(ARKUI_NODE_IMAGE) {
   detail::setInt(_state->node, NODE_IMAGE_OBJECT_FIT, ARKUI_OBJECT_FIT_CONTAIN);
   _state->setMeasure([this](float width, NLConstraintMode widthMode, float height, NLConstraintMode heightMode) {
-    auto* nodeApi = nativeApi();
-    float density = _state->density > 0 ? _state->density : 1.0f;
-    if (nodeApi != nullptr) {
-      ArkUI_LayoutConstraint* constraint = OH_ArkUI_LayoutConstraint_Create();
-      if (constraint != nullptr) {
-        const int32_t large = 100000;
-        int32_t maxW = widthMode == NLMeasureUndefined ? large : static_cast<int32_t>(std::ceil(std::max(0.0f, width) * density));
-        int32_t minW = widthMode == NLMeasureExactly ? maxW : 0;
-        int32_t maxH = heightMode == NLMeasureUndefined ? large : static_cast<int32_t>(std::ceil(std::max(0.0f, height) * density));
-        int32_t minH = heightMode == NLMeasureExactly ? maxH : 0;
-        OH_ArkUI_LayoutConstraint_SetMinWidth(constraint, minW);
-        OH_ArkUI_LayoutConstraint_SetMaxWidth(constraint, maxW);
-        OH_ArkUI_LayoutConstraint_SetMinHeight(constraint, minH);
-        OH_ArkUI_LayoutConstraint_SetMaxHeight(constraint, maxH);
-        OH_ArkUI_LayoutConstraint_SetPercentReferenceWidth(constraint, maxW);
-        OH_ArkUI_LayoutConstraint_SetPercentReferenceHeight(constraint, maxH);
-        int32_t result = nodeApi->measureNode(_state->node, constraint);
-        OH_ArkUI_LayoutConstraint_Dispose(constraint);
-        if (result == 0) {
-          ArkUI_IntSize size = nodeApi->getMeasuredSize(_state->node);
-          if (size.width > 0 || size.height > 0) {
-            double w = static_cast<double>(size.width) / density;
-            double h = static_cast<double>(size.height) / density;
-            if (widthMode == NLMeasureExactly) w = width;
-            if (heightMode == NLMeasureExactly) h = height;
-            return Size{w, h};
-          }
-        }
-      }
+    if (auto measured = _state->measureIntrinsic(width, widthMode, height, heightMode)) {
+      if (measured->width > 0 || measured->height > 0) return *measured;
     }
     return Size{widthMode == NLMeasureExactly ? width : 24.0, heightMode == NLMeasureExactly ? height : 24.0};
   });
@@ -1139,35 +1112,8 @@ HybridTextInput::HybridTextInput(bool multiline)
   api->registerNodeEvent(_state->node, NODE_ON_FOCUS, 0, _state.get());
   api->registerNodeEvent(_state->node, NODE_ON_BLUR, 0, _state.get());
   _state->setMeasure([this](float width, NLConstraintMode widthMode, float height, NLConstraintMode heightMode) {
-    auto* nodeApi = nativeApi();
-    float density = _state->density > 0 ? _state->density : 1.0f;
-    if (nodeApi != nullptr) {
-      ArkUI_LayoutConstraint* constraint = OH_ArkUI_LayoutConstraint_Create();
-      if (constraint != nullptr) {
-        const int32_t large = 100000;
-        int32_t maxW = widthMode == NLMeasureUndefined ? large : static_cast<int32_t>(std::ceil(std::max(0.0f, width) * density));
-        int32_t minW = widthMode == NLMeasureExactly ? maxW : 0;
-        int32_t maxH = heightMode == NLMeasureUndefined ? large : static_cast<int32_t>(std::ceil(std::max(0.0f, height) * density));
-        int32_t minH = heightMode == NLMeasureExactly ? maxH : 0;
-        OH_ArkUI_LayoutConstraint_SetMinWidth(constraint, minW);
-        OH_ArkUI_LayoutConstraint_SetMaxWidth(constraint, maxW);
-        OH_ArkUI_LayoutConstraint_SetMinHeight(constraint, minH);
-        OH_ArkUI_LayoutConstraint_SetMaxHeight(constraint, maxH);
-        OH_ArkUI_LayoutConstraint_SetPercentReferenceWidth(constraint, maxW);
-        OH_ArkUI_LayoutConstraint_SetPercentReferenceHeight(constraint, maxH);
-        int32_t result = nodeApi->measureNode(_state->node, constraint);
-        OH_ArkUI_LayoutConstraint_Dispose(constraint);
-        if (result == 0) {
-          ArkUI_IntSize size = nodeApi->getMeasuredSize(_state->node);
-          if (size.width > 0 || size.height > 0) {
-            double w = static_cast<double>(size.width) / density;
-            double h = static_cast<double>(size.height) / density;
-            if (widthMode == NLMeasureExactly) w = width;
-            if (heightMode == NLMeasureExactly) h = height;
-            return Size{w, h};
-          }
-        }
-      }
+    if (auto measured = _state->measureIntrinsic(width, widthMode, height, heightMode)) {
+      if (measured->width > 0 || measured->height > 0) return *measured;
     }
     double naturalWidth = std::max(40.0, static_cast<double>(_text.size()) * 17.0 * 0.58);
     double resultWidth = widthMode == NLMeasureExactly ? width : (widthMode == NLMeasureAtMost ? std::min(naturalWidth + 16.0, static_cast<double>(width)) : naturalWidth + 16.0);
