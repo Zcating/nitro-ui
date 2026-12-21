@@ -73,9 +73,10 @@ void drainLocked(std::unique_lock<std::mutex>& lock) {
   lock.lock();
 }
 
-void onFrame(uint64_t nanoTimestamp, uint32_t, void*) {
+void onFrame(uint64_t, uint32_t, void*) {
   PlatformState& s = state();
-  double now = static_cast<double>(nanoTimestamp) / 1'000'000.0;
+  // The idle-frame callback reports time left in the frame, not a timestamp.
+  double now = monotonicTimeMilliseconds();
   {
     std::lock_guard<std::mutex> lock(s.mutex);
     s.framePosted = false;
@@ -99,7 +100,10 @@ void postFrameCallback() {
     if (s.framePosted) return;
     s.framePosted = true;
   }
-  int32_t result = OH_ArkUI_PostFrameCallback(s.config.uiContext, nullptr, onFrame);
+  // OH_ArkUI_PostFrameCallback only runs when ArkUI renders a frame, so timers and
+  // frame callbacks would stall while the UI is idle. The idle-frame callback asks
+  // ArkUI to render a frame when none is scheduled, which keeps the loop alive.
+  int32_t result = OH_ArkUI_PostIdleCallback(s.config.uiContext, nullptr, onFrame);
   if (result != 0) {
     std::lock_guard<std::mutex> lock(s.mutex);
     s.framePosted = false;
