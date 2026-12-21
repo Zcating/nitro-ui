@@ -180,6 +180,11 @@ jobs:
     if: needs.changes.outputs.harness == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      # Forwarded through job-level env so the ADC step can gate on it:
+      # the `secrets` context is not available in job-level `if`, while the
+      # `env` context is available in step-level `if`.
+      ADC_API_KEY: ${{ secrets.ADC_API_KEY }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -204,6 +209,7 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - uses: margelo/adc@09956980c08fe6790198c721fc0a9da500778407 # v0.5.1
+        if: env.ADC_API_KEY != ''
         with:
           api-key: ${{ secrets.ADC_API_KEY }}
           name: NitroUI harness ${{ github.run_id }}-${{ github.run_attempt }}
