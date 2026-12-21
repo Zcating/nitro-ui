@@ -54,7 +54,8 @@ bool readRawFile(const std::string& path, std::string& out);
 bool rawFileExists(const std::string& path);
 
 // Main-thread work queue. All interactions with ArkUI and the Hermes VM happen
-// on the UI thread.
+// on the UI thread. Calls from worker threads wake the UI thread through a
+// Node-API threadsafe function.
 void postToMainThread(std::function<void()> task);
 bool isMainThread();
 void scheduleFrameIfNeeded();

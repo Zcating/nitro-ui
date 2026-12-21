@@ -491,7 +491,9 @@ double HybridScreen::getBrightness() {
 std::vector<std::shared_ptr<HybridWindowSpec>> HybridWindowScene::getWindows() {
   std::vector<std::shared_ptr<HybridWindowSpec>> result;
   result.reserve(windows.size());
-  for (auto& window : windows) result.push_back(window);
+  for (auto& weakWindow : windows) {
+    if (auto window = weakWindow.lock()) result.push_back(std::move(window));
+  }
   return result;
 }
 
@@ -521,6 +523,17 @@ std::shared_ptr<HybridScreenSpec> HybridWindow::getScreen() {
 
 void HybridWindow::makeKeyAndVisible() {
   if (_controller) _controller->makeRootVisible();
+}
+
+HybridWindow::~HybridWindow() {
+  unmountRoot();
+}
+
+void HybridWindow::unmountRoot() {
+  if (_controller) {
+    auto controller = std::move(_controller);
+    controller->unmountRoot();
+  }
 }
 
 void HybridWindow::showSplashScreen(const std::string&) {}
@@ -658,8 +671,13 @@ void HybridViewController::makeRootVisible() {
   auto state = _rootView->viewState();
   auto* content = ::margelo::nitro::harmony_runtime::rootContent();
   if (content != nullptr && state && state->node != nullptr && !state->attachedToContent) {
-    state->attachedToContent = true;
-    OH_ArkUI_NodeContent_AddNode(content, state->node);
+    // Keep the app root as the base layer of the NodeContent. Dev mode adds its
+    // overlay root before the window exists; appending the window afterwards would
+    // draw it over the launcher, loading cover, toast, errors and menu.
+    if (OH_ArkUI_NodeContent_InsertNode(content, state->node, 0) == 0 ||
+        OH_ArkUI_NodeContent_AddNode(content, state->node) == 0) {
+      state->attachedToContent = true;
+    }
   }
   auto viewport = ::margelo::nitro::harmony_runtime::viewportSize();
   auto frame = _rootView->getFrame();
@@ -668,6 +686,20 @@ void HybridViewController::makeRootVisible() {
   }
   emitSizeChanged(Size{viewport.width, viewport.height});
   emitSafeAreaInsets(rootInsets());
+}
+
+void HybridViewController::unmountRoot() {
+  _visible = false;
+  presentedController.reset();
+  if (!_rootView) return;
+  auto state = _rootView->viewState();
+  if (state && state->node != nullptr && state->attachedToContent) {
+    if (auto* content = ::margelo::nitro::harmony_runtime::rootContent()) {
+      OH_ArkUI_NodeContent_RemoveNode(content, state->node);
+    }
+    state->attachedToContent = false;
+  }
+  _rootView.reset();
 }
 
 void HybridViewController::emitSizeChanged(const Size& size) {

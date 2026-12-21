@@ -162,6 +162,7 @@ void stopRuntime() {
   }
   margelo::nitro::networking::harmony::shutdownFetching();
   margelo::nitro::networking::harmony::WebSocketRuntime::close();
+  if (holder.window) holder.window->unmountRoot();
   holder.window.reset();
   holder.dispatcher.reset();
   holder.runtime.reset();

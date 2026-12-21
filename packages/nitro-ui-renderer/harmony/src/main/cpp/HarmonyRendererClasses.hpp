@@ -814,17 +814,19 @@ public:
 class HybridWindowScene final : public virtual HybridWindowSceneSpec {
 public:
   std::vector<std::shared_ptr<HybridWindowSpec>> getWindows() override;
-  std::vector<std::shared_ptr<HybridWindow>> windows;
+  std::vector<std::weak_ptr<HybridWindow>> windows;
 };
 
 class HybridWindow final : public virtual HybridWindowSpec {
 public:
   HybridWindow(const std::shared_ptr<HybridWindowSceneSpec>& scene, const std::shared_ptr<HybridViewControllerSpec>& controller);
+  ~HybridWindow() override;
   static std::shared_ptr<HybridWindow> constructor(const std::shared_ptr<HybridWindowSceneSpec>& scene, const std::shared_ptr<HybridViewControllerSpec>& controller);
   std::shared_ptr<HybridScreenSpec> getScreen() override;
   void makeKeyAndVisible() override;
   void showSplashScreen(const std::string& resourceName) override;
   void hideSplashScreen() override;
+  void unmountRoot();
 
 private:
   std::shared_ptr<HybridScreen> _screen;
@@ -848,6 +850,7 @@ public:
   ListenerSubscription addOnKeyPressedListener(const std::string& key, const std::vector<ModifierKey>& modifiers, const Callback<void()>& onPress) override;
 
   void makeRootVisible();
+  void unmountRoot();
   void emitSizeChanged(const Size& size);
   void emitSafeAreaInsets(const EdgeInsets& insets);
   void emitKeyboardInset(double inset);

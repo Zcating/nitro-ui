@@ -234,6 +234,7 @@ void applyReady(uint64_t generation, const std::string& serverURL, bool fromCach
 
   try {
     runtime::RuntimeHolder& holder = runtime::runtimeHolder();
+    if (holder.window) holder.window->unmountRoot();
     holder.window.reset();
     auto window = renderer::HybridApplication::createWindow();
     if (!window) throw std::runtime_error("Application.registerRoot returned no window.");

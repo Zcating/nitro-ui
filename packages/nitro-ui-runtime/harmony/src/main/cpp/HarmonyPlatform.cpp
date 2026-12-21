@@ -45,6 +45,8 @@ struct PlatformState {
   bool framePosted = false;
   double lastFrameTime = 0;
   bool initialized = false;
+  napi_threadsafe_function wake = nullptr;
+  std::mutex wakeMutex;
 };
 
 PlatformState& state() {
@@ -104,6 +106,32 @@ void postFrameCallback() {
   }
 }
 
+// Registered work is drained on the UI thread by onFrame. Worker threads cannot
+// call OH_ArkUI_PostFrameCallback, so posting from one wakes the UI (JS) thread
+// through a Node-API threadsafe function, which drains queued work on that thread.
+void onMainThreadWakeup(napi_env, napi_value, void*, void*) {
+  drainMainThreadWork();
+  PlatformState& s = state();
+  bool pending = false;
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    pending = !s.tasks.empty() || !s.frames.empty() || !s.timers.empty() || !s.animators.empty();
+  }
+  if (pending) postFrameCallback();
+}
+
+void wakeMainThread() {
+  PlatformState& s = state();
+  if (isMainThread()) {
+    postFrameCallback();
+    return;
+  }
+  std::lock_guard<std::mutex> lock(s.wakeMutex);
+  if (s.wake != nullptr) {
+    napi_call_threadsafe_function(s.wake, nullptr, napi_tsfn_nonblocking);
+  }
+}
+
 } // namespace
 
 void logMessage(int level, const char* tag, const char* format, ...) {
@@ -117,16 +145,42 @@ void logMessage(int level, const char* tag, const char* format, ...) {
 
 void initializeHarmonyPlatform(const PlatformConfig& config) {
   PlatformState& s = state();
+  napi_threadsafe_function previousWake = nullptr;
+  {
+    std::lock_guard<std::mutex> wakeLock(s.wakeMutex);
+    previousWake = s.wake;
+    s.wake = nullptr;
+  }
+  if (previousWake != nullptr) napi_release_threadsafe_function(previousWake, napi_tsfn_abort);
   std::lock_guard<std::mutex> lock(s.mutex);
   s.config = config;
   s.mainThread = std::this_thread::get_id();
   s.initialized = true;
   s.lastFrameTime = 0;
+  if (config.env != nullptr) {
+    napi_value resourceName = nullptr;
+    napi_threadsafe_function wake = nullptr;
+    if (napi_create_string_utf8(config.env, "NitroUIMainThread", NAPI_AUTO_LENGTH, &resourceName) == napi_ok &&
+        napi_create_threadsafe_function(config.env, nullptr, nullptr, resourceName, 0, 1, nullptr, nullptr, nullptr,
+                                        onMainThreadWakeup, &wake) == napi_ok) {
+      std::lock_guard<std::mutex> wakeLock(s.wakeMutex);
+      s.wake = wake;
+    } else {
+      logMessage(LOG_ERROR, "NitroUI/Harmony", "could not create the main-thread wakeup function");
+    }
+  }
   logMessage(LOG_INFO, "NitroUI/Harmony", "platform initialized %.1fx%.1f scale=%.2f", config.width, config.height, config.density);
 }
 
 void shutdownHarmonyPlatform() {
   PlatformState& s = state();
+  napi_threadsafe_function wake = nullptr;
+  {
+    std::lock_guard<std::mutex> wakeLock(s.wakeMutex);
+    wake = s.wake;
+    s.wake = nullptr;
+  }
+  if (wake != nullptr) napi_release_threadsafe_function(wake, napi_tsfn_abort);
   std::lock_guard<std::mutex> lock(s.mutex);
   s.tasks.clear();
   s.frames.clear();
@@ -236,7 +290,7 @@ void postToMainThread(std::function<void()> task) {
 }
 
 void scheduleFrameIfNeeded() {
-  postFrameCallback();
+  wakeMainThread();
 }
 
 double monotonicTimeMilliseconds() {
@@ -259,7 +313,7 @@ uint64_t requestFrame(std::function<void(double)> callback) {
     id = s.nextId++;
     s.frames.push_back({id, std::move(callback)});
   }
-  postFrameCallback();
+  wakeMainThread();
   return id;
 }
 
@@ -283,7 +337,7 @@ uint64_t scheduleTimer(double delayMs, double intervalMs, std::function<void()> 
     double delay = delayMs < 0 || delayMs != delayMs ? 0 : delayMs;
     s.timers.push_back({id, now + delay, intervalMs, std::move(callback)});
   }
-  postFrameCallback();
+  wakeMainThread();
   return id;
 }
 

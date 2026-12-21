@@ -504,6 +504,12 @@ void syncUi() {
 
   u.root->setHidden(false);
   u.root->setFrame(renderer::Frame{0, 0, width, height});
+  // Full-screen overlays must block touches from reaching the app window below; the
+  // toast alone is non-modal and lets touches through outside the pill.
+  const bool blockingOverlay = snapshot.launcherVisible || snapshot.loadingVisible || snapshot.menuVisible ||
+                               snapshot.errorVisible;
+  renderer::detail::setInt(u.root->viewState()->node, NODE_HIT_TEST_BEHAVIOR,
+                           blockingOverlay ? ARKUI_HIT_TEST_MODE_DEFAULT : ARKUI_HIT_TEST_MODE_TRANSPARENT);
 
   // Loading
   u.loadingCover->setHidden(!snapshot.loadingVisible);
