@@ -431,7 +431,10 @@ Remaining gaps:
     checkout metadata and exact overlay paths are in `config/nitro-fork.json`. Overlay the
     fork's `native/cpp` and its JS version files (`js/src/version.ts`,
     `js/lib/{module,commonjs}/version.js{,.map}`,
-    `js/lib/typescript/{module,commonjs}/version.d.ts{,.map}`). The fork's native
+    `js/lib/typescript/{module,commonjs}/version.d.ts{,.map}`; the fork checkout only has
+    `js/lib` after building it, so copy from a built fork checkout or replace the
+    published version string in those files with the value from `js/src/version.ts`). The
+    fork's native
     `NITRO_VERSION` is `1.0.0-alpha.0`; without the JS version overlay the published JS
     still reports nightly.137 and `NitroModules.ts` logs `The native Nitro Modules version
     is 1.0.0-alpha.0, but the JS version is ...`. With both sides on `1.0.0-alpha.0` the
@@ -467,4 +470,8 @@ Remaining gaps:
 15. Fresh clone: the steps in `apps/example/harmony/README.md` (submodules, `bun install`,
     fork overlay, untracked `signing.local.json`, `nitro-ui harmony build --device`) were
     exercised from a clean clone of this branch outside the working tree on 2026-12-21;
-    outputs are recorded in the task receipt.
+    outputs are recorded in the task receipt. The fresh clone caught that
+    `packages/nitro-hermes/harmony/build-ohos.sh` dereferenced an unset
+    `NITRO_UI_HARMONY_FRAMEWORK_SOURCE` under `set -u` when `ensureHermes` built
+    `libhermes.so` for the first time; the script now passes
+    `${NITRO_UI_HARMONY_FRAMEWORK_SOURCE:-}` so a clean checkout can build the engine.

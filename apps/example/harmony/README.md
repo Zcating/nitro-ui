@@ -27,8 +27,11 @@ Prerequisites:
   `js/lib/typescript/{module,commonjs}/version.d.ts{,.map}`) into
   `node_modules/nitro-core` so the JS version matches the fork's native
   `NITRO_VERSION` (`1.0.0-alpha.0`) and `NitroModules` does not log a version mismatch.
-  The overlay is local and not committed; drop it once the fork is published and the
-  catalog pins are bumped.
+  The fork checkout only contains `js/src/version.ts` (`js/lib` is generated); copy the
+  `js/lib` version files from a built fork checkout, or copy `js/src/version.ts` and
+  replace the published version string in the `node_modules/nitro-core/js/lib` version
+  files with the fork's value. The overlay is local and not committed; drop it once the
+  fork is published and the catalog pins are bumped.
 
 From `apps/example`, one command bundles the app, builds and packages the native runtime,
 resolves ohpm dependencies, assembles and signs the HAP, installs it, starts `EntryAbility`,

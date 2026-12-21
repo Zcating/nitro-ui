@@ -9,15 +9,8 @@
   "overlay": [
     "packages/nitro-core/native/cpp -> node_modules/nitro-core/native/cpp",
     "packages/nitro-core/js/src/version.ts -> node_modules/nitro-core/js/src/version.ts",
-    "packages/nitro-core/js/lib/module/version.js -> node_modules/nitro-core/js/lib/module/version.js",
-    "packages/nitro-core/js/lib/module/version.js.map -> node_modules/nitro-core/js/lib/module/version.js.map",
-    "packages/nitro-core/js/lib/commonjs/version.js -> node_modules/nitro-core/js/lib/commonjs/version.js",
-    "packages/nitro-core/js/lib/commonjs/version.js.map -> node_modules/nitro-core/js/lib/commonjs/version.js.map",
-    "packages/nitro-core/js/lib/typescript/module/version.d.ts -> node_modules/nitro-core/js/lib/typescript/module/version.d.ts",
-    "packages/nitro-core/js/lib/typescript/module/version.d.ts.map -> node_modules/nitro-core/js/lib/typescript/module/version.d.ts.map",
-    "packages/nitro-core/js/lib/typescript/commonjs/version.d.ts -> node_modules/nitro-core/js/lib/typescript/commonjs/version.d.ts",
-    "packages/nitro-core/js/lib/typescript/commonjs/version.d.ts.map -> node_modules/nitro-core/js/lib/typescript/commonjs/version.d.ts.map",
+    "JS version value from packages/nitro-core/js/src/version.ts synced into node_modules/nitro-core/js/lib/{module,commonjs}/version.js{,.map} and js/lib/typescript/{module,commonjs}/version.d.ts{,.map} (the fork checkout only has js/lib after building it)",
     "packages/nitrogen (only when regenerating Harmony bindings with `bun run specs`)"
   ],
-  "notes": "The workspace catalog pins nitro-core and nitrogen at pinnedVersion, which predates the Harmony JSI bindings in the fork. Apply the overlay after `bun install` and drop it once the fork is published and both catalog pins are bumped together."
+  "notes": "The workspace catalog pins nitro-core and nitrogen at pinnedVersion, which predates the Harmony JSI bindings in the fork. Apply the overlay after `bun install` and drop it once the fork is published and both catalog pins are bumped together. If the fork checkout does not have js/lib built, copy js/src/version.ts and replace the published version string in the node_modules/nitro-core version.js/version.d.ts and map files with the fork's value so it matches native NITRO_VERSION."
 }
