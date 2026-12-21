@@ -179,6 +179,19 @@ the server `dev: loading ...`, `dev: evaluating client.js ...`, `dev: evaluating
 menu should open from the dev server terminal's `m` key, and stopping the server should
 show the cached-bundle toast.
 
+A one-command acceptance script automates this chain:
+`packages/nitro-ui-cli/harmony/scripts/dev-mode-device-check.sh --device <serial> --bundle
+<bundle> [--skip-build] [--port <port>] [--evidence-dir <dir>]`. It fails fast when the
+device is offline, builds and installs, runs `hdc rport`, starts the host dev server,
+launches with `NitroUIDevServerURL`, taps the launcher row for that server through `uitest`,
+validates the hilog markers (`cached=0`), saves screenshot and layout evidence, then stops
+the server and relaunches to check the cached fallback (`cached=1`), printing a PASS/FAIL
+table with evidence paths. The host routes are covered by
+`packages/bundler/tests/harmonyDevRoutes.test.ts` (`/client.js`, harmony `/app.js`,
+platform-less `/app.js` 400, `/hmr?platform=harmony` 101 and `Connected`, `/symbolicate`).
+In this checkout the device was offline, so only the script's offline exit branch was run;
+the device steps and dev mode on device remain unverified.
+
 ## Comparison with iOS and Android
 
 - Layout, styling, text, image display, scrolling, basic gestures, animations, stack/tabs,
@@ -247,9 +260,13 @@ Remaining gaps:
    `NitroUIDevServerURL` launch parameter passed to `NitroUI.start({ devServerURL })`, and
    `nitro-ui start --platform harmony` runs the dev server. Verified locally only (`build-ohos.sh` rc=0, typecheck,
    bundler tests, dev server HTTP/WebSocket/curl checks, and temporary host clang checks for
-   bundle logic) because the device was offline; overlay rendering, port forwarding
-   (`hdc rport` is listed by SDK 26 `hdc -h verbose` but untested on device), HMR patches,
-   and dev menu commands still need device confirmation. Still missing: symbolication in
+   bundle logic) because the device was offline; a one-command device acceptance script
+   (`packages/nitro-ui-cli/harmony/scripts/dev-mode-device-check.sh`) and a host route
+   regression test (`packages/bundler/tests/harmonyDevRoutes.test.ts`) were added this pass,
+   with only the script's offline exit branch exercised. Overlay rendering, port forwarding
+   (`hdc rport` is listed by SDK 26 `hdc -h verbose` but untested on device), device-side
+   markers, screenshots, cached-bundle reload, HMR patches, and dev menu commands still need
+   device confirmation. Still missing: symbolication in
    the error sheet, error notification badge, toast symbol/animation, clipboard copy,
    server discovery and saved-bundle list, and a fresh runtime on reload (module state and
    native callbacks persist; AOT bundles are skipped in dev mode rather than hot-replaced).

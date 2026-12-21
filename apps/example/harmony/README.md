@@ -117,6 +117,50 @@ address with `NITRO_DEV_SERVER_URL=http://<host-ip>:8081` and pass that URL as
 `packages/nitro-ui-dev/harmony/README.md` for the expected hilog lines and overlay
 behaviour.
 
+### One-command dev mode device check
+
+`packages/nitro-ui-cli/harmony/scripts/dev-mode-device-check.sh` runs the full dev mode
+chain on a connected device and writes an evidence directory. From the repository root:
+
+```sh
+DEVECO_HOME=/path/to/DevEco-Studio.app \
+  packages/nitro-ui-cli/harmony/scripts/dev-mode-device-check.sh \
+  --device <hdc-serial> --bundle <bundle-name>
+```
+
+The script fails with a one-line error and a non-zero exit code when the target device is
+not listed by `hdc list targets` or `hdc -t <serial> shell` fails. Otherwise it optionally
+builds (`NITRO_UI_HARMONY_BUNDLE_NAME=<bundle>`, `NITRO_UI_HARMONY_JOBS=2`) and installs
+the signed HAP, runs `hdc rport tcp:<port> tcp:<port>` and records `hdc fport ls`, starts
+`bun run packages/nitro-ui-cli/src/cli.ts start --root apps/example --platform harmony` in
+the background, launches `EntryAbility` with `--ps NitroUIDevServerURL
+http://localhost:<port>`, taps the launcher row for that server through `uitest dumpLayout`
+and `uitest uiInput click` (`Last server`, or `This computer` when the port is 8081),
+checks the first load hilog markers
+(`dev: entering dev mode`, `dev: loading`, `dev: evaluating client.js`,
+`dev: evaluating app.js`, `dev: app bundle loaded from ... (cached=0)`), captures a
+`snapshot_display` screenshot and `uitest dumpLayout` JSON, stops the dev server,
+relaunches the app with the same parameters, and checks the cached fallback markers
+(`cached=1`).
+
+Options: `--device <serial>`, `--bundle <name>`, `--port <port>`, `--root <dir>`,
+`--evidence-dir <dir>`, `--hdc <path>`, `--deveco-home <path>` and `--skip-build` (skip
+the build and install when the app is already installed). Defaults come from `HDC_TARGET`,
+`NITRO_UI_HARMONY_BUNDLE_NAME`, `NITRO_UI_HARMONY_DEV_PORT` (or the port in
+`NITRO_DEV_SERVER_URL`, then 8081), `HDC` and `DEVECO_HOME`. `NITRO_UI_DEVICE_TAP="x y"`
+overrides the launcher tap point when `uitest dumpLayout` cannot locate the row. The
+evidence directory defaults to `apps/example/.nitro/harmony/dev-mode-check` and is cleared
+on each run; it holds the build and install logs, `rport.txt`, `fport-ls.txt`,
+`dev-server.log`, launch output, filtered hilog captures, layout JSON, screenshots and
+`summary.txt` with the PASS/FAIL table.
+
+The device flow has not been exercised yet because the device was offline; only the
+offline exit branch was run. The host side of the dev server routes is covered by:
+
+```sh
+bun test packages/bundler/tests/harmonyDevRoutes.test.ts
+```
+
 ## Logs and marker
 
 The app logs `NITRO_UI_HARMONY` marker lines from `EntryAbility`:
