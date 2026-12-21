@@ -110,10 +110,12 @@ hdc rport tcp:8081 tcp:8081
 hdc shell "aa start -a EntryAbility -b <bundle-name> --ps NitroUIDevServerURL http://localhost:8081"
 ```
 
-The device side of `hdc rport` has not been exercised in this checkout's offline
-verification pass. If port forwarding is unavailable, start the dev server on a LAN
-address with `NITRO_DEV_SERVER_URL=http://<host-ip>:8081` and pass that URL as
-`NitroUIDevServerURL`; the launcher then offers it as the last server. See
+The device side of `hdc rport` was verified on the ALN-AL80 device
+(`23EGL24523000052`, API 26) on 2026-12-21: `hdc rport tcp:8081 tcp:8081` reports
+`Forwardport result:OK` and `hdc fport ls` lists the rule as `[Reverse]`. If port
+forwarding is unavailable, start the dev server on a LAN address with
+`NITRO_DEV_SERVER_URL=http://<host-ip>:8081` and pass that URL as `NitroUIDevServerURL`;
+the launcher then offers it as the last server. See
 `packages/nitro-ui-dev/harmony/README.md` for the expected hilog lines and overlay
 behaviour.
 
@@ -154,11 +156,21 @@ on each run; it holds the build and install logs, `rport.txt`, `fport-ls.txt`,
 `dev-server.log`, launch output, filtered hilog captures, layout JSON, screenshots and
 `summary.txt` with the PASS/FAIL table.
 
-The device flow has not been exercised yet because the device was offline; only the
-offline exit branch was run. The host side of the dev server routes is covered by:
+Verified on the ALN-AL80 device (`23EGL24523000052`, API 26) with the signed
+`com.actions.utils` HAP on 2026-12-21: the script exits 0 with all 10 steps PASS; evidence
+is in the gitignored `apps/example/.nitro/harmony/dev-mode-check/`. The script does not
+automate HMR patches, the dev menu `Application.reloadRuntime()` reload or the build
+error sheet; those were verified manually with evidence in
+`apps/example/.nitro/harmony/dev-mode-manual/`, and HMR row layout was rechecked after the
+re-measure fix with evidence in `apps/example/.nitro/harmony/dev-mode-hmr-check/`. Known
+limits: reload reuses the same Hermes runtime (module state and native callbacks persist),
+dev mode skips the AOT unit rather than hot-replacing it, overlays use the light palette
+only, and the launcher has no server discovery or saved-bundle list. Symbolication in the
+error sheet, the error badge, toast symbol/animation and clipboard copy are not
+implemented. The host side of the dev server routes is checked by:
 
 ```sh
-bun test packages/bundler/tests/harmonyDevRoutes.test.ts
+packages/nitro-ui-cli/harmony/scripts/dev-server-routes-check.sh
 ```
 
 ## Logs and marker

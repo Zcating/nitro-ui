@@ -100,11 +100,8 @@ support reload.
   not reset across reloads. The AOT bundle compiled into `libnitroui.so` is skipped in
   dev mode, not hot-replaced: a build using the Static Hermes unit still runs its AOT
   code only when `devServerURL` is absent.
-- HMR WebSocket updates, patch application, and the dev menu command path have not
-  been exercised on a device in this pass (the device was offline). The host checks
-  covered the dev server endpoints with `curl`; the native HTTP client and bundle
-  evaluation path compiled in the OHOS build (`build-ohos.sh` rc=0) but did not run on
-  a host or device.
+- Overlays use the light palette only and do not listen for viewport or appearance
+  changes.
 - Error reports are not symbolicated through `/symbolicate`, stack frames/source cards
   are not rendered, and reports open the sheet immediately instead of using the compact
   notification badge. The sheet has no expand/collapse, paging, delete, copy, or editor
@@ -113,11 +110,6 @@ support reload.
   server and the last saved or launch-seeded server. The toast ignores the `symbol`
   argument and uses a solid pink pill without the native slide-in animation. The dev
   menu does not copy the server URL to the clipboard.
-- Overlays attach to the runtime `NodeContent` after the app root, use light colors
-  only, and do not listen for viewport or appearance changes.
-- The five `dev.*` classes are registered on device and the overlay tree is built from
-  the renderer nodes, but overlay rendering and interaction have not been verified on a
-  device. The new launch trigger path is described below.
 
 ## Verifying on a device
 
@@ -130,8 +122,9 @@ bun run packages/nitro-ui-cli/src/cli.ts start --root apps/example --platform ha
 ```
 
 `hdc` in SDK 26 lists `rport remotenode localnode` (reserve remote traffic to local
-host) in `hdc -h verbose`. The device side of this command was not exercised in this
-pass because no device was connected. Forward the device's port 8081 to the host:
+host) in `hdc -h verbose`. The device side was verified on the ALN-AL80 device
+(`23EGL24523000052`, API 26) on 2026-12-21 (`Forwardport result:OK`, rule listed as
+`[Reverse]` by `hdc fport ls`). Forward the device's port 8081 to the host:
 
 ```sh
 hdc rport tcp:8081 tcp:8081
@@ -153,9 +146,18 @@ Expected hilog lines (tag `NitroUI/Harmony` or the `NITRO_UI_HARMONY` marker):
   `dev: evaluating app.js for http://localhost:8081 (... bytes)`,
   `dev: app bundle loaded from http://localhost:8081 (cached=0)`
 
-On the device the launcher overlay should appear before any app UI, then the loading
-cover should show while downloading, and the example app should render. Pressing `m` in
-the dev server terminal should open the dev menu. Changing a source file should exercise
-HMR; stopping the dev server and reopening should show the cached-bundle toast.
+Verified on the device on 2026-12-21: the `Dev Servers` launcher appears before any
+app UI, the `Reloading...` cover shows while downloading, the example app renders Home,
+pressing `m` in the dev server terminal opens the `Development build` menu and `Reload`
+re-evaluates `client.js` and `app.js` through `Application.reloadRuntime()` in the same
+Hermes runtime (one `hermes runtime created` per process; the old window root is
+unmounted), changing a source file patches it in place (`Update ready.`) with stable row
+layout after the re-measure fix, stopping the dev server and reopening shows the
+`Cached bundle · Offline` toast, and a syntax error shows the `Syntax Error` build error
+sheet. The acceptance script and its 10-step PASS table are described in
+`apps/example/harmony/README.md`; evidence is in the gitignored
+`apps/example/.nitro/harmony/{dev-mode-check,dev-mode-manual,dev-mode-hmr-check}/`
+directories. Limitations: overlay viewport/appearance updates and the items under Known
+gaps above remain unimplemented.
 
 `nitro.json` names the module `NitroUIDev` through `harmony.harmonyModuleName`.
