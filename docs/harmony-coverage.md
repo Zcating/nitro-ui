@@ -65,7 +65,7 @@ intentional platform difference.
 | Layout updates and view frames | Native layout pass | Supported | Frames are applied to ArkUI nodes with `NODE_POSITION` and width/height; zero-position views reset position so Scroll children can move. |
 | Text measurement | Native text measurement | Supported | `measureNode` with `OH_ArkUI_LayoutConstraint` and a font-metric fallback. |
 | Bundle assets | Asset catalog / Android assets | Supported | `harmonyAssetsDirectory` writes images, vectors, and fonts into `rawfile/nitro-assets/`, loaded through the ArkTS `ResourceManager`. |
-| Hot reload / dev server | Dev server | Partial | Dev mode is entered through `NitroUIOptions.devServerURL` (the example reads the `NitroUIDevServerURL` launch parameter). It shows the dev launcher, downloads `client.js` (8 s) and `app.js?platform=harmony` (60 s) through the shared HTTP client, stages and publishes saved bundles under `filesDirectory()/nitro-ui-dev-bundles/<key>/`, evaluates `client.js` then `app.js` in the Hermes runtime with server-based source URLs, falls back to the saved pair when the server is unreachable, and passes HTTP 500 `{title, message}` bodies to the build error sheet. `Application.reloadRuntime()` invokes the dev reload handler, which consumes `DevBundles.openAfterRestart()` from the dev client and re-evaluates the downloaded pair in the same runtime (otherwise it shows the launcher). Host checks: `nitro-ui harmony build` produced the signed HAP; `build-ohos.sh` rc=0; the dev server returned 200 JS for `/client.js` and `/app.js?platform=harmony`, 400 for `/app.js`, a 101 WebSocket upgrade with a `Connected` frame on `/hmr?platform=harmony`, and 200 JSON for `/symbolicate`; temporary host clang checks covered URL normalization, saved-bundle paths/store, and build-error JSON parsing. Gaps: no device verification (device offline), no fresh runtime on reload (module state and native callbacks persist, and AOT bundles are skipped rather than hot-replaced), HMR patch delivery/menu commands untested on device, no symbolication in the error sheet, no launcher discovery/saved-bundle list. Without `devServerURL`, standalone AOT builds are unchanged and still require rebuild and reinstall. |
+| Hot reload / dev server | Dev server | Partial | Dev mode is entered through `NitroUIOptions.devServerURL` (the example reads the `NitroUIDevServerURL` launch parameter). It shows the dev launcher, downloads `client.js` (8 s) and `app.js?platform=harmony` (60 s) through the shared HTTP client, stages and publishes saved bundles under `filesDirectory()/nitro-ui-dev-bundles/<key>/`, evaluates `client.js` then `app.js` in the Hermes runtime with server-based source URLs, falls back to the saved pair when the server is unreachable, and passes HTTP 500 `{title, message}` bodies to the build error sheet. `Application.reloadRuntime()` invokes the dev reload handler, which consumes `DevBundles.openAfterRestart()` from the dev client and re-evaluates the downloaded pair in the same runtime (otherwise it shows the launcher). Verified on device on 2026-12-21: `hdc rport tcp:8081 tcp:8081` forwards to the host (`hdc fport ls` lists the reverse rule), the `Dev Servers` launcher renders before the app window, selecting the server logs `dev: loading`, `dev: evaluating client.js ... (cached=0)`, `dev: evaluating app.js ...` and `dev: app bundle loaded ... (cached=0)` and renders Home, stopping the server and relaunching logs the unreachable error, `using the saved bundle`, `cached=1` and shows the `Cached bundle · Offline` toast, an edited Home text patched in place on HMR (`Update ready.`), the dev server terminal's `m` opens the `Development build` menu and its `Reload` re-evaluates the pair through `Application.reloadRuntime()` in the same process (one `hermes runtime created`), and a syntax error shows the error sheet with the dev server's `{title, message}`. Overlays stay above the app root and full-screen overlays block touches. Gaps: same Hermes runtime on reload (module state and native callbacks persist, and the AOT unit is skipped rather than hot-replaced), HMR refresh grows the updated row by 24 vp per patch until a full reload, no symbolication or source cards in the error sheet, no error notification badge, toast `symbol`/animation ignored, no clipboard copy, no launcher discovery or saved-bundle list, light palette and no viewport/appearance updates. Without `devServerURL`, standalone AOT builds are unchanged and still require rebuild and reinstall. |
 
 ### Renderer components and styles
 
@@ -130,7 +130,7 @@ intentional platform difference.
 | Networking | `networking` Nitro module + fetch | Partial | `networking.Networking.fetch` is registered and implements HTTP/1.1 over POSIX sockets and mbedTLS 3.6.5 with the bundled CA bundle, string/`ArrayBuffer`/multipart bodies, redirects, cancellation, response metadata, and `readBodyChunk` streaming. Verified on device: an HTTPS GET of a reachable PNG returned HTTP 200 with all 15444 bytes and rendered. The example's `raw.githubusercontent.com` URL failed at the network level on the test network: DNS resolved, one TCP address timed out, another connected and its TLS handshake got `ECONNRESET`. `module.json5` must declare `ohos.permission.INTERNET`; the example and CLI template do. Added this pass (local host checks only; device was offline): streaming gzip/deflate decoding with NDK zlib (`Accept-Encoding: gzip, deflate`, compressed `Content-Length` framing, decoded `Content-Encoding` and compressed `Content-Length` omitted from JS headers/entries); bounded keep-alive pool (max 8 idle, 2 per origin/proxy route) keyed by origin+proxy route with stale-socket retry, `Connection: close`/HTTP/1.0 handling, redirect discard and shutdown cleanup; configurable 30s default request timeout via `NITRO_UI_NETWORKING_TIMEOUT_MS` covering connect/headers/body with cancellation priority; process-wide in-memory cookie jar (`Set-Cookie` Domain/Path/Expires/Max-Age/Secure/HttpOnly/SameSite) across redirects; HTTP proxy via `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` with absolute-form, `Proxy-Connection`, CONNECT+TLS and percent-decoded `Proxy-Authorization` without credential logging. Local temporary executable checks covered gzip/deflate/raw/chained and chunked decoding, cookie domain/path/secure/expiry and redirect replay, proxy absolute-form/CONNECT auth/`NO_PROXY` bypass, 250ms header/body timeouts and cancellation priority, stale pooled-socket retry, the 8-connection pool bound, HTTPS TLS keep-alive reuse, HTTPS CONNECT tunnel reuse, secure-cookie replay over HTTPS and TLS-handshake timeout cleanup (using a temporary local CA only in the host harness); `build-ohos.sh` rc=0. Gaps: brotli not decoded (no library bundled; explicit error, not advertised), multi-member gzip not merged, no CORS filtering, no HTTP/2 or custom trust store, proxies limited to HTTP endpoints from env (no HTTPS-to-proxy or SOCKS; `NO_PROXY` has no CIDR), cookie jar is memory-only per process with no full public-suffix list and `SameSite`/`HttpOnly` are not enforced, and blocking `getaddrinfo` is outside the polled timeout. |
 | WebSocket | `WebSocket` transport | Partial | The Android C++ WebSocket state machine and libwebsockets transport are adapted to `networking::harmony` and installed/closed by the runtime host. Text/binary messages, listeners, buffering limits and close handling are implemented; `networking.WebSocket` is registered on device, but no WebSocket connection was exercised in this pass. |
 | Storage (MMKV) | `nitro-mmkv` native store | Partial | The shared `HybridMMKV` wrapper and Tencent MMKV v2.4.2 core are cross compiled and linked; stores open under `filesDirectory()/mmkv` with a per-runtime SHA-256 store ID and `mmkv-tmp` directory. Verified on device with a temporary JS probe: `set`, `getString`, `getNumber`, `contains` and `remove` round-tripped, store files appeared under `files/mmkv`, and MMKV core logs were written to hilog under the `MMKV` tag. Gap: single-process OHOS integration only. |
-| Dev launcher, errors, loading, menu, toast | `nitro-ui-dev` static Hybrids | Partial | All five static classes are registered on device (`dev.DevBundles`, `dev.DevErrors`, `dev.DevLoadingView`, `dev.DevMenu`, `dev.DevToast`) and draw ArkUI overlays on the runtime `NodeContent`: launcher (USB server, persisted last server, optional close), error sheet with report repeat counts and build errors, loading cover, dev menu with reload/switch-server actions, and toast pill with press callback. Dev mode now gives these overlays real call sites: launching with `NitroUIDevServerURL` shows the launcher, selecting a server shows the loading cover, downloads and evaluates the dev client and app, and dev mode wires the menu, toast, reload and error paths to the dev client (not yet exercised on device). The saved-bundle store, bundle download, and build-error sheet are implemented; host-side dev server checks passed and `build-ohos.sh` rc=0. Gaps: no device verification of overlay rendering or interaction (device offline), no server discovery or saved-bundle list in the launcher, no symbolication/stack/source view, no error notification badge, toast symbol/animation ignored, no clipboard copy, light palette only, no viewport/appearance updates. |
+| Dev launcher, errors, loading, menu, toast | `nitro-ui-dev` static Hybrids | Partial | All five static classes are registered on device (`dev.DevBundles`, `dev.DevErrors`, `dev.DevLoadingView`, `dev.DevMenu`, `dev.DevToast`) and draw ArkUI overlays on the runtime `NodeContent`: launcher (USB server, persisted last server, optional close), error sheet with report repeat counts and build errors, loading cover, dev menu with reload/switch-server actions, and toast pill with press callback. Verified on device (2026-12-21): the `Dev Servers` launcher renders and its row taps through `uitest`; selecting a server shows the `Reloading...` cover; the `Console Warning` error sheet renders over Home (nitro-core version warning) with `Reload` and `Hide`; the `Cached bundle · Offline` toast pill renders; the `Development build` menu opens from the dev server terminal `m` and its `Reload` triggers a bundle reload; a syntax error shows the `Syntax Error` build error sheet with the dev server's message and a single `Reload` button. Overlays sit above the app window, modal overlays block touches to the app below, and reload unmounts the previous window root. Gaps: no symbolication/stack/source view (the build error message shows the raw `/app.js` stack and absolute source path), no error notification badge, toast symbol/animation ignored, no clipboard copy, no server discovery or saved-bundle list, light palette only, no viewport/appearance updates. |
 | Fonts | Register fonts globally | Gap | See custom fonts row. |
 | Glass container spacing and glass view properties | Liquid glass controls | Unsupported | Properties are stored and validated on plain fallback stacks; no glass rendering. |
 
@@ -140,7 +140,8 @@ Executed on the device listed above with the signed Static Hermes HAP installed 
 `hdc`. Each step was followed by `snapshot_display` screenshots and, where useful,
 `uitest dumpLayout` to read native text and bounds. Re-verified on 2026-12-17 with the
 device unlocked, after the runtime installed a console global before evaluating the
-bundle and the template and example declared `ohos.permission.INTERNET`.
+bundle and the template and example declared `ohos.permission.INTERNET`. The dev mode rows
+and the section below were verified on 2026-12-21 after `8e813403`.
 
 | Area | Action | Observed result |
 | --- | --- | --- |
@@ -164,33 +165,84 @@ bundle and the template and example declared `ohos.permission.INTERNET`.
 | Networking | With `ohos.permission.INTERNET` declared, open Images and scroll to Remote image; test a reachable HTTPS PNG | The reachable PNG URL returned HTTP 200 with 15444 bytes and rendered in the Remote PNG card. The bundled `raw.githubusercontent.com` URL failed on the test network: DNS resolved, one TCP address timed out, another connected and its TLS handshake got `ECONNRESET`. Without the permission the app logged `MUSL: internet is not allowed` and no connection was made. |
 | Storage (MMKV) | Temporary JS probe (not committed) opened store `item110-verify`, set string and number, read them, then removed the string | `greeting=hello-harmony`, `answer=42`, `contains=true`, `removed=true`, `afterRemove=undefined`, `lengthAfter=1`; store files appeared under `files/mmkv` and MMKV core logs appeared in hilog under the `MMKV` tag. |
 | Dev overlays | Query `NitroModules.getAllHybridClassNames()` at startup | `dev.DevBundles`, `dev.DevErrors`, `dev.DevLoadingView`, `dev.DevMenu`, `dev.DevToast` registered alongside `storage.MMKV` and `networking.*`; no overlay was shown because the example does not depend on or call `nitro-ui-dev`. |
+| Dev mode launch | Host dev server on 8081, `hdc rport tcp:8081 tcp:8081`, `aa start ... --ps NitroUIDevServerURL http://localhost:8081`, tap the `Dev Servers` row | `fport ls` listed `tcp:8081 tcp:8081 [Reverse]`; hilog showed `dev: entering dev mode`, `dev: loading`, `dev: evaluating client.js ... (cached=0)`, `dev: evaluating app.js ...` and `dev: app bundle loaded ... (cached=0)`; Home rendered and the `Console Warning` sheet was dismissed with `Hide`. |
+| Dev mode cached bundle | Stop the dev server, relaunch the app with the same URL, tap the row | Logged `is unreachable (... Connection reset by peer)`, `using the saved bundle`, `evaluating client.js ... (cached=1)` and `app bundle loaded ... (cached=1)`; `Cached bundle · Offline` toast and the error sheet rendered above Home. |
+| Dev mode HMR | Change `Images` to `Images (HMR)` in `apps/example/src/App.tsx`, then revert with `git checkout --` | Host printed `Update ready.` for both edits; device label changed in place without reload logs, then reverted; the refreshed row was 24 vp taller per patch until a full reload. |
+| Dev mode reload | Terminal `m`, tap `Reload` in `Development build` | Menu rendered with server URL, `Connected`, `Reload`, `Go home`; tap logged `dev: reloading the app bundle`, `dev: loading`, `dev: evaluating client.js`, `dev: evaluating app.js` and `cached=0` in the same pid with one `hermes runtime created`; the previous window root was unmounted. |
+| Dev mode build error | Append `const __nitroUiBroken = ;` to `apps/example/src/App.tsx`, fresh dev server + app launch, tap the server row, then revert | Hilog `dev: app.js build error for http://localhost:8081: Syntax Error`; the error sheet showed `Syntax Error`, the RollDown message with file/line and a single `Reload` button; revert restored the source. |
+| Dev mode check script | `DEVECO_HOME=... NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils packages/nitro-ui-cli/harmony/scripts/dev-mode-device-check.sh --device 23EGL24523000052 --bundle com.actions.utils` | Exit 0, `OVERALL: PASS` with all 10 steps PASS (preflight, build + install, rport + `fport ls`, dev server ready, launch, launcher tap, first-load markers, screenshot + layout, server stop, cached fallback); screenshots show Home and the `Cached bundle · Offline` toast. |
 
-### Dev mode (not verified on device: device offline)
+### Dev mode (verified on device, 2026-12-21)
 
-The dev mode verification was not run because no device was connected in this pass. On a
-connected device, run the host dev server with `bun run packages/nitro-ui-cli/src/cli.ts
-start --root apps/example --platform harmony`, forward the port with `hdc rport tcp:8081
-tcp:8081` (listed in SDK 26 `hdc -h verbose`; device side unverified), and start the app
-with `hdc shell "aa start -a EntryAbility -b <bundle-name> --ps NitroUIDevServerURL
-http://localhost:8081"`. Expected hilog markers under tag `NitroUI/Harmony`:
-`dev: entering dev mode for ...`, the `Dev Servers` launcher overlay, then after tapping
-the server `dev: loading ...`, `dev: evaluating client.js ...`, `dev: evaluating app.js
-...`, and `dev: app bundle loaded from ... (cached=0)`. The app should render, the dev
-menu should open from the dev server terminal's `m` key, and stopping the server should
-show the cached-bundle toast.
+Verified on the ALN-AL80 device (`23EGL24523000052`, API 26) with the signed
+`com.actions.utils` HAP on 2026-12-21, after `8e813403` fixed worker-thread main-thread
+task delivery, overlay layering/hit testing and window teardown on reload. Evidence
+(logs, layout dumps, screenshots) was written to the gitignored
+`apps/example/.nitro/harmony/dev-mode-check/` and
+`apps/example/.nitro/harmony/dev-mode-manual/` directories.
+
+1. `DEVECO_HOME=... NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils
+   packages/nitro-ui-cli/harmony/scripts/dev-mode-device-check.sh --device
+   23EGL24523000052 --bundle com.actions.utils` exits 0 with all 10 steps PASS: preflight
+   (`hdc list targets`, shell), `nitro-ui harmony build --root apps/example` (hvigor
+   `BUILD SUCCESSFUL`, `install bundle successfully`), `hdc rport tcp:8081 tcp:8081`
+   (`Forwardport result:OK`, listed as `[Reverse]` by `hdc fport ls`), host dev server
+   ready (`GET /client.js -> 200`), `aa start -a EntryAbility -b com.actions.utils --ps
+   NitroUIDevServerURL http://localhost:8081`, launcher row tap via `uitest dumpLayout` +
+   `uiInput click`, first-load markers, screenshot + layout dump, server stop
+   (`GET /client.js after stop -> 000`) and cached fallback.
+2. First load hilog under tag `NitroUI/Harmony`: `dev: entering dev mode for
+   http://localhost:8081`, `dev: loading http://localhost:8081`, `dev: evaluating
+   client.js for http://localhost:8081 (181736 bytes, cached=0)`, `dev: evaluating app.js
+   for http://localhost:8081 (1475941 bytes)`, `dev: app bundle loaded from
+   http://localhost:8081 (cached=0)`. The `Dev Servers` launcher (title,
+   `This computer` / `http://localhost:8081`, discovery hint) rendered before the window;
+   after selection the loading cover showed `Reloading...` and then the Home screen with
+   all rows and tab bar rendered. The dev client's console hook opened the error sheet for
+   the nitro-core version warning (`Console Warning`); `Hide` dismissed it.
+3. Cached fallback: with the dev server stopped, relaunching the same URL logs `dev:
+   http://localhost:8081 is unreachable (GET http://localhost:8081/client.js failed:
+   Failed to read the response: Connection reset by peer)`, `dev: using the saved bundle
+   for http://localhost:8081`, `dev: evaluating client.js ... (cached=1)` and `dev: app
+   bundle loaded from http://localhost:8081 (cached=1)`, and renders Home with the
+   `Cached bundle · Offline` toast pill above the error sheet.
+4. HMR patch: changing the Home row text `Images` to `Images (HMR)` in
+   `apps/example/src/App.tsx` made the dev server print `Update ready.` and the device
+   label change in place (no new `dev: loading`/`evaluating` logs, no reload), verified by
+   screenshot and `uitest dumpLayout`; `git checkout -- apps/example/src/App.tsx` pushed a
+   second `Update ready.` and restored `Images`. The refreshed row was 24 vp taller after
+   each patch (padding drift) until a full reload; this layout drift is still open.
+5. Dev menu and `Application.reloadRuntime()`: sending `m` to the dev server terminal
+   broadcasts `ToggleDevMenu`; the device renders the `Development build` sheet with the
+   server URL, `Connected`, `Reload` and `Go home`. Tapping `Reload` logs `dev: reloading
+   the app bundle`, `dev: loading ...`, `dev: evaluating client.js ...`, `dev: evaluating
+   app.js ...` and `dev: app bundle loaded ... (cached=0)` again in the same process;
+   `hermes runtime created` appears once per process, so the same Hermes runtime is reused
+   and the old window root is unmounted (the refreshed Home is the only window root; no
+   stale screen remains). The static AOT unit is not evaluated in dev mode; it is skipped
+   rather than hot-replaced.
+6. Build error sheet: appending a syntax error to `apps/example/src/App.tsx` made
+   `/app.js?platform=harmony` return HTTP 500 with `{title: 'Syntax Error', message}` and
+   hilog `dev: app.js build error for http://localhost:8081: Syntax Error`; the device
+   showed the error sheet with `Syntax Error`, the RollDown error message and a single
+   `Reload` button. The source change was reverted with `git checkout --`.
 
 A one-command acceptance script automates this chain:
 `packages/nitro-ui-cli/harmony/scripts/dev-mode-device-check.sh --device <serial> --bundle
 <bundle> [--skip-build] [--port <port>] [--evidence-dir <dir>]`. It fails fast when the
 device is offline, builds and installs, runs `hdc rport`, starts the host dev server,
-launches with `NitroUIDevServerURL`, taps the launcher row for that server through `uitest`,
-validates the hilog markers (`cached=0`), saves screenshot and layout evidence, then stops
-the server and relaunches to check the cached fallback (`cached=1`), printing a PASS/FAIL
-table with evidence paths. The host routes are covered by
+launches with `NitroUIDevServerURL`, taps the launcher row for that server through
+`uitest`, validates the hilog markers (`cached=0`), saves screenshot and layout evidence,
+then stops the server and relaunches to check the cached fallback (`cached=1`), printing a
+PASS/FAIL table with evidence paths. The host routes are covered by
 `packages/bundler/tests/harmonyDevRoutes.test.ts` (`/client.js`, harmony `/app.js`,
 platform-less `/app.js` 400, `/hmr?platform=harmony` 101 and `Connected`, `/symbolicate`).
-In this checkout the device was offline, so only the script's offline exit branch was run;
-the device steps and dev mode on device remain unverified.
+
+Still unverified or missing on device: symbolicated stacks/source cards in the error sheet
+(the message shows the raw `/app.js` stack), error notification badge, toast `symbol` and
+slide-in animation, clipboard copy of the server URL, server discovery and saved-bundle
+list, a fresh Hermes runtime on reload (module state and native callbacks persist), and
+viewport/appearance updates for overlays (light palette only).
 
 ## Comparison with iOS and Android
 
@@ -202,7 +254,8 @@ the device steps and dev mode on device remain unverified.
   list refresh/anchors/indicator attributes, text selection and keyboard avoidance,
   shared-element and interactive navigation transitions, system Back dispatch, wide split
   columns, live system appearance, Linking, remaining networking gaps (brotli/CORS/HTTP2),
-  dev server/HMR integration, MMKV multi-process handling, and Liquid Glass.
+  dev tooling gaps (symbolication, error badge, toast symbol, clipboard, discovery,
+  fresh runtime on reload), MMKV multi-process handling, and Liquid Glass.
 - Harmony navigation chrome is implemented with native ArkUI stacks, text nodes, and
   buttons rather than a system navigation controller. Geometry, titles, tints, badges, and
   sheet detents follow the example and the Android/iOS specs closely enough for these
@@ -250,26 +303,28 @@ Remaining gaps:
    configuration, HTTPS-to-proxy/SOCKS proxies, CIDR `NO_PROXY`, durable cookies/public
    suffix enforcement, and a timeout for blocking DNS resolution.
 5. `nitro-ui-dev` implements its five static Hybrids with ArkUI overlays, persists the
-   last selected server, and now connects to the dev server in dev mode: it downloads
+   last selected server, and connects to the dev server in dev mode: it downloads
    `client.js` and `app.js?platform=harmony`, stores versioned saved bundles under
    `filesDirectory()/nitro-ui-dev-bundles/`, evaluates both scripts in the Hermes runtime
    (falling back to the saved pair when the server is unreachable), shows build errors from
    the dev server's HTTP 500 JSON, and routes `Application.reloadRuntime()` through a dev
    reload handler that re-evaluates the bundle in the same runtime when the dev client
-   queues `openAfterRestart`. The example has a trigger path through the
-   `NitroUIDevServerURL` launch parameter passed to `NitroUI.start({ devServerURL })`, and
-   `nitro-ui start --platform harmony` runs the dev server. Verified locally only (`build-ohos.sh` rc=0, typecheck,
-   bundler tests, dev server HTTP/WebSocket/curl checks, and temporary host clang checks for
-   bundle logic) because the device was offline; a one-command device acceptance script
-   (`packages/nitro-ui-cli/harmony/scripts/dev-mode-device-check.sh`) and a host route
-   regression test (`packages/bundler/tests/harmonyDevRoutes.test.ts`) were added this pass,
-   with only the script's offline exit branch exercised. Overlay rendering, port forwarding
-   (`hdc rport` is listed by SDK 26 `hdc -h verbose` but untested on device), device-side
-   markers, screenshots, cached-bundle reload, HMR patches, and dev menu commands still need
-   device confirmation. Still missing: symbolication in
-   the error sheet, error notification badge, toast symbol/animation, clipboard copy,
-   server discovery and saved-bundle list, and a fresh runtime on reload (module state and
-   native callbacks persist; AOT bundles are skipped in dev mode rather than hot-replaced).
+   queues `openAfterRestart`. Verified on device on 2026-12-21:
+   `dev-mode-device-check.sh` PASS 10/10 (`hdc rport` forwarding, launcher, loading cover,
+   `cached=0`/`cached=1` markers, saved-bundle fallback with `Cached bundle · Offline`
+   toast), plus manual HMR text patch (`Update ready.`, applied in place and reverted), dev
+   menu from the terminal `m` key with `Reload` re-evaluating `client.js`/`app.js` in the
+   same runtime (one `hermes runtime created`, old window root unmounted), and the
+   `Syntax Error` build error sheet with the dev server's `{title, message}`. This pass
+   fixed worker-thread main-thread task delivery (Node-API threadsafe wake), overlay
+   layering above the app window with modal overlays blocking touches, and window-root
+   unmount on reload. Still missing: symbolication in the error sheet (the message shows
+   the raw `/app.js` stack and absolute source path), error notification badge, toast
+   symbol/animation, clipboard copy, server discovery and saved-bundle list, a fresh
+   runtime on reload (module state and native callbacks persist; the AOT bundle is skipped
+   in dev mode rather than hot-replaced), and overlay viewport/appearance updates (light
+   palette only). HMR refresh currently grows the updated Home row by 24 vp per patch until
+   a full reload.
 6. `nitro-mmkv` now reuses the shared `HybridMMKV` wrapper with Tencent MMKV v2.4.2
    cross compiled for OHOS and stores files under `filesDirectory()/mmkv`. On-device
    `set`/`getString`/`getNumber`/`contains`/`remove` round-tripped and MMKV core logs
