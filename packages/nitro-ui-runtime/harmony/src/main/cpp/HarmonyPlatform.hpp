@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 
 struct NativeResourceManager;
@@ -76,5 +77,10 @@ void drainMainThreadWork();
 
 // Logging helper (hilog).
 void logMessage(int level, const char* tag, const char* format, ...);
+
+// Copies plain text to the system pasteboard through the ArkUI pasteboard NDK.
+bool setClipboardText(const std::string& text);
+// Reads plain text from the system pasteboard (needs the read permission to succeed).
+std::optional<std::string> readClipboardText();
 
 } // namespace margelo::nitro::harmony_runtime

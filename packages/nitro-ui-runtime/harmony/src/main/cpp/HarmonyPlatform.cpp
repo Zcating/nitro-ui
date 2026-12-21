@@ -1,4 +1,7 @@
 #include "HarmonyPlatform.hpp"
+#include <database/pasteboard/oh_pasteboard.h>
+#include <database/udmf/udmf.h>
+#include <database/udmf/uds.h>
 #include <rawfile/raw_file.h>
 #include <rawfile/raw_file_manager.h>
 
@@ -349,6 +352,58 @@ void cancelTimer(uint64_t id) {
   PlatformState& s = state();
   std::lock_guard<std::mutex> lock(s.mutex);
   s.timers.erase(std::remove_if(s.timers.begin(), s.timers.end(), [id](const TimerEntry& e) { return e.id == id; }), s.timers.end());
+}
+
+bool setClipboardText(const std::string& text) {
+  OH_Pasteboard* pasteboard = OH_Pasteboard_Create();
+  if (pasteboard == nullptr) {
+    logMessage(LOG_ERROR, "NitroUI/Harmony", "clipboard: OH_Pasteboard_Create returned null");
+    return false;
+  }
+  OH_UdmfData* data = OH_UdmfData_Create();
+  OH_UdmfRecord* record = OH_UdmfRecord_Create();
+  OH_UdsPlainText* plainText = OH_UdsPlainText_Create();
+  bool copied = false;
+  if (data != nullptr && record != nullptr && plainText != nullptr &&
+      OH_UdsPlainText_SetContent(plainText, text.c_str()) == 0 &&
+      OH_UdmfRecord_AddPlainText(record, plainText) == 0 && OH_UdmfData_AddRecord(data, record) == 0) {
+    const int status = OH_Pasteboard_SetData(pasteboard, data);
+    const bool hasText = status == 0 && OH_Pasteboard_HasType(pasteboard, "text/plain");
+    copied = status == 0;
+    logMessage(copied ? LOG_INFO : LOG_ERROR, "NitroUI/Harmony",
+               "clipboard: wrote %zu bytes (status=%d, hasPlainText=%d)", text.size(), status, hasText ? 1 : 0);
+  } else {
+    logMessage(LOG_ERROR, "NitroUI/Harmony", "clipboard: could not build plain-text clipboard data");
+  }
+  if (plainText != nullptr) OH_UdsPlainText_Destroy(plainText);
+  if (record != nullptr) OH_UdmfRecord_Destroy(record);
+  if (data != nullptr) OH_UdmfData_Destroy(data);
+  OH_Pasteboard_Destroy(pasteboard);
+  return copied;
+}
+
+std::optional<std::string> readClipboardText() {
+  OH_Pasteboard* pasteboard = OH_Pasteboard_Create();
+  if (pasteboard == nullptr) {
+    logMessage(LOG_ERROR, "NitroUI/Harmony", "clipboard: OH_Pasteboard_Create returned null while reading");
+    return std::nullopt;
+  }
+  int status = 0;
+  OH_UdmfData* data = OH_Pasteboard_GetData(pasteboard, &status);
+  std::optional<std::string> result;
+  if (data != nullptr && status == 0) {
+    OH_UdsPlainText* plainText = OH_UdsPlainText_Create();
+    if (plainText != nullptr && OH_UdmfData_GetPrimaryPlainText(data, plainText) == 0) {
+      const char* content = OH_UdsPlainText_GetContent(plainText);
+      if (content != nullptr) result = std::string(content);
+    }
+    if (plainText != nullptr) OH_UdsPlainText_Destroy(plainText);
+  }
+  if (data != nullptr) OH_UdmfData_Destroy(data);
+  OH_Pasteboard_Destroy(pasteboard);
+  logMessage(result.has_value() ? LOG_INFO : LOG_WARN, "NitroUI/Harmony",
+             "clipboard: read status=%d bytes=%zu", status, result.has_value() ? result->size() : 0);
+  return result;
 }
 
 void drainMainThreadWork() {

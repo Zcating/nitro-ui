@@ -299,6 +299,8 @@ target_link_libraries(nitroui PRIVATE
   ace_ndk.z
   hilog_ndk.z
   rawfile.z
+  pasteboard
+  udmf
 )
 
 set_target_properties(nitroui PROPERTIES
