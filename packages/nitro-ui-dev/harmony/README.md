@@ -61,7 +61,8 @@ renderer's native view nodes, registered as `dev.*` classes by
   launcher has no network discovery or saved bundle list.
 - Overlays attach to the runtime `NodeContent` after the app root, use light colors
   only, and do not listen for viewport or appearance changes.
-- None of the overlays or static methods have been verified on the device yet because
-  the test device was locked.
+- The five `dev.*` classes are registered on device; overlay rendering and static methods
+  have not been verified because the example app does not use `nitro-ui-dev` and has no
+  trigger path.
 
 `nitro.json` names the module `NitroUIDev` through `harmony.harmonyModuleName`.

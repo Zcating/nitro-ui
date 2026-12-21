@@ -60,7 +60,7 @@ intentional platform difference.
 | --- | --- | --- | --- |
 | Static Hermes AOT startup | iOS/Android compile a framework unit | Supported | `shermes` emits `framework.c`; `NitroUIHarmonyNapi.cpp` links and evaluates it. Compiler flags `-Xes6-block-scoping -Xasync-generators` are required; without them the bundle threw `TypeError: '19.3.0' is not a function` at startup. Updated `packages/nitro-hermes/harmony/build-ohos.sh`. |
 | Node-API host and ArkUI `NodeContent` attachment | Nitrogen JSI bindings | Supported | `NitroUI.start(options)` obtains the ArkUI node content and `ResourceManager`, creates the Hermes runtime, and attaches the root node through `ContentSlot`. |
-| HybridObject bindings | Nitrogen generates JSI bindings | Partial | Nitrogen's `harmony` target emits nitro-core JSI specs deriving from `margelo::nitro::HybridObject`, `Hybrid<Name>SpecClass.cpp` `HybridClass` metadata, `<Module>Types.hpp` `JSIConverter` specializations, and `<Module>HarmonyAutolinking.cpp`. The runtime calls `registerHarmonyClasses()` after installing nitro-core in the Hermes runtime for core, renderer, navigation, glass, storage, networking and dev; generated Node-API glue and ArkTS wrappers stay available for ArkTS hosts. The registrations compile, link into `libnitroui.so`, and ship in the signed HAP, but device launch is pending because the test device stayed locked (error 10106102). |
+| HybridObject bindings | Nitrogen generates JSI bindings | Supported | Nitrogen's `harmony` target emits nitro-core JSI specs deriving from `margelo::nitro::HybridObject`, `Hybrid<Name>SpecClass.cpp` `HybridClass` metadata, `<Module>Types.hpp` `JSIConverter` specializations, and `<Module>HarmonyAutolinking.cpp`. The runtime calls `registerHarmonyClasses()` after installing nitro-core in the Hermes runtime for core, renderer, navigation, glass, storage, networking and dev; generated Node-API glue and ArkTS wrappers stay available for ArkTS hosts. Verified on device: the app launches and renders, and `NitroModules.getAllHybridClassNames()` lists `core.Logger`, `core.Platform`, `networking.*`, `storage.MMKV` and the five `dev.*` classes. |
 | Yoga layout provider | Yoga in C++/Swift/Kotlin | Supported | `nitro-ui-layout-yoga` is built for OHOS arm64 in `CMakeLists.txt`; all example layouts use it. |
 | Layout updates and view frames | Native layout pass | Supported | Frames are applied to ArkUI nodes with `NODE_POSITION` and width/height; zero-position views reset position so Scroll children can move. |
 | Text measurement | Native text measurement | Supported | `measureNode` with `OH_ArkUI_LayoutConstraint` and a font-metric fallback. |
@@ -83,7 +83,7 @@ intentional platform difference.
 | Image loading (SVG, PNG, JPG/JPEG) | Native image loaders | Supported | Resource bytes are copied to the app files directory and displayed with `NODE_IMAGE`; dimensions parsed for PNG/JPEG/SVG. Screenshots show all bundled formats. |
 | Image resize modes and tint | `contain`, `cover`, `stretch`, `center`; template tint | Supported | `NODE_IMAGE_OBJECT_FIT` mapping and `NODE_IMAGE_RENDERING_MODE` / fill color tint. Verified on the Images screen. |
 | Image transforms and raw pixels | CoreImage / Bitmap | Gap | `resize`, `rotate`, `crop`, `mirrorHorizontally`, and format conversion return copies of the original encoded bytes without transforming pixels; `toRawPixelData` returns a zero-filled buffer without decoding image pixels; `loadFromRawPixelData` drops pixel input. Viewer paths used by the example work. |
-| ImageLoader and cached images | Native loaders | Partial | Callback loaders and discriminators work for bundled resources. Remote loading depends on `fetch`/networking, which is missing (see Networking). |
+| ImageLoader and cached images | Native loaders | Supported | Callback loaders and discriminators work for bundled resources. Remote loading through `fetch` is verified on device with a reachable HTTPS PNG (HTTP 200, 15444 bytes rendered in the Remote PNG card); the example's `raw.githubusercontent.com` URL was unreachable on the test network. |
 | List virtualization and snapshots | `UICollectionView` / `RecyclerView` | Supported | Scroll-node list with snapshot application, cell binding, measured row heights, content padding, inserted/updated/moved/removed rows, context refreshes. Verified with the Native List screen. |
 | List row color, expansion, count and mutations | Snapshot/update APIs | Supported | Toggling row color and expansion re-renders rows; switching 1000/100 rows, insert/update/move/remove/reset all changed the rendered rows. |
 | List horizontal mode and estimated width | Layout axis support | Supported | Horizontal axis toggle renders automatic item widths; screenshot `20-list-horizontal.jpeg`. |
@@ -127,10 +127,10 @@ intentional platform difference.
 | Linking | Open URL through OS | Gap | `Linking.openURL` resolves without opening a URL. |
 | Shadows support flag | Platform capability flag | Supported | `Application.supportsShadows` returns true; Shadows example renders and toggles. |
 | Screen and window | Display information | Partial | `Screen.getSize`, `getDisplayScale`, window scene list, splash show/hide no-ops, brightness fixed at 0.5. Example only uses size/scale/safe area. |
-| Networking | `networking` Nitro module + fetch | Partial | `networking.Networking.fetch` is registered and implements HTTP/1.1 over POSIX sockets and mbedTLS 3.6.5 with the bundled CA bundle, string/`ArrayBuffer`/multipart bodies, redirects, cancellation, response metadata, and `readBodyChunk` streaming. Gaps: no gzip/deflate/brotli decoding, proxy, cookie jar, CORS filtering, connection reuse or HTTP/2; connect timeout is 30s and there is no request timeout. Remote image loading can now use `fetch` in JS, and bundled local loading is unchanged. Not verified on device. |
-| WebSocket | `WebSocket` transport | Partial | The Android C++ WebSocket state machine and libwebsockets transport are adapted to `networking::harmony` and installed/closed by the runtime host. Text/binary messages, listeners, buffering limits and close handling are implemented; on-device checks are pending. |
-| Storage (MMKV) | `nitro-mmkv` native store | Partial | The shared `HybridMMKV` wrapper and Tencent MMKV v2.4.2 core are cross compiled and linked; stores open under `filesDirectory()/mmkv` with a per-runtime SHA-256 store ID and `mmkv-tmp` directory. Single-process OHOS integration only; logging is not routed to hilog; not verified on device. |
-| Dev launcher, errors, loading, menu, toast | `nitro-ui-dev` static Hybrids | Partial | All five static classes are registered and draw ArkUI overlays on the runtime `NodeContent`: launcher (USB server, persisted last server, optional close), error sheet with report repeat counts and build errors, loading cover, dev menu with reload/switch-server actions, and toast pill with press callback. Gaps: no server discovery, saved-bundle store, bundle download, symbolication, stack/source view, error notification badge, toast symbol/animation, clipboard copy, dark palette, or viewport/appearance updates. Not verified on device. |
+| Networking | `networking` Nitro module + fetch | Partial | `networking.Networking.fetch` is registered and implements HTTP/1.1 over POSIX sockets and mbedTLS 3.6.5 with the bundled CA bundle, string/`ArrayBuffer`/multipart bodies, redirects, cancellation, response metadata, and `readBodyChunk` streaming. Verified on device: an HTTPS GET of a reachable PNG returned HTTP 200 with all 15444 bytes and rendered. The example's `raw.githubusercontent.com` URL failed at the network level on the test network: DNS resolved, one TCP address timed out, another connected and its TLS handshake got `ECONNRESET`. `module.json5` must declare `ohos.permission.INTERNET`; the example and CLI template do. Gaps: no gzip/deflate/brotli decoding, proxy, cookie jar, CORS filtering, connection reuse or HTTP/2; connect timeout is 30s and there is no request timeout. |
+| WebSocket | `WebSocket` transport | Partial | The Android C++ WebSocket state machine and libwebsockets transport are adapted to `networking::harmony` and installed/closed by the runtime host. Text/binary messages, listeners, buffering limits and close handling are implemented; `networking.WebSocket` is registered on device, but no WebSocket connection was exercised in this pass. |
+| Storage (MMKV) | `nitro-mmkv` native store | Partial | The shared `HybridMMKV` wrapper and Tencent MMKV v2.4.2 core are cross compiled and linked; stores open under `filesDirectory()/mmkv` with a per-runtime SHA-256 store ID and `mmkv-tmp` directory. Verified on device with a temporary JS probe: `set`, `getString`, `getNumber`, `contains` and `remove` round-tripped, store files appeared under `files/mmkv`, and MMKV core logs were written to hilog under the `MMKV` tag. Gap: single-process OHOS integration only. |
+| Dev launcher, errors, loading, menu, toast | `nitro-ui-dev` static Hybrids | Partial | All five static classes are registered on device (`dev.DevBundles`, `dev.DevErrors`, `dev.DevLoadingView`, `dev.DevMenu`, `dev.DevToast`) and draw ArkUI overlays on the runtime `NodeContent`: launcher (USB server, persisted last server, optional close), error sheet with report repeat counts and build errors, loading cover, dev menu with reload/switch-server actions, and toast pill with press callback. Gaps: no server discovery, saved-bundle store, bundle download, symbolication, stack/source view, error notification badge, toast symbol/animation, clipboard copy, dark palette, or viewport/appearance updates. Overlay rendering is not verified because the example app does not use `nitro-ui-dev` and has no trigger path. |
 | Fonts | Register fonts globally | Gap | See custom fonts row. |
 | Glass container spacing and glass view properties | Liquid glass controls | Unsupported | Properties are stored and validated on plain fallback stacks; no glass rendering. |
 
@@ -138,7 +138,9 @@ intentional platform difference.
 
 Executed on the device listed above with the signed Static Hermes HAP installed through
 `hdc`. Each step was followed by `snapshot_display` screenshots and, where useful,
-`uitest dumpLayout` to read native text and bounds.
+`uitest dumpLayout` to read native text and bounds. Re-verified on 2026-12-17 with the
+device unlocked, after the runtime installed a console global before evaluating the
+bundle and the template and example declared `ohos.permission.INTERNET`.
 
 | Area | Action | Observed result |
 | --- | --- | --- |
@@ -158,6 +160,10 @@ Executed on the device listed above with the signed Static Hermes HAP installed 
 | Nested modal | Open Nested modal; Push a screen; header back; tap top backdrop | Nested stack rendered its own header and Platform select; back returned to nested root; tapping the dim area above the sheet dismissed the modal. |
 | Sheet options | Open Sheet options; tap Close | Sheet opened at detent 0.6 with grabber, title, rounded top corners, and dimmed Home behind it; Close dismissed it. |
 | Tabs and Split | Switch to Split; tap River walk; Push its info; back; Show its details; Close; back; switch to Typography tab | Notes, Note, NoteInfo, and inspector Details rendered with split header/back; inspector closed with Close; Typography tab rendered headerless content below the status bar. |
+| Build and launch | From `apps/example`, `DEVECO_HOME=... NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils bun run nitro-ui harmony build --device 23EGL24523000052` | Exit code 0, hvigor `BUILD SUCCESSFUL`, `install bundle successfully`, `start ability successfully`; hilog contained `NITRO_UI_HARMONY: EntryAbility created`, `NITRO_UI_HARMONY: content loaded`, `JavaScript evaluated`, `window visible`, and `start finished`. Without the console global, evaluation failed with `ReferenceError: Property 'console' doesn't exist`. |
+| Networking | With `ohos.permission.INTERNET` declared, open Images and scroll to Remote image; test a reachable HTTPS PNG | The reachable PNG URL returned HTTP 200 with 15444 bytes and rendered in the Remote PNG card. The bundled `raw.githubusercontent.com` URL failed on the test network: DNS resolved, one TCP address timed out, another connected and its TLS handshake got `ECONNRESET`. Without the permission the app logged `MUSL: internet is not allowed` and no connection was made. |
+| Storage (MMKV) | Temporary JS probe (not committed) opened store `item110-verify`, set string and number, read them, then removed the string | `greeting=hello-harmony`, `answer=42`, `contains=true`, `removed=true`, `afterRemove=undefined`, `lengthAfter=1`; store files appeared under `files/mmkv` and MMKV core logs appeared in hilog under the `MMKV` tag. |
+| Dev overlays | Query `NitroModules.getAllHybridClassNames()` at startup | `dev.DevBundles`, `dev.DevErrors`, `dev.DevLoadingView`, `dev.DevMenu`, `dev.DevToast` registered alongside `storage.MMKV` and `networking.*`; no overlay was shown because the example does not depend on or call `nitro-ui-dev`. |
 
 ## Comparison with iOS and Android
 
@@ -206,18 +212,22 @@ Remaining gaps:
 
 4. `nitro-networking` now has a Harmony implementation (HTTP/1.1 fetch over POSIX sockets
    and mbedTLS, plus the shared libwebsockets WebSocket transport) compiled into
-   `libnitroui.so` and linked into the signed HAP. Still missing: gzip/deflate/brotli
-   response decoding, proxy/cookie/CORS support, connection reuse, HTTP/2, and custom
-   trust configuration. Device runtime checks are pending because the test device stayed
-   locked.
+   `libnitroui.so` and linked into the signed HAP. On-device HTTPS fetch was verified
+   with a reachable PNG (HTTP 200, 15444 bytes rendered); the example's
+   `raw.githubusercontent.com` URL was blocked at the network level on the test network
+   (connect timeout or TLS handshake reset), and WebSockets have not been exercised on
+   device. Still missing: gzip/deflate/brotli response decoding, proxy/cookie/CORS
+   support, connection reuse, HTTP/2, and custom trust configuration.
 5. `nitro-ui-dev` now implements its five static Hybrids with ArkUI overlays and persists
    the last selected server, but the standalone AOT host has no dev server connection,
    bundle download, saved-bundle store, symbolication, error notification badge, or hot
-   reload. Overlay behavior is not yet verified on device.
+   reload. The five classes register on device, but overlay rendering is not verified
+   because the example has no `nitro-ui-dev` call sites or trigger path.
 6. `nitro-mmkv` now reuses the shared `HybridMMKV` wrapper with Tencent MMKV v2.4.2
-   cross compiled for OHOS and stores files under `filesDirectory()/mmkv`. MMKV logging
-   is not routed to hilog and multi-process OHOS integration is not implemented. Runtime
-   checks are pending on device.
+   cross compiled for OHOS and stores files under `filesDirectory()/mmkv`. On-device
+   `set`/`getString`/`getNumber`/`contains`/`remove` round-tripped and MMKV core logs
+   appear in hilog under the `MMKV` tag. Multi-process OHOS integration is not
+   implemented.
 7. A struct property whose type is another `HybridObject` is not supported by Nitrogen's
    Harmony type header yet. Return or accept the `HybridObject` directly instead.
 8. The runtime build force-includes nitro-core's `NitroModules/Compat.hpp` because
@@ -236,8 +246,12 @@ Remaining gaps:
     `nitrogen` at `1.0.0-alpha.nightly.137.gd4793c40b8b8`, which predates the Harmony JSI
     changes. Regenerating and building this branch currently requires `Zcating/nitro`
     `feat/nitrogen-harmony` at `93bbc7e37` (PR #3) in `node_modules`; bump both pins
-    together once the fork is published.
-12. Device verification of the new JSI binding registration is pending. `nitro-ui harmony
-    build --device 23EGL24523000052` assembled, signed and installed the HAP, but
-    `aa start` failed with error 10106102 because the device screen remained locked, so the
-    `NITRO_UI_HARMONY` marker and runtime startup logs could not be captured in this pass.
+    together once the fork is published. The compiled native nitro-core still reports
+    `NITRO_VERSION` `1.0.0-alpha.0`, so startup logs a nitro-core version warning until
+    the native and JS versions are aligned.
+12. Device launch is verified: `nitro-ui harmony build --device 23EGL24523000052` builds,
+    signs, installs and starts the HAP, and hilog contains the `NITRO_UI_HARMONY` markers
+    plus `JavaScript evaluated` and `start finished`. Hermes has no console global, so the
+    runtime installs a hilog-backed `console` before evaluating the bundle; without it,
+    nitro-core's startup version warning throws `ReferenceError: Property 'console'
+    doesn't exist` and the app never renders.

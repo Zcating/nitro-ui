@@ -18,6 +18,9 @@ Both `oh-package.json5` files depend on `nitro-ui-ohos` from `libs/nitro-ui-ohos
 `nitro-ui harmony build` builds from the runtime package and copies into the app's
 `harmony/libs/` directory. No native sources are copied into the app project.
 
+`entry/src/main/module.json5` requests `ohos.permission.INTERNET` so `fetch` can open
+network connections in generated apps.
+
 `build-profile.json5` ships an empty `signingConfigs` array and no product selects a
 signing configuration, so the template builds an unsigned HAP. Signing material stays out
 of the repository. Put local signing material in the untracked `harmony/signing.local.json`

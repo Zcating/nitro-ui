@@ -28,8 +28,9 @@ cross compiled for OHOS and linked into `libnitroui.so`.
 - Store files live in the app files directory. There is no Android `MMKVPlatform`
   multi-process or external storage handling; OHOS process integration is limited to the
   single runtime process.
-- Logging uses MMKV's `MMKVLogInfo` level and is not routed through hilog.
-- The OHOS build links and exports the registration symbol, but on-device runtime checks
-  are still pending because the test device was locked.
+- Logging uses MMKV's `MMKVLogInfo` level; MMKV core logs appear in hilog under the
+  `MMKV` tag.
+- Verified on device: `set`, `getString`, `getNumber`, `contains` and `remove`
+  round-tripped on a temporary JS probe, with store files under `filesDirectory()/mmkv`.
 
 `nitro.json` names the module `NitroStorage` through `harmony.harmonyModuleName`.

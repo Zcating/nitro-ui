@@ -51,8 +51,10 @@ Nitrogen-generated JSI specs under `nitrogen/generated/harmony/`.
   bundled CA bundle.
 - `WebSocket` uses the shared libwebsockets transport for `ws://` and `wss://` with
   text/binary messages, listener subscriptions, buffering limits and close handling.
-  Not verified on device in this pass.
-- The OHOS build and symbol registration succeeded, but on-device fetch and WebSocket
-  checks are pending because the test device was locked.
+  The class is registered on device; no WebSocket connection has been exercised yet.
+- On-device HTTPS fetch is verified with a reachable PNG (HTTP 200 and full body
+  rendered). The example's `raw.githubusercontent.com` URL was unreachable on the test
+  network (TCP connect timeout or TLS handshake `ECONNRESET`). Apps must declare
+  `ohos.permission.INTERNET`; the example and the CLI template do.
 
 `nitro.json` names the module `NitroUINetworking` through `harmony.harmonyModuleName`.

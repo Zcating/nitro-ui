@@ -85,6 +85,42 @@ void logError(const char* format, ...) {
   OH_LOG_Print(LOG_APP, LOG_ERROR, 0xD00, kTag, "%{public}s", buffer);
 }
 
+void logConsoleMessage(LogLevel level, const std::string& message) {
+  OH_LOG_Print(LOG_APP, level, 0xD00, kTag, "%{public}s", message.c_str());
+}
+
+// Hermes has no console global. The bundle's installGlobals replaces console
+// later, but modules evaluated before it already log (nitro-core warns when
+// the native and JS versions differ), so provide a hilog-backed console first.
+void installConsole(facebook::jsi::Runtime& runtime) {
+  auto console = facebook::jsi::Object(runtime);
+  auto addMethod = [&](const char* name, LogLevel level) {
+    auto method = facebook::jsi::Function::createFromHostFunction(
+        runtime, facebook::jsi::PropNameID::forAscii(runtime, name), 1,
+        [level](facebook::jsi::Runtime& rt, const facebook::jsi::Value&, const facebook::jsi::Value* args, size_t count) {
+          std::string message;
+          for (size_t index = 0; index < count; ++index) {
+            if (index > 0) message += ' ';
+            try {
+              message += args[index].toString(rt).utf8(rt);
+            } catch (...) {
+              message += "[unprintable]";
+            }
+          }
+          logConsoleMessage(level, message);
+          return facebook::jsi::Value::undefined();
+        });
+    console.setProperty(runtime, name, std::move(method));
+  };
+  addMethod("debug", LOG_INFO);
+  addMethod("info", LOG_INFO);
+  addMethod("log", LOG_INFO);
+  addMethod("warn", LOG_WARN);
+  addMethod("error", LOG_ERROR);
+  addMethod("assert", LOG_ERROR);
+  runtime.global().setProperty(runtime, "console", std::move(console));
+}
+
 bool getNamed(napi_env env, napi_value object, const char* name, napi_value* out) {
   bool has = false;
   if (napi_has_named_property(env, object, name, &has) != napi_ok || !has) return false;
@@ -199,6 +235,7 @@ napi_value start(napi_env env, napi_callback_info info) {
     holder.env = env;
 
     holder.dispatcher->withJSEntry(*holder.runtime, [&] {
+      installConsole(*holder.runtime);
       margelo::nitro::layout::installHermesBindings(*holder.runtime);
       margelo::nitro::install(*holder.runtime, holder.dispatcher);
       margelo::nitro::renderer::harmony::registerHarmonyClasses();

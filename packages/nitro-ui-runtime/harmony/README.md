@@ -38,8 +38,10 @@ which predates those changes; bump both pins together once the fork is published
 ## Sources
 
 - `src/main/cpp/NitroUIHarmonyNapi.cpp` registers `start`, `stop`, and `reload`, creates
-  the Hermes runtime, calls the generated `registerHarmonyClasses()` functions for the
-  core, renderer, navigation, glass, storage, networking and dev packages after
+  the Hermes runtime, installs a hilog-backed `console` global because Hermes has none
+  before the bundle's `installGlobals` runs, calls the generated `registerHarmonyClasses()`
+  functions for the core, renderer, navigation, glass, storage, networking and dev
+  packages after
   installing nitro-core, installs `WebSocketRuntime`, evaluates the Static Hermes unit
   (or a rawfile bundle when built without `NITRO_UI_HARMONY_FRAMEWORK_SOURCE`), and
   attaches the root ArkUI node to the `NodeContent`. On stop it calls `shutdownDev()` to
