@@ -89,6 +89,19 @@ void logConsoleMessage(LogLevel level, const std::string& message) {
   OH_LOG_Print(LOG_APP, level, 0xD00, kTag, "%{public}s", message.c_str());
 }
 
+std::string formatConsoleArguments(facebook::jsi::Runtime& runtime, const facebook::jsi::Value* args, size_t count, size_t first) {
+  std::string message;
+  for (size_t index = first; index < count; ++index) {
+    if (index > first) message += ' ';
+    try {
+      message += args[index].toString(runtime).utf8(runtime);
+    } catch (...) {
+      message += "[unprintable]";
+    }
+  }
+  return message;
+}
+
 // Hermes has no console global. The bundle's installGlobals replaces console
 // later, but modules evaluated before it already log (nitro-core warns when
 // the native and JS versions differ), so provide a hilog-backed console first.
@@ -98,16 +111,7 @@ void installConsole(facebook::jsi::Runtime& runtime) {
     auto method = facebook::jsi::Function::createFromHostFunction(
         runtime, facebook::jsi::PropNameID::forAscii(runtime, name), 1,
         [level](facebook::jsi::Runtime& rt, const facebook::jsi::Value&, const facebook::jsi::Value* args, size_t count) {
-          std::string message;
-          for (size_t index = 0; index < count; ++index) {
-            if (index > 0) message += ' ';
-            try {
-              message += args[index].toString(rt).utf8(rt);
-            } catch (...) {
-              message += "[unprintable]";
-            }
-          }
-          logConsoleMessage(level, message);
+          logConsoleMessage(level, formatConsoleArguments(rt, args, count, 0));
           return facebook::jsi::Value::undefined();
         });
     console.setProperty(runtime, name, std::move(method));
@@ -117,7 +121,26 @@ void installConsole(facebook::jsi::Runtime& runtime) {
   addMethod("log", LOG_INFO);
   addMethod("warn", LOG_WARN);
   addMethod("error", LOG_ERROR);
-  addMethod("assert", LOG_ERROR);
+  auto assertMethod = facebook::jsi::Function::createFromHostFunction(
+      runtime, facebook::jsi::PropNameID::forAscii(runtime, "assert"), 1,
+      [](facebook::jsi::Runtime& rt, const facebook::jsi::Value&, const facebook::jsi::Value* args, size_t count) {
+        bool passed = false;
+        if (count > 0) {
+          try {
+            auto toBoolean = rt.global().getPropertyAsFunction(rt, "Boolean");
+            const facebook::jsi::Value* condition = args;
+            const size_t conditionCount = 1;
+            passed = toBoolean.call(rt, condition, conditionCount).getBool();
+          } catch (...) {
+          }
+        }
+        if (!passed) {
+          std::string message = formatConsoleArguments(rt, args, count, 1);
+          logConsoleMessage(LOG_ERROR, message.empty() ? "Assertion failed" : "Assertion failed: " + message);
+        }
+        return facebook::jsi::Value::undefined();
+      });
+  console.setProperty(runtime, "assert", std::move(assertMethod));
   runtime.global().setProperty(runtime, "console", std::move(console));
 }
 
