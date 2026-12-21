@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import { bundle } from 'nitro-ui-bundler'
 import { z } from 'zod'
 import { readAppConfig, type AppConfig } from './appConfig'
+import { assertHarmonyValueTypesSupported } from './harmonyTypesGuard'
 import { isMissingFile, writeChanged } from './files'
 import { packageDirectory } from './packageDirectory'
 import { ensureHarmonyProject, prepareHarmony, readHarmonyProject, type HarmonyProject } from './prepareHarmony'
@@ -461,6 +462,7 @@ async function buildHarmony(
   options: { release: boolean; frameworkDirectory: string },
 ): Promise<BuiltHap> {
   await recoverOverrides(project.directory)
+  assertHarmonyValueTypesSupported(options.frameworkDirectory)
   const plan = await createBuildPlan(project)
   const toolchain = findDevEco()
   const tools = harmonyTooling(options.frameworkDirectory)
