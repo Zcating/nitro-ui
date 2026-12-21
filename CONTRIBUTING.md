@@ -56,7 +56,7 @@ bun run nitro-ui harmony log --device <hdc-serial>
 
 The example HarmonyOS project runs the app through the Static Hermes runtime and ArkUI renderer; `apps/example/harmony/README.md` describes the standalone HAP build, signing, the `NITRO_UI_HARMONY` log marker and the bundle loading path.
 
-Harmony builds currently overlay `Zcating/nitro` PR #3 into `node_modules`; `config/nitro-fork.json` is the single reference for the fork checkout and the exact overlay (nitro-core native headers, JS version files for version alignment, and nitrogen when regenerating bindings). `docs/harmony-coverage.md` tracks the implemented capabilities and known gaps.
+Harmony builds currently overlay `Zcating/nitro` PR #3 into `node_modules`; `config/nitro-fork.json` is the single reference for the fork checkout and the exact overlay (nitro-core native headers, JS version files for version alignment, and nitrogen when regenerating bindings). Use `bun install --frozen-lockfile --ignore-scripts` in a fresh clone before the overlay: the default postinstall runs the published `nitrogen`, which predates the Harmony target and removes the committed `packages/nitro-mmkv/nitrogen/generated/harmony` files. `docs/harmony-coverage.md` tracks the implemented capabilities and known gaps.
 
 The Harmony CI workflow (`.github/workflows/harmony.yml`) runs the workspace typecheck and the bundler/renderer tests without the OpenHarmony SDK, signing material or a device.
 

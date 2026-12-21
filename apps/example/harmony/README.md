@@ -20,8 +20,13 @@ Prerequisites:
 - Optional local signing material in the untracked `harmony/signing.local.json`; see
   [Signing](#signing).
 - A `node_modules` overlay from `Zcating/nitro` `feat/nitrogen-harmony` at `93bbc7e37`
-  (PR #3); `config/nitro-fork.json` records the checkout and the exact file list. After
-  `bun install`, copy the fork's `packages/nitro-core/native/cpp` over
+  (PR #3); `config/nitro-fork.json` records the checkout and the exact file list. From
+  the repository root run `bun install --frozen-lockfile --ignore-scripts`: the default
+  postinstall runs the published `nitrogen`, which predates the Harmony target and
+  removes the committed `packages/nitro-mmkv/nitrogen/generated/harmony` files (if that
+  happened, restore them with `git checkout -- packages/nitro-mmkv/nitrogen/generated`
+  or overlay the fork `nitrogen`). `nitro-ui harmony build` builds the host compilers
+  and `libhermes.so` itself. Then copy the fork's `packages/nitro-core/native/cpp` over
   `node_modules/nitro-core/native/cpp`, and copy its JS version files
   (`js/src/version.ts`, `js/lib/{module,commonjs}/version.js{,.map}`,
   `js/lib/typescript/{module,commonjs}/version.d.ts{,.map}`) into

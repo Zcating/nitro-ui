@@ -467,11 +467,15 @@ Remaining gaps:
     material or secrets and cannot build a HarmonyOS HAP or run on a device (that needs the
     OpenHarmony SDK/DevEco Studio and local signing material). The fork `nitro-core`
     overlay is only needed for native generation and HAP builds, not for these checks.
-15. Fresh clone: the steps in `apps/example/harmony/README.md` (submodules, `bun install`,
-    fork overlay, untracked `signing.local.json`, `nitro-ui harmony build --device`) were
-    exercised from a clean clone of this branch outside the working tree on 2026-12-21;
-    outputs are recorded in the task receipt. The fresh clone caught that
-    `packages/nitro-hermes/harmony/build-ohos.sh` dereferenced an unset
-    `NITRO_UI_HARMONY_FRAMEWORK_SOURCE` under `set -u` when `ensureHermes` built
-    `libhermes.so` for the first time; the script now passes
-    `${NITRO_UI_HARMONY_FRAMEWORK_SOURCE:-}` so a clean checkout can build the engine.
+15. Fresh clone: the steps in `apps/example/harmony/README.md` (submodules,
+    `bun install --frozen-lockfile --ignore-scripts`, fork overlay, untracked
+    `signing.local.json`, `nitro-ui harmony build --device`) were exercised from a clean
+    clone of this branch outside the working tree on 2026-12-21 (exit 0, HAP built,
+    installed and started; screenshot/layout show Home and no version warning). The fresh
+    clone caught two setup bugs, both fixed: `packages/nitro-hermes/harmony/build-ohos.sh`
+    dereferenced an unset `NITRO_UI_HARMONY_FRAMEWORK_SOURCE` under `set -u` when
+    `ensureHermes` built `libhermes.so` for the first time (now defaults to empty), and a
+    plain `bun install` postinstall runs the published `nitrogen`, which lacks the Harmony
+    target and deletes the committed `packages/nitro-mmkv/nitrogen/generated/harmony`
+    files (hence `--ignore-scripts` for the Harmony setup, or restore with
+    `git checkout -- packages/nitro-mmkv/nitrogen/generated`).
