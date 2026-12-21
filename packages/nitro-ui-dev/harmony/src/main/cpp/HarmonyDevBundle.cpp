@@ -3,6 +3,8 @@
 #include <atomic>
 #include <cerrno>
 #include <chrono>
+#include <algorithm>
+#include <climits>
 #include <cstdint>
 #include <cstdio>
 #include <dirent.h>
@@ -210,6 +212,35 @@ struct JsonReader {
     return false;
   }
 
+  bool parseInt64(int64_t& value) {
+    skipWhitespace();
+    const bool negative = pos < text.size() && text[pos] == '-';
+    if (negative) ++pos;
+    if (pos >= text.size() || text[pos] < '0' || text[pos] > '9') return false;
+    int64_t result = 0;
+    while (pos < text.size() && text[pos] >= '0' && text[pos] <= '9') {
+      const int digit = text[pos] - '0';
+      if (result > (INT64_MAX - digit) / 10) return false;
+      result = result * 10 + digit;
+      ++pos;
+    }
+    value = negative ? -result : result;
+    return true;
+  }
+
+  bool parseNullableString(std::optional<std::string>& out) {
+    skipWhitespace();
+    if (text.compare(pos, 4, "null") == 0) {
+      pos += 4;
+      out.reset();
+      return true;
+    }
+    std::string value;
+    if (!parseString(value)) return false;
+    out = std::move(value);
+    return true;
+  }
+
   bool skipNumber() {
     if (pos < text.size() && text[pos] == '-') ++pos;
     if (pos >= text.size()) return false;
@@ -304,6 +335,249 @@ struct JsonReader {
   }
 };
 
+constexpr size_t kMaxSymbolicationFrames = 2048;
+constexpr size_t kMaxSourceLines = 512;
+constexpr size_t kMaxTokensPerLine = 4096;
+
+bool parseIntField(JsonReader& reader, int& out) {
+  int64_t value = 0;
+  if (!reader.parseInt64(value)) return false;
+  if (value < INT_MIN || value > INT_MAX) return false;
+  out = static_cast<int>(value);
+  return true;
+}
+
+bool parseFrame(JsonReader& reader, DevStackFrame& frame) {
+  if (!reader.consume('{')) return false;
+  reader.skipWhitespace();
+  if (reader.pos < reader.text.size() && reader.text[reader.pos] == '}') {
+    ++reader.pos;
+    return true;
+  }
+  for (;;) {
+    std::string key;
+    if (!reader.parseString(key)) return false;
+    if (!reader.consume(':')) return false;
+    if (key == "name") {
+      if (!reader.parseString(frame.name)) return false;
+    } else if (key == "file") {
+      if (!reader.parseString(frame.file)) return false;
+    } else if (key == "line") {
+      if (!parseIntField(reader, frame.line)) return false;
+    } else if (key == "column") {
+      if (!parseIntField(reader, frame.column)) return false;
+    } else if (key == "internal") {
+      reader.skipWhitespace();
+      if (reader.text.compare(reader.pos, 4, "true") == 0) {
+        reader.pos += 4;
+        frame.internal = true;
+      } else if (reader.text.compare(reader.pos, 5, "false") == 0) {
+        reader.pos += 5;
+        frame.internal = false;
+      } else {
+        return false;
+      }
+    } else if (key == "editorLocation") {
+      if (!reader.parseNullableString(frame.editorLocation)) return false;
+    } else if (!reader.skipValue()) {
+      return false;
+    }
+    reader.skipWhitespace();
+    if (reader.pos >= reader.text.size()) return false;
+    if (reader.text[reader.pos] == ',') {
+      ++reader.pos;
+      continue;
+    }
+    if (reader.text[reader.pos] == '}') {
+      ++reader.pos;
+      return true;
+    }
+    return false;
+  }
+}
+
+bool parseFrames(JsonReader& reader, std::vector<DevStackFrame>& frames) {
+  if (!reader.consume('[')) return false;
+  reader.skipWhitespace();
+  if (reader.pos < reader.text.size() && reader.text[reader.pos] == ']') {
+    ++reader.pos;
+    return true;
+  }
+  for (;;) {
+    if (frames.size() >= kMaxSymbolicationFrames) return false;
+    DevStackFrame frame;
+    if (!parseFrame(reader, frame)) return false;
+    frames.push_back(std::move(frame));
+    reader.skipWhitespace();
+    if (reader.pos >= reader.text.size()) return false;
+    if (reader.text[reader.pos] == ',') {
+      ++reader.pos;
+      continue;
+    }
+    if (reader.text[reader.pos] == ']') {
+      ++reader.pos;
+      return true;
+    }
+    return false;
+  }
+}
+
+bool parseToken(JsonReader& reader, DevSourceToken& token) {
+  if (!reader.consume('{')) return false;
+  reader.skipWhitespace();
+  if (reader.pos < reader.text.size() && reader.text[reader.pos] == '}') {
+    ++reader.pos;
+    return true;
+  }
+  for (;;) {
+    std::string key;
+    if (!reader.parseString(key)) return false;
+    if (!reader.consume(':')) return false;
+    if (key == "text") {
+      if (!reader.parseString(token.text)) return false;
+    } else if (key == "light") {
+      int value = 0;
+      if (!parseIntField(reader, value)) return false;
+      token.light = static_cast<uint32_t>(value) & 0xFFFFFFu;
+    } else if (key == "dark") {
+      int value = 0;
+      if (!parseIntField(reader, value)) return false;
+      token.dark = static_cast<uint32_t>(value) & 0xFFFFFFu;
+    } else if (!reader.skipValue()) {
+      return false;
+    }
+    reader.skipWhitespace();
+    if (reader.pos >= reader.text.size()) return false;
+    if (reader.text[reader.pos] == ',') {
+      ++reader.pos;
+      continue;
+    }
+    if (reader.text[reader.pos] == '}') {
+      ++reader.pos;
+      return true;
+    }
+    return false;
+  }
+}
+
+bool parseTokenLines(JsonReader& reader, std::vector<std::vector<DevSourceToken>>& lines) {
+  if (!reader.consume('[')) return false;
+  reader.skipWhitespace();
+  if (reader.pos < reader.text.size() && reader.text[reader.pos] == ']') {
+    ++reader.pos;
+    return true;
+  }
+  for (;;) {
+    if (lines.size() >= kMaxSourceLines) return false;
+    std::vector<DevSourceToken> line;
+    if (!reader.consume('[')) return false;
+    reader.skipWhitespace();
+    if (reader.pos < reader.text.size() && reader.text[reader.pos] == ']') {
+      ++reader.pos;
+    } else {
+      for (;;) {
+        if (line.size() >= kMaxTokensPerLine) return false;
+        DevSourceToken token;
+        if (!parseToken(reader, token)) return false;
+        line.push_back(std::move(token));
+        reader.skipWhitespace();
+        if (reader.pos >= reader.text.size()) return false;
+        if (reader.text[reader.pos] == ',') {
+          ++reader.pos;
+          continue;
+        }
+        if (reader.text[reader.pos] == ']') {
+          ++reader.pos;
+          break;
+        }
+        return false;
+      }
+    }
+    lines.push_back(std::move(line));
+    reader.skipWhitespace();
+    if (reader.pos >= reader.text.size()) return false;
+    if (reader.text[reader.pos] == ',') {
+      ++reader.pos;
+      continue;
+    }
+    if (reader.text[reader.pos] == ']') {
+      ++reader.pos;
+      return true;
+    }
+    return false;
+  }
+}
+
+bool parseSource(JsonReader& reader, std::optional<DevSource>& out) {
+  reader.skipWhitespace();
+  if (reader.text.compare(reader.pos, 4, "null") == 0) {
+    reader.pos += 4;
+    out.reset();
+    return true;
+  }
+  if (!reader.consume('{')) return false;
+  DevSource source;
+  bool hasFileName = false;
+  bool hasCode = false;
+  bool hasFirstLine = false;
+  reader.skipWhitespace();
+  if (reader.pos < reader.text.size() && reader.text[reader.pos] == '}') {
+    ++reader.pos;
+    return false;
+  }
+  for (;;) {
+    std::string key;
+    if (!reader.parseString(key)) return false;
+    if (!reader.consume(':')) return false;
+    if (key == "fileName") {
+      if (!reader.parseString(source.fileName)) return false;
+      hasFileName = true;
+    } else if (key == "line") {
+      if (!parseIntField(reader, source.line)) return false;
+    } else if (key == "column") {
+      if (!parseIntField(reader, source.column)) return false;
+    } else if (key == "editorLocation") {
+      if (!reader.parseNullableString(source.editorLocation)) return false;
+    } else if (key == "firstLine") {
+      if (!parseIntField(reader, source.firstLine)) return false;
+      hasFirstLine = true;
+    } else if (key == "code") {
+      if (!reader.parseString(source.code)) return false;
+      hasCode = true;
+    } else if (key == "excerpt") {
+      std::string excerpt;
+      if (!reader.parseString(excerpt)) return false;
+      if (!hasCode) source.code = std::move(excerpt);
+    } else if (key == "tokens") {
+      if (!parseTokenLines(reader, source.tokens)) return false;
+    } else if (!reader.skipValue()) {
+      return false;
+    }
+    reader.skipWhitespace();
+    if (reader.pos >= reader.text.size()) return false;
+    if (reader.text[reader.pos] == ',') {
+      ++reader.pos;
+      continue;
+    }
+    if (reader.text[reader.pos] == '}') {
+      ++reader.pos;
+      break;
+    }
+    return false;
+  }
+  if (!hasFileName || source.fileName.empty()) return false;
+  if (!hasCode && source.tokens.empty()) return false;
+  if (!hasFirstLine || source.firstLine <= 0) source.firstLine = 1;
+  if (source.code.empty() && !source.tokens.empty()) {
+    for (const auto& line : source.tokens) {
+      for (const auto& token : line) source.code += token.text;
+      source.code += "\n";
+    }
+  }
+  out = std::move(source);
+  return true;
+}
+
 } // namespace
 
 std::string normalizeDevServerURL(const std::string& serverURL) {
@@ -381,6 +655,45 @@ std::optional<DevBuildError> parseDevBuildError(const std::string& body) {
   return DevBuildError{std::move(*title), std::move(*message)};
 }
 
+std::optional<DevSymbolication> parseSymbolication(const std::string& body) {
+  JsonReader reader{body};
+  if (!reader.consume('{')) return std::nullopt;
+  reader.skipWhitespace();
+  if (reader.pos < body.size() && body[reader.pos] == '}') return std::nullopt;
+  DevSymbolication result;
+  bool hasMessage = false;
+  bool hasFrames = false;
+  for (;;) {
+    std::string key;
+    if (!reader.parseString(key)) return std::nullopt;
+    if (!reader.consume(':')) return std::nullopt;
+    if (key == "message") {
+      if (!reader.parseString(result.message)) return std::nullopt;
+      hasMessage = true;
+    } else if (key == "frames") {
+      if (!parseFrames(reader, result.frames)) return std::nullopt;
+      hasFrames = true;
+    } else if (key == "source") {
+      if (!parseSource(reader, result.source)) return std::nullopt;
+    } else if (!reader.skipValue()) {
+      return std::nullopt;
+    }
+    reader.skipWhitespace();
+    if (reader.pos >= body.size()) return std::nullopt;
+    if (body[reader.pos] == ',') {
+      ++reader.pos;
+      continue;
+    }
+    if (body[reader.pos] == '}') {
+      ++reader.pos;
+      break;
+    }
+    return std::nullopt;
+  }
+  if (!hasMessage || !hasFrames) return std::nullopt;
+  return result;
+}
+
 std::optional<StagedBundle> stageSavedBundle(const std::string& filesDirectory, const std::string& serverURL,
                                              const std::string& client, const std::string& app) {
   const std::string root = bundleRoot(filesDirectory, serverURL);
@@ -412,6 +725,9 @@ bool publishSavedBundle(const std::string& filesDirectory, const std::string& se
     ::unlink(temporary.c_str());
     return false;
   }
+  // Keep the full server URL beside the key so a later launcher list can show it
+  // even when the key was truncated to 180 characters plus an FNV suffix.
+  writeFile(root + "/url.txt", normalizeDevServerURL(serverURL));
   DIR* directory = ::opendir(root.c_str());
   if (directory == nullptr) return true;
   while (dirent* entry = ::readdir(directory)) {
@@ -446,6 +762,94 @@ std::optional<SavedBundleContents> readSavedBundle(const std::string& filesDirec
   }
   if (contents.client.empty() || contents.app.empty()) return std::nullopt;
   return contents;
+}
+
+namespace {
+
+bool isValidSavedServerURL(const std::string& url) {
+  if (url.empty()) return false;
+  if (url.compare(0, 7, "http://") != 0 && url.compare(0, 8, "https://") != 0) return false;
+  for (const unsigned char character : url) {
+    if (character <= 0x20 || character == 0x7f) return false;
+  }
+  return url.size() > (url.compare(0, 7, "http://") == 0 ? 7 : 8);
+}
+
+// savedBundleKey encodes long URLs as the first 180 encoded characters plus
+// "-<16 lowercase hex digits>"; such names cannot be decoded back to a URL.
+bool looksTruncatedBundleKey(const std::string& name) {
+  if (name.size() != 197 || name[180] != '-') return false;
+  for (size_t index = 181; index < name.size(); ++index) {
+    const char character = name[index];
+    if (!((character >= '0' && character <= '9') || (character >= 'a' && character <= 'f'))) return false;
+  }
+  return true;
+}
+
+std::optional<std::string> decodeBundleKey(const std::string& name) {
+  if (looksTruncatedBundleKey(name)) return std::nullopt;
+  std::string decoded;
+  decoded.reserve(name.size());
+  for (size_t index = 0; index < name.size(); ++index) {
+    const char character = name[index];
+    if (character != '%') {
+      decoded.push_back(character);
+      continue;
+    }
+    if (index + 2 >= name.size()) return std::nullopt;
+    const int high = hexValue(name[index + 1]);
+    const int low = hexValue(name[index + 2]);
+    if (high < 0 || low < 0) return std::nullopt;
+    decoded.push_back(static_cast<char>((high << 4) | low));
+    index += 2;
+  }
+  if (!isValidSavedServerURL(decoded)) return std::nullopt;
+  return decoded;
+}
+
+} // namespace
+
+std::vector<SavedBundleEntry> listSavedBundles(const std::string& filesDirectory) {
+  std::vector<SavedBundleEntry> entries;
+  if (filesDirectory.empty()) return entries;
+  const std::string base = filesDirectory + "/nitro-ui-dev-bundles";
+  DIR* directory = ::opendir(base.c_str());
+  if (directory == nullptr) return entries;
+  while (dirent* entry = ::readdir(directory)) {
+    const std::string name = entry->d_name;
+    if (name == "." || name == "..") continue;
+    const std::string root = base + "/" + name;
+    struct stat rootInfo {};
+    if (::stat(root.c_str(), &rootInfo) != 0 || !S_ISDIR(rootInfo.st_mode)) continue;
+    std::string serverURL;
+    if (!readFile(root + "/url.txt", serverURL)) {
+      const std::optional<std::string> decoded = decodeBundleKey(name);
+      if (!decoded.has_value()) continue;
+      serverURL = *decoded;
+    }
+    serverURL = trimWhitespace(serverURL);
+    while (!serverURL.empty() && serverURL.back() == '/') serverURL.pop_back();
+    if (!isValidSavedServerURL(serverURL)) continue;
+    std::string version;
+    if (!readFile(root + "/current", version)) continue;
+    version = trimWhitespace(version);
+    if (!isSafeVersionName(version)) continue;
+    const std::string directoryPath = root + "/" + version;
+    struct stat appInfo {};
+    struct stat clientInfo {};
+    if (::stat((directoryPath + "/app.js").c_str(), &appInfo) != 0 || !S_ISREG(appInfo.st_mode)) continue;
+    if (::stat((directoryPath + "/client.js").c_str(), &clientInfo) != 0 || !S_ISREG(clientInfo.st_mode)) continue;
+    SavedBundleEntry item;
+    item.serverURL = serverURL;
+    item.savedAt = static_cast<int64_t>(appInfo.st_mtime) * 1000;
+    item.size = static_cast<uint64_t>(appInfo.st_size > 0 ? appInfo.st_size : 0) +
+                static_cast<uint64_t>(clientInfo.st_size > 0 ? clientInfo.st_size : 0);
+    entries.push_back(std::move(item));
+  }
+  ::closedir(directory);
+  std::sort(entries.begin(), entries.end(),
+            [](const SavedBundleEntry& left, const SavedBundleEntry& right) { return left.savedAt > right.savedAt; });
+  return entries;
 }
 
 } // namespace margelo::nitro::dev::harmony

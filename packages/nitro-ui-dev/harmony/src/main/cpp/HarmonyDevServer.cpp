@@ -212,7 +212,7 @@ void applyReady(uint64_t generation, const std::string& serverURL, bool fromCach
     discardStaged();
     if (!isCurrentGeneration(generation)) return;
     logError("dev: client.js evaluation failed: %s", error.c_str());
-    devShowError(error.empty() ? std::string("Failed to evaluate client.js.") : error, "Dev Client Error");
+    devShowLoadError(error.empty() ? std::string("Failed to evaluate client.js.") : error, "Dev Client Error");
     showLauncherForSelection();
     return;
   }
@@ -224,7 +224,7 @@ void applyReady(uint64_t generation, const std::string& serverURL, bool fromCach
   if (!runtime::evaluateJavaScriptSource(appSource, base + "/app.js", &error)) {
     discardStaged();
     logError("dev: app.js evaluation failed: %s", error.c_str());
-    devShowError(error.empty() ? std::string("Failed to evaluate app.js.") : error, "Bundle Error");
+    devShowLoadError(error.empty() ? std::string("Failed to evaluate app.js.") : error, "Bundle Error");
     return;
   }
   if (!isCurrentGeneration(generation)) {
@@ -247,7 +247,7 @@ void applyReady(uint64_t generation, const std::string& serverURL, bool fromCach
   } catch (const std::exception& exception) {
     discardStaged();
     logError("dev: window creation failed: %s", exception.what());
-    devShowError(std::string("Window creation failed: ") + exception.what(), "Bundle Error");
+    devShowLoadError(std::string("Window creation failed: ") + exception.what(), "Bundle Error");
     return;
   }
 
@@ -272,7 +272,7 @@ void applyBuildError(uint64_t generation, const std::string& serverURL, std::str
   std::string error;
   if (!runtime::evaluateJavaScriptSource(clientSource, base + "/client.js", &error)) {
     logError("dev: client.js evaluation failed: %s", error.c_str());
-    devShowError(error.empty() ? std::string("Failed to evaluate client.js.") : error, "Dev Client Error");
+    devShowLoadError(error.empty() ? std::string("Failed to evaluate client.js.") : error, "Dev Client Error");
     showLauncherForSelection();
     return;
   }
@@ -282,7 +282,7 @@ void applyBuildError(uint64_t generation, const std::string& serverURL, std::str
 void applyError(uint64_t generation, std::string title, std::string message) {
   if (!isCurrentGeneration(generation)) return;
   logError("dev: %s: %s", title.c_str(), message.c_str());
-  devShowError(message, title);
+  devShowLoadError(message, title);
   showLauncherForSelection();
 }
 

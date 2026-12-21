@@ -1,19 +1,31 @@
 #include "HarmonyDevSupport.hpp"
 
+#include "HarmonyDevBundle.hpp"
 #include "HarmonyDevServer.hpp"
 #include "HarmonyHttp.hpp"
 #include "HarmonyPlatform.hpp"
 #include "HarmonyRendererClasses.hpp"
 
+#include <hilog/log.h>
+
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
+#include <cstdarg>
 #include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <ctime>
 #include <fstream>
+#include <functional>
 #include <iterator>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -35,8 +47,36 @@ constexpr double kSecondary = 0x3c3c4399;
 constexpr double kAccent = 0xff2d55ff;
 constexpr double kButton = 0xe9e9eeff;
 constexpr double kGreen = 0x34c759ff;
+constexpr double kAmber = 0xffcc00ff;
 constexpr double kToastBackground = 0xff2d55f2;
 constexpr double kWhite = 0xffffffff;
+constexpr double kField = 0xf2f2f7ff;
+constexpr double kCodeBackground = 0xf6f6f9ff;
+constexpr double kCodeSelected = 0xff2d5512;
+constexpr double kErrorPillBackground = 0xfffffff5;
+
+constexpr int64_t kSymbolicateTimeoutMs = 5000;
+constexpr double kBuildErrorRevealDelayMs = 300.0;
+constexpr double kToastExitDurationMs = 250.0;
+constexpr double kCopyFeedbackDurationMs = 1500.0;
+
+void logInfo(const char* format, ...) {
+  va_list arguments;
+  va_start(arguments, format);
+  char buffer[2048];
+  vsnprintf(buffer, sizeof(buffer), format, arguments);
+  va_end(arguments);
+  runtime::logMessage(LOG_INFO, "NitroUI/Harmony", "%s", buffer);
+}
+
+void logError(const char* format, ...) {
+  va_list arguments;
+  va_start(arguments, format);
+  char buffer[2048];
+  vsnprintf(buffer, sizeof(buffer), format, arguments);
+  va_end(arguments);
+  runtime::logMessage(LOG_ERROR, "NitroUI/Harmony", "%s", buffer);
+}
 
 // Accepts only absolute http(s) URLs with a non-empty host, matching the Android/iOS
 // DevErrors.configure validation and Networking.fetch's URL parser.
@@ -54,10 +94,49 @@ bool isValidHttpURL(const std::string& raw) {
   }
 }
 
+std::string normalizeServerBase(std::string value) {
+  value = http::trimWhitespace(std::move(value));
+  while (!value.empty() && value.back() == '/') value.pop_back();
+  return value;
+}
+
+std::string reportSummary(const std::string& message) {
+  std::string result;
+  size_t start = 0;
+  bool first = true;
+  while (start <= message.size()) {
+    const size_t newline = message.find('\n', start);
+    const size_t end = newline == std::string::npos ? message.size() : newline;
+    const std::string line = message.substr(start, end - start);
+    const size_t firstNonSpace = line.find_first_not_of(" \t\r");
+    if (firstNonSpace != std::string::npos && line.compare(firstNonSpace, 3, "at ") == 0) break;
+    if (!first) result.push_back('\n');
+    result += line;
+    first = false;
+    if (newline == std::string::npos) break;
+    start = newline + 1;
+  }
+  while (!result.empty() && (result.back() == '\n' || result.back() == '\r' || result.back() == ' ' ||
+                             result.back() == '\t')) {
+    result.pop_back();
+  }
+  return result.empty() ? message : result;
+}
+
 struct Report {
+  uint64_t id = 0;
   std::string title;
   std::string message;
   int count = 1;
+  std::optional<DevSymbolication> symbolication;
+  bool symbolicateStarted = false;
+
+  const std::string& displayMessage() const { return symbolication.has_value() ? symbolication->message : message; }
+
+  bool isWarning() const {
+    static constexpr const char* kSuffix = "Warning";
+    return title.size() >= 7 && title.compare(title.size() - 7, 7, kSuffix) == 0;
+  }
 };
 
 struct State {
@@ -77,20 +156,38 @@ struct State {
   std::optional<Callback<void()>> toastPress;
 
   bool launcherVisible = false;
+  std::vector<SavedBundleEntry> savedBundles;
+  uint64_t launcherRevision = 1;
+
   bool loadingVisible = false;
   bool loadingRefresh = false;
+
   bool toastVisible = false;
+  bool toastHiding = false;
+  uint64_t toastGeneration = 0;
   std::string toastMessage;
   std::string toastSymbol;
+
   bool menuVisible = false;
   bool connected = false;
 
   bool errorVisible = false;
+  bool sheetRequested = false;
   bool buildErrorActive = false;
+  uint64_t nextReportId = 1;
   Report buildError;
+  uint64_t buildErrorRevealGeneration = 0;
   std::vector<Report> reports;
   int selectedReport = -1;
   std::optional<std::string> configuredServerURL;
+  bool frameworkExpanded = false;
+  uint64_t expandedReportId = 0;
+  uint64_t errorRevision = 1;
+
+  std::string copyServerFeedback;
+  uint64_t copyServerGeneration = 0;
+  std::string copyErrorFeedback;
+  uint64_t copyErrorGeneration = 0;
 };
 
 State& state() {
@@ -129,10 +226,49 @@ void ensureLoadedLocked(State& s) {
   const std::optional<std::string> persisted = readPersistedServer();
   if (!persisted.has_value()) return;
   s.lastServerURL = persisted;
+  ++s.launcherRevision;
   if (!s.serverURL.has_value()) {
     s.serverURL = *persisted;
     s.savedBundle = false;
   }
+}
+
+// Caller must hold state().mutex.
+void dismissToastLocked(State& s) {
+  s.toastVisible = false;
+  s.toastHiding = false;
+  s.toastMessage.clear();
+  s.toastSymbol.clear();
+  s.toastPress.reset();
+  ++s.toastGeneration;
+}
+
+// Caller must hold state().mutex.
+uint64_t accumulateReportLocked(State& s, const std::string& message, const std::string& title, bool& needsSymbolicate) {
+  needsSymbolicate = false;
+  for (size_t index = 0; index < s.reports.size(); ++index) {
+    if (s.reports[index].message == message && s.reports[index].title == title) {
+      s.reports[index].count += 1;
+      s.selectedReport = static_cast<int>(index);
+      if (!s.reports[index].symbolicateStarted) {
+        s.reports[index].symbolicateStarted = true;
+        needsSymbolicate = true;
+      }
+      ++s.errorRevision;
+      return s.reports[index].id;
+    }
+  }
+  Report report;
+  report.id = s.nextReportId++;
+  report.title = title;
+  report.message = message;
+  report.count = 1;
+  report.symbolicateStarted = true;
+  s.reports.push_back(std::move(report));
+  s.selectedReport = static_cast<int>(s.reports.size() - 1);
+  needsSymbolicate = true;
+  ++s.errorRevision;
+  return s.reports.back().id;
 }
 
 struct DevUi {
@@ -141,15 +277,22 @@ struct DevUi {
 
   std::shared_ptr<renderer::HybridView> launcher;
   std::shared_ptr<renderer::HybridLabel> launcherTitle;
-  std::shared_ptr<renderer::HybridLabel> launcherUsb;
-  std::shared_ptr<renderer::HybridLabel> launcherLast;
   std::shared_ptr<renderer::HybridLabel> launcherClose;
+  std::shared_ptr<renderer::HybridScrollView> launcherScroll;
+  std::shared_ptr<renderer::HybridScrollViewContent> launcherContent;
   std::shared_ptr<renderer::HybridLabel> launcherHint;
+  std::vector<std::shared_ptr<renderer::HybridView>> launcherNodes;
+  std::optional<std::pair<uint64_t, double>> launcherBuildKey;
+  double launcherContentHeight = 0;
 
   std::shared_ptr<renderer::HybridView> loadingCover;
   std::shared_ptr<renderer::HybridLabel> loadingCard;
 
-  std::shared_ptr<renderer::HybridLabel> toast;
+  std::shared_ptr<renderer::HybridView> toast;
+  std::shared_ptr<renderer::HybridLabel> toastIcon;
+  std::shared_ptr<renderer::HybridLabel> toastText;
+  uint64_t toastAnimatedGeneration = 0;
+  std::shared_ptr<renderer::HybridAnimatorSpec> toastAnimator;
 
   std::shared_ptr<renderer::HybridView> menuBackdrop;
   std::shared_ptr<renderer::HybridView> menuSheet;
@@ -158,46 +301,90 @@ struct DevUi {
   std::shared_ptr<renderer::HybridLabel> menuConnection;
   std::shared_ptr<renderer::HybridLabel> menuReload;
   std::shared_ptr<renderer::HybridLabel> menuHome;
+  std::shared_ptr<renderer::HybridLabel> menuCopy;
 
   std::shared_ptr<renderer::HybridView> errorBackdrop;
   std::shared_ptr<renderer::HybridView> errorSheet;
   std::shared_ptr<renderer::HybridLabel> errorTitle;
   std::shared_ptr<renderer::HybridLabel> errorBadge;
-  std::shared_ptr<renderer::HybridLabel> errorMessage;
+  std::shared_ptr<renderer::HybridScrollView> errorScroll;
+  std::shared_ptr<renderer::HybridScrollViewContent> errorContent;
+  std::vector<std::shared_ptr<renderer::HybridView>> errorNodes;
+  std::optional<std::pair<uint64_t, double>> errorBuildKey;
+  double errorContentHeight = 0;
   std::shared_ptr<renderer::HybridLabel> errorReload;
+  std::shared_ptr<renderer::HybridLabel> errorCopy;
   std::shared_ptr<renderer::HybridLabel> errorHide;
+
+  std::shared_ptr<renderer::HybridView> errorPill;
+  std::shared_ptr<renderer::HybridLabel> errorPillDot;
+  std::shared_ptr<renderer::HybridLabel> errorPillErrors;
+  std::shared_ptr<renderer::HybridLabel> warningPillDot;
+  std::shared_ptr<renderer::HybridLabel> warningPillWarnings;
+
+  void clearDynamic(std::vector<std::shared_ptr<renderer::HybridView>>& nodes) {
+    // Children were created after their parents, so reverse creation order releases
+    // them before the parent nodes they are attached to.
+    for (auto it = nodes.rbegin(); it != nodes.rend(); ++it) it->reset();
+    nodes.clear();
+  }
+  void clearErrorNodes() { clearDynamic(errorNodes); }
+  void clearLauncherNodes() { clearDynamic(launcherNodes); }
 
   // Children must be released before their parents so each node detaches from a live parent.
   void destroy() {
-    launcherTitle.reset();
-    launcherUsb.reset();
-    launcherLast.reset();
-    launcherClose.reset();
-    launcherHint.reset();
-    launcher.reset();
+    clearErrorNodes();
+    clearLauncherNodes();
+
+    errorPillDot.reset();
+    errorPillErrors.reset();
+    warningPillDot.reset();
+    warningPillWarnings.reset();
+    errorPill.reset();
+
+    errorReload.reset();
+    errorCopy.reset();
+    errorHide.reset();
+    errorContent.reset();
+    errorScroll.reset();
+    errorBadge.reset();
+    errorTitle.reset();
+    errorSheet.reset();
+    errorBackdrop.reset();
+
+    menuCopy.reset();
+    menuHome.reset();
+    menuReload.reset();
+    menuConnection.reset();
+    menuServer.reset();
+    menuTitle.reset();
+    menuSheet.reset();
+    menuBackdrop.reset();
+
+    if (toastAnimator) {
+      toastAnimator->stopAnimation(true);
+      toastAnimator.reset();
+    }
+    toastIcon.reset();
+    toastText.reset();
+    toast.reset();
 
     loadingCard.reset();
     loadingCover.reset();
 
-    toast.reset();
-
-    menuTitle.reset();
-    menuServer.reset();
-    menuConnection.reset();
-    menuReload.reset();
-    menuHome.reset();
-    menuSheet.reset();
-    menuBackdrop.reset();
-
-    errorTitle.reset();
-    errorBadge.reset();
-    errorMessage.reset();
-    errorReload.reset();
-    errorHide.reset();
-    errorSheet.reset();
-    errorBackdrop.reset();
+    launcherHint.reset();
+    launcherContent.reset();
+    launcherScroll.reset();
+    launcherClose.reset();
+    launcherTitle.reset();
+    launcher.reset();
 
     root.reset();
+    errorBuildKey.reset();
+    launcherBuildKey.reset();
+    errorContentHeight = 0;
+    launcherContentHeight = 0;
+    toastAnimatedGeneration = 0;
     created = false;
   }
 };
@@ -214,7 +401,13 @@ void closeLauncher();
 void errorReloadAction();
 void menuReloadAction();
 void menuGoHomeAction();
+void menuCopyAction();
+void errorCopyAction();
+void openErrorSheetAction();
+void toggleFrameworkAction();
 void toastPressAction();
+void openInEditorAction(const std::string& location);
+void startSymbolication(uint64_t reportId, const std::string& message);
 
 template <typename CallbackType, typename... Args>
 void invokeCallback(const CallbackType& callback, Args&&... args) {
@@ -229,19 +422,6 @@ template <typename CallbackType, typename... Args>
 void invokeOptionalCallback(const std::optional<CallbackType>& callback, Args&&... args) {
   if (!callback.has_value()) return;
   invokeCallback(*callback, std::forward<Args>(args)...);
-}
-
-void accumulateReport(std::vector<Report>& reports, const std::string& message, const std::string& title,
-                      int& selectedIndex) {
-  for (size_t index = 0; index < reports.size(); ++index) {
-    if (reports[index].message == message && reports[index].title == title) {
-      reports[index].count += 1;
-      selectedIndex = static_cast<int>(index);
-      return;
-    }
-  }
-  reports.push_back(Report{title, message, 1});
-  selectedIndex = static_cast<int>(reports.size() - 1);
 }
 
 void setVerticalCenter(const std::shared_ptr<renderer::HybridLabel>& label) {
@@ -288,6 +468,73 @@ void addNode(const std::shared_ptr<renderer::HybridView>& parent, const std::sha
   nodeApi->addChild(parentNode, childNode);
 }
 
+double measureLabelWidth(const std::shared_ptr<renderer::HybridLabel>& label) {
+  if (!label) return 0;
+  const auto size = label->measureLabel(0.0f, NLMeasureUndefined, 0.0f, NLMeasureUndefined);
+  return std::max(0.0, size.width);
+}
+
+double measureLabelHeight(const std::shared_ptr<renderer::HybridLabel>& label, double width) {
+  if (!label) return 0;
+  const auto size = label->measureLabel(static_cast<float>(width), NLMeasureAtMost, 0.0f, NLMeasureUndefined);
+  return std::max(0.0, size.height);
+}
+
+// Maps the dev client's SF Symbol names to plain Unicode glyphs. HarmonyOS has no
+// SF Symbol or Material icon renderer in this runtime, so the toast draws a text glyph.
+std::string toastGlyphForSymbol(const std::string& symbol) {
+  if (symbol == "wifi") return "\u25C9";       // filled circle
+  if (symbol == "wifi.slash") return "\u2298"; // circle with slash
+  return {};
+}
+
+std::string formatBundleSize(uint64_t bytes) {
+  char buffer[32];
+  if (bytes >= 1024ULL * 1024ULL) {
+    std::snprintf(buffer, sizeof(buffer), "%.1f MB", static_cast<double>(bytes) / (1024.0 * 1024.0));
+  } else if (bytes >= 1024ULL) {
+    std::snprintf(buffer, sizeof(buffer), "%.1f KB", static_cast<double>(bytes) / 1024.0);
+  } else {
+    std::snprintf(buffer, sizeof(buffer), "%llu B", static_cast<unsigned long long>(bytes));
+  }
+  return buffer;
+}
+
+std::string formatBundleTime(int64_t savedAtMs) {
+  const time_t seconds = static_cast<time_t>(savedAtMs / 1000);
+  struct tm local {};
+  if (localtime_r(&seconds, &local) == nullptr) return {};
+  char buffer[32] = {};
+  if (std::strftime(buffer, sizeof(buffer), "%m-%d %H:%M", &local) == 0) return {};
+  return buffer;
+}
+
+std::string escapeJsonString(const std::string& value) {
+  std::string escaped;
+  escaped.reserve(value.size() + 8);
+  for (const unsigned char character : value) {
+    switch (character) {
+      case '"': escaped += "\\\""; break;
+      case '\\': escaped += "\\\\"; break;
+      case '\b': escaped += "\\b"; break;
+      case '\f': escaped += "\\f"; break;
+      case '\n': escaped += "\\n"; break;
+      case '\r': escaped += "\\r"; break;
+      case '\t': escaped += "\\t"; break;
+      default:
+        if (character < 0x20) {
+          char buffer[8];
+          std::snprintf(buffer, sizeof(buffer), "\\u%04x", character);
+          escaped += buffer;
+        } else {
+          escaped.push_back(static_cast<char>(character));
+        }
+        break;
+    }
+  }
+  return escaped;
+}
+
 bool ensureUi() {
   DevUi& u = ui();
   if (u.created) return true;
@@ -316,32 +563,23 @@ bool ensureUi() {
   u.launcherTitle->setNumberOfLines(1);
   addNode(u.launcher, u.launcherTitle);
 
-  u.launcherUsb = makeLabel("This computer\nhttp://localhost:8081", 15, kText, renderer::FontWeight::MEDIUM,
-                            renderer::TextAlignment::CENTER);
-  u.launcherUsb->setBackgroundColor(kCard);
-  u.launcherUsb->setCornerRadius(14);
-  u.launcherUsb->setNumberOfLines(2);
-  u.launcherUsb->setLineHeight(21);
-  setVerticalCenter(u.launcherUsb);
-  u.launcherUsb->setOnClick([] { selectServer(std::string(kUsbServerURL), false); });
-  addNode(u.launcher, u.launcherUsb);
+  u.launcherScroll = std::make_shared<renderer::HybridScrollView>();
+  u.launcherScroll->setShowsVerticalScrollIndicator(true);
+  u.launcherScroll->setShowsHorizontalScrollIndicator(false);
+  u.launcherScroll->setContentInsetAdjustmentBehavior(renderer::ContentInsetAdjustmentBehavior::NEVER);
+  addNode(u.launcher, u.launcherScroll);
 
-  u.launcherLast = makeLabel("", 15, kText, renderer::FontWeight::MEDIUM, renderer::TextAlignment::CENTER);
-  u.launcherLast->setBackgroundColor(kCard);
-  u.launcherLast->setCornerRadius(14);
-  u.launcherLast->setNumberOfLines(2);
-  u.launcherLast->setLineHeight(21);
-  setVerticalCenter(u.launcherLast);
-  u.launcherLast->setOnClick([] { selectLastServer(); });
-  addNode(u.launcher, u.launcherLast);
+  u.launcherContent = std::make_shared<renderer::HybridScrollViewContent>();
+  addNode(u.launcherScroll, u.launcherContent);
 
   u.launcherClose = makeButton("\u00D7", 22, kText, kButton, 22);
   u.launcherClose->setOnClick([] { closeLauncher(); });
   addNode(u.launcher, u.launcherClose);
 
-  u.launcherHint = makeLabel(
-      "Server discovery is unavailable on HarmonyOS. Use the USB server or the last saved server.", 12, kSecondary,
-      renderer::FontWeight::REGULAR, renderer::TextAlignment::CENTER);
+  u.launcherHint =
+      makeLabel("Use the USB server, a recent saved bundle, or the last server. Network discovery is unavailable on "
+                "HarmonyOS.",
+                12, kSecondary, renderer::FontWeight::REGULAR, renderer::TextAlignment::CENTER);
   u.launcherHint->setNumberOfLines(3);
   addNode(u.launcher, u.launcherHint);
 
@@ -357,14 +595,22 @@ bool ensureUi() {
   setVerticalCenter(u.loadingCard);
   addNode(u.loadingCover, u.loadingCard);
 
-  // Toast pill
-  u.toast = makeLabel("", 14, kWhite, renderer::FontWeight::SEMIBOLD, renderer::TextAlignment::CENTER);
-  u.toast->setBackgroundColor(kToastBackground);
-  u.toast->setCornerRadius(18);
-  u.toast->setNumberOfLines(1);
-  setVerticalCenter(u.toast);
+  // Toast pill: icon glyph + message inside a pink rounded stack.
+  u.toast = makeBox(kToastBackground, 18);
   u.toast->setOnClick([] { toastPressAction(); });
   addNode(u.root, u.toast);
+
+  u.toastIcon = makeLabel("", 15, kWhite, renderer::FontWeight::SEMIBOLD, renderer::TextAlignment::CENTER);
+  u.toastIcon->setNumberOfLines(1);
+  setVerticalCenter(u.toastIcon);
+  u.toastIcon->setOnClick([] { toastPressAction(); });
+  addNode(u.toast, u.toastIcon);
+
+  u.toastText = makeLabel("", 14, kWhite, renderer::FontWeight::SEMIBOLD, renderer::TextAlignment::CENTER);
+  u.toastText->setNumberOfLines(1);
+  setVerticalCenter(u.toastText);
+  u.toastText->setOnClick([] { toastPressAction(); });
+  addNode(u.toast, u.toastText);
 
   // Dev menu
   u.menuBackdrop = makeBox(kDim);
@@ -395,6 +641,10 @@ bool ensureUi() {
   u.menuHome->setOnClick([] { menuGoHomeAction(); });
   addNode(u.menuSheet, u.menuHome);
 
+  u.menuCopy = makeButton("Copy server URL", 16, kText, kButton, 14);
+  u.menuCopy->setOnClick([] { menuCopyAction(); });
+  addNode(u.menuSheet, u.menuCopy);
+
   // Error sheet
   u.errorBackdrop = makeBox(kDim);
   u.errorBackdrop->setOnClick([] {});
@@ -413,18 +663,55 @@ bool ensureUi() {
   setVerticalCenter(u.errorBadge);
   addNode(u.errorSheet, u.errorBadge);
 
-  u.errorMessage = makeLabel("", 14, kText, renderer::FontWeight::REGULAR, renderer::TextAlignment::START);
-  u.errorMessage->setLineHeight(20);
-  u.errorMessage->setNumberOfLines(0);
-  addNode(u.errorSheet, u.errorMessage);
+  u.errorScroll = std::make_shared<renderer::HybridScrollView>();
+  u.errorScroll->setShowsVerticalScrollIndicator(true);
+  u.errorScroll->setShowsHorizontalScrollIndicator(false);
+  u.errorScroll->setContentInsetAdjustmentBehavior(renderer::ContentInsetAdjustmentBehavior::NEVER);
+  addNode(u.errorSheet, u.errorScroll);
 
-  u.errorReload = makeButton("Reload", 16, kWhite, kAccent, 12);
+  u.errorContent = std::make_shared<renderer::HybridScrollViewContent>();
+  addNode(u.errorScroll, u.errorContent);
+
+  u.errorReload = makeButton("Reload", 15, kWhite, kAccent, 12);
   u.errorReload->setOnClick([] { errorReloadAction(); });
   addNode(u.errorSheet, u.errorReload);
 
-  u.errorHide = makeButton("Hide", 16, kText, kButton, 12);
+  u.errorCopy = makeButton("Copy error", 15, kText, kButton, 12);
+  u.errorCopy->setOnClick([] { errorCopyAction(); });
+  addNode(u.errorSheet, u.errorCopy);
+
+  u.errorHide = makeButton("Hide", 15, kText, kButton, 12);
   u.errorHide->setOnClick([] { devHideErrors(); });
   addNode(u.errorSheet, u.errorHide);
+
+  // Error notification pill (bottom centered, non-modal).
+  u.errorPill = makeBox(kErrorPillBackground, 18);
+  u.errorPill->setOnClick([] { openErrorSheetAction(); });
+  addNode(u.root, u.errorPill);
+
+  u.errorPillDot = makeLabel("\u25CF", 10, kAccent, renderer::FontWeight::REGULAR, renderer::TextAlignment::CENTER);
+  u.errorPillDot->setNumberOfLines(1);
+  setVerticalCenter(u.errorPillDot);
+  u.errorPillDot->setOnClick([] { openErrorSheetAction(); });
+  addNode(u.errorPill, u.errorPillDot);
+
+  u.errorPillErrors = makeLabel("", 14, kText, renderer::FontWeight::MEDIUM);
+  u.errorPillErrors->setNumberOfLines(1);
+  setVerticalCenter(u.errorPillErrors);
+  u.errorPillErrors->setOnClick([] { openErrorSheetAction(); });
+  addNode(u.errorPill, u.errorPillErrors);
+
+  u.warningPillDot = makeLabel("\u25CF", 10, kAmber, renderer::FontWeight::REGULAR, renderer::TextAlignment::CENTER);
+  u.warningPillDot->setNumberOfLines(1);
+  setVerticalCenter(u.warningPillDot);
+  u.warningPillDot->setOnClick([] { openErrorSheetAction(); });
+  addNode(u.errorPill, u.warningPillDot);
+
+  u.warningPillWarnings = makeLabel("", 14, kText, renderer::FontWeight::MEDIUM);
+  u.warningPillWarnings->setNumberOfLines(1);
+  setVerticalCenter(u.warningPillWarnings);
+  u.warningPillWarnings->setOnClick([] { openErrorSheetAction(); });
+  addNode(u.errorPill, u.warningPillWarnings);
 
   u.created = true;
   return true;
@@ -434,23 +721,57 @@ struct Snapshot {
   bool launcherVisible = false;
   bool hasLauncherClose = false;
   std::optional<std::string> lastServerURL;
+  std::vector<SavedBundleEntry> savedBundles;
+  uint64_t launcherRevision = 0;
 
   bool loadingVisible = false;
   bool loadingRefresh = false;
 
   bool toastVisible = false;
+  bool toastHiding = false;
+  uint64_t toastGeneration = 0;
   std::string toastMessage;
+  std::string toastSymbol;
 
   bool menuVisible = false;
   bool connected = false;
   std::string menuServer;
+  std::string copyServerFeedback;
 
   bool errorVisible = false;
   bool buildError = false;
+  bool errorSymbolicated = false;
+  uint64_t errorId = 0;
   std::string errorTitle;
   std::string errorMessage;
   int errorCount = 1;
+  std::vector<DevStackFrame> errorFrames;
+  std::optional<DevSource> errorSource;
+  bool frameworkExpanded = false;
+  uint64_t errorRevision = 0;
+  std::string copyErrorFeedback;
+
+  bool pillVisible = false;
+  int pillErrors = 0;
+  int pillWarnings = 0;
 };
+
+void fillErrorSnapshot(Snapshot& snapshot, const Report& report, const State& s) {
+  snapshot.errorId = report.id;
+  snapshot.errorTitle = report.title;
+  snapshot.errorCount = std::max(1, report.count);
+  snapshot.errorSymbolicated = report.symbolication.has_value();
+  if (report.symbolication.has_value()) {
+    snapshot.errorMessage = reportSummary(report.symbolication->message);
+    snapshot.errorFrames = report.symbolication->frames;
+    snapshot.errorSource = report.symbolication->source;
+  } else {
+    snapshot.errorMessage = report.message;
+    snapshot.errorFrames.clear();
+    snapshot.errorSource.reset();
+  }
+  snapshot.frameworkExpanded = s.frameworkExpanded && s.expandedReportId == report.id;
+}
 
 Snapshot takeSnapshot() {
   State& s = state();
@@ -459,26 +780,265 @@ Snapshot takeSnapshot() {
   snapshot.launcherVisible = s.launcherVisible;
   snapshot.hasLauncherClose = s.launcherClose.has_value() && s.launcherClose->isValid();
   if (s.lastServerURL.has_value() && *s.lastServerURL != kUsbServerURL) snapshot.lastServerURL = s.lastServerURL;
+  if (s.launcherVisible) {
+    snapshot.savedBundles = s.savedBundles;
+    snapshot.launcherRevision = s.launcherRevision;
+  }
   snapshot.loadingVisible = s.loadingVisible;
   snapshot.loadingRefresh = s.loadingRefresh;
   snapshot.toastVisible = s.toastVisible;
+  snapshot.toastHiding = s.toastHiding;
+  snapshot.toastGeneration = s.toastGeneration;
   snapshot.toastMessage = s.toastMessage;
+  snapshot.toastSymbol = s.toastSymbol;
   snapshot.menuVisible = s.menuVisible;
   snapshot.connected = s.connected;
   snapshot.menuServer = s.serverURL.value_or("");
+  snapshot.copyServerFeedback = s.copyServerFeedback;
   snapshot.errorVisible = s.errorVisible;
+  snapshot.errorRevision = s.errorRevision;
+  snapshot.copyErrorFeedback = s.copyErrorFeedback;
   if (s.buildErrorActive) {
     snapshot.buildError = true;
-    snapshot.errorTitle = s.buildError.title;
-    snapshot.errorMessage = s.buildError.message;
-    snapshot.errorCount = std::max(1, s.buildError.count);
+    fillErrorSnapshot(snapshot, s.buildError, s);
   } else if (s.selectedReport >= 0 && static_cast<size_t>(s.selectedReport) < s.reports.size()) {
-    const Report& report = s.reports[static_cast<size_t>(s.selectedReport)];
-    snapshot.errorTitle = report.title;
-    snapshot.errorMessage = report.message;
-    snapshot.errorCount = std::max(1, report.count);
+    fillErrorSnapshot(snapshot, s.reports[static_cast<size_t>(s.selectedReport)], s);
   }
+  int errors = 0;
+  int warnings = 0;
+  for (const Report& report : s.reports) {
+    if (report.isWarning()) ++warnings;
+    else ++errors;
+  }
+  snapshot.pillErrors = errors;
+  snapshot.pillWarnings = warnings;
+  snapshot.pillVisible = !s.launcherVisible && !s.menuVisible && !s.errorVisible && !s.buildErrorActive &&
+                        errors + warnings > 0;
   return snapshot;
+}
+
+void buildLauncherContent(DevUi& u, const Snapshot& snapshot, double contentWidth) {
+  u.clearLauncherNodes();
+  if (!u.launcherContent) return;
+  const double pad = 12.0;
+  const double innerWidth = std::max(120.0, contentWidth - pad * 2.0);
+  auto& nodes = u.launcherNodes;
+  double y = 4.0;
+
+  auto attach = [&](const std::shared_ptr<renderer::HybridView>& node) {
+    addNode(u.launcherContent, node);
+    nodes.push_back(node);
+  };
+  auto addRow = [&](const std::string& title, const std::string& subtitle, const std::function<void()>& onPress,
+                    double height) {
+    auto row = makeBox(kCard, 14);
+    attach(row);
+    row->setFrame(renderer::Frame{pad, y, innerWidth, height});
+    auto titleLabel = makeLabel(title, 14, kText, renderer::FontWeight::MEDIUM);
+    titleLabel->setNumberOfLines(1);
+    attach(titleLabel);
+    titleLabel->setFrame(renderer::Frame{pad + 14, y + (subtitle.empty() ? (height - 20.0) / 2.0 : 9.0),
+                                         innerWidth - 28.0, 20.0});
+    if (onPress) {
+      row->setOnClick(onPress);
+      titleLabel->setOnClick(onPress);
+    }
+    if (!subtitle.empty()) {
+      auto subtitleLabel = makeLabel(subtitle, 11, kSecondary);
+      subtitleLabel->setNumberOfLines(1);
+      attach(subtitleLabel);
+      subtitleLabel->setFrame(renderer::Frame{pad + 14, y + 31.0, innerWidth - 28.0, 16.0});
+      if (onPress) subtitleLabel->setOnClick(onPress);
+    }
+    y += height + 10.0;
+  };
+
+  addRow("This computer", kUsbServerURL, [] { selectServer(std::string(kUsbServerURL), false); }, 60.0);
+  if (snapshot.lastServerURL.has_value()) {
+    addRow("Last server", *snapshot.lastServerURL, [] { selectLastServer(); }, 60.0);
+  }
+  if (!snapshot.savedBundles.empty()) {
+    auto recentTitle = makeLabel("Recent", 13, kSecondary, renderer::FontWeight::SEMIBOLD);
+    recentTitle->setNumberOfLines(1);
+    attach(recentTitle);
+    recentTitle->setFrame(renderer::Frame{pad + 4, y, innerWidth - 8, 20.0});
+    y += 26.0;
+    size_t shown = 0;
+    for (const SavedBundleEntry& entry : snapshot.savedBundles) {
+      if (shown >= 12) break;
+      ++shown;
+      const std::string url = entry.serverURL;
+      const std::string meta = formatBundleSize(entry.size) + " \u00B7 " + formatBundleTime(entry.savedAt);
+      addRow(url, meta, [url] { selectServer(url, true); }, 60.0);
+    }
+  }
+  u.launcherContentHeight = y + 8.0;
+}
+
+void buildErrorContent(DevUi& u, const Snapshot& snapshot, double contentWidth) {
+  u.clearErrorNodes();
+  if (!u.errorContent) return;
+  const double pad = 12.0;
+  const double innerWidth = std::max(120.0, contentWidth - pad * 2.0);
+  auto& nodes = u.errorNodes;
+  double y = 4.0;
+
+  auto attach = [&](const std::shared_ptr<renderer::HybridView>& node) {
+    addNode(u.errorContent, node);
+    nodes.push_back(node);
+  };
+
+  if (!snapshot.errorMessage.empty()) {
+    auto message = makeLabel(snapshot.errorMessage, 14, kText);
+    message->setNumberOfLines(0);
+    message->setLineHeight(20);
+    const double height = std::max(20.0, std::ceil(measureLabelHeight(message, innerWidth)));
+    attach(message);
+    message->setFrame(renderer::Frame{pad, y, innerWidth, height});
+    y += height + 14.0;
+  }
+
+  if (snapshot.errorSource.has_value()) {
+    const DevSource& source = *snapshot.errorSource;
+    std::vector<std::string> lines;
+    {
+      const std::string& code = source.code;
+      size_t start = 0;
+      while (start <= code.size()) {
+        const size_t newline = code.find('\n', start);
+        const size_t end = newline == std::string::npos ? code.size() : newline;
+        lines.push_back(code.substr(start, end - start));
+        if (newline == std::string::npos) break;
+        start = newline + 1;
+      }
+      while (lines.size() > 1 && lines.back().empty()) lines.pop_back();
+    }
+    const double rowHeight = 24.0;
+    const double headerHeight = 40.0;
+    const double cardHeight = headerHeight + static_cast<double>(lines.size()) * rowHeight + 8.0;
+    const auto slash = source.fileName.rfind('/');
+    const std::string fileName = slash == std::string::npos ? source.fileName : source.fileName.substr(slash + 1);
+    const std::string lineText =
+        "Line " + std::to_string(source.line) + (source.editorLocation.has_value() ? "  \u2197" : "");
+
+    auto card = makeBox(kCodeBackground, 12);
+    attach(card);
+    card->setFrame(renderer::Frame{pad, y, innerWidth, cardHeight});
+
+    auto fileLabel = makeLabel(fileName, 13, source.editorLocation.has_value() ? kAccent : kText,
+                               renderer::FontWeight::MEDIUM);
+    fileLabel->setNumberOfLines(1);
+    attach(fileLabel);
+    fileLabel->setFrame(renderer::Frame{pad + 12, y + 10, innerWidth - 112, 20});
+
+    auto lineLabel = makeLabel(lineText, 12, source.editorLocation.has_value() ? kAccent : kSecondary,
+                               renderer::FontWeight::REGULAR, renderer::TextAlignment::END);
+    lineLabel->setNumberOfLines(1);
+    attach(lineLabel);
+    lineLabel->setFrame(renderer::Frame{pad + innerWidth - 104, y + 10, 92, 20});
+    if (source.editorLocation.has_value()) {
+      const std::string location = *source.editorLocation;
+      fileLabel->setOnClick([location] { openInEditorAction(location); });
+      lineLabel->setOnClick([location] { openInEditorAction(location); });
+    }
+
+    const int lastNumber = source.firstLine + static_cast<int>(lines.size()) - 1;
+    const int digits = static_cast<int>(std::to_string(std::max(1, lastNumber)).size());
+    const double gutterWidth = std::max(26.0, 8.0 * static_cast<double>(digits) + 12.0);
+    const double codeX = pad + 12.0 + gutterWidth + 8.0;
+    const double codeWidth = std::max(40.0, innerWidth - 12.0 - gutterWidth - 8.0 - 10.0);
+    double lineY = y + headerHeight;
+    for (size_t index = 0; index < lines.size(); ++index) {
+      const int number = source.firstLine + static_cast<int>(index);
+      const bool selected = number == source.line;
+      if (selected) {
+        auto highlight = makeBox(kCodeSelected, 6);
+        attach(highlight);
+        highlight->setFrame(renderer::Frame{pad + 4, lineY, innerWidth - 8, rowHeight});
+      }
+      auto gutter = makeLabel(std::to_string(number), 12, kSecondary, renderer::FontWeight::REGULAR,
+                              renderer::TextAlignment::END);
+      gutter->setNumberOfLines(1);
+      setVerticalCenter(gutter);
+      attach(gutter);
+      gutter->setFrame(renderer::Frame{pad + 8, lineY, gutterWidth, rowHeight});
+
+      auto codeLabel = makeLabel(lines[index], 12.5, kText);
+      codeLabel->setNumberOfLines(1);
+      codeLabel->setEllipsizeMode(renderer::EllipsizeMode::CLIP);
+      setVerticalCenter(codeLabel);
+      attach(codeLabel);
+      codeLabel->setFrame(renderer::Frame{codeX, lineY, codeWidth, rowHeight});
+      lineY += rowHeight;
+    }
+    y += cardHeight + 16.0;
+  }
+
+  if (snapshot.errorSymbolicated || !snapshot.errorFrames.empty()) {
+    auto stackTitle = makeLabel("Call Stack", 15, kText, renderer::FontWeight::SEMIBOLD);
+    stackTitle->setNumberOfLines(1);
+    attach(stackTitle);
+    stackTitle->setFrame(renderer::Frame{pad, y, innerWidth, 22});
+    y += 30.0;
+
+    auto addFrameRow = [&](const DevStackFrame& frame, bool framework) {
+      const double rowHeight = 48.0;
+      auto row = makeBox(kField, 10);
+      attach(row);
+      row->setFrame(renderer::Frame{pad, y, innerWidth, rowHeight});
+      auto name = makeLabel(frame.name.empty() ? "(anonymous)" : frame.name, 13,
+                            framework ? kSecondary : kText, renderer::FontWeight::MEDIUM);
+      name->setNumberOfLines(1);
+      attach(name);
+      name->setFrame(renderer::Frame{pad + 12, y + 6, innerWidth - 24, 18});
+      auto location = makeLabel(frame.file + ":" + std::to_string(frame.line) + ":" + std::to_string(frame.column),
+                                11, kSecondary);
+      location->setNumberOfLines(1);
+      location->setEllipsizeMode(renderer::EllipsizeMode::CLIP);
+      attach(location);
+      location->setFrame(renderer::Frame{pad + 12, y + 25, innerWidth - 24, 15});
+      if (frame.editorLocation.has_value()) {
+        const std::string editorLocation = *frame.editorLocation;
+        const std::function<void()> open = [editorLocation] { openInEditorAction(editorLocation); };
+        row->setOnClick(open);
+        name->setOnClick(open);
+        location->setOnClick(open);
+      }
+      y += rowHeight + 8.0;
+    };
+
+    if (snapshot.errorFrames.empty()) {
+      auto empty = makeLabel("No call stack available.", 13, kSecondary);
+      empty->setNumberOfLines(1);
+      attach(empty);
+      empty->setFrame(renderer::Frame{pad, y, innerWidth, 22});
+      y += 30.0;
+    } else {
+      std::vector<const DevStackFrame*> userFrames;
+      std::vector<const DevStackFrame*> frameworkFrames;
+      for (const DevStackFrame& frame : snapshot.errorFrames) {
+        if (frame.internal) frameworkFrames.push_back(&frame);
+        else userFrames.push_back(&frame);
+      }
+      for (const DevStackFrame* frame : userFrames) addFrameRow(*frame, false);
+      if (!frameworkFrames.empty()) {
+        auto toggle = makeLabel(
+            std::string(snapshot.frameworkExpanded ? "\u25BE  " : "\u25B8  ") + "Framework frames (" +
+                std::to_string(frameworkFrames.size()) + ")",
+            12, kSecondary, renderer::FontWeight::MEDIUM);
+        toggle->setNumberOfLines(1);
+        attach(toggle);
+        toggle->setFrame(renderer::Frame{pad, y, innerWidth, 26});
+        toggle->setOnClick([] { toggleFrameworkAction(); });
+        y += 30.0;
+        if (snapshot.frameworkExpanded) {
+          for (const DevStackFrame* frame : frameworkFrames) addFrameRow(*frame, true);
+        }
+      }
+    }
+  }
+
+  u.errorContentHeight = y + 8.0;
 }
 
 void syncUi() {
@@ -488,7 +1048,7 @@ void syncUi() {
   }
   const Snapshot snapshot = takeSnapshot();
   const bool anyVisible = snapshot.launcherVisible || snapshot.loadingVisible || snapshot.toastVisible ||
-                          snapshot.menuVisible || snapshot.errorVisible;
+                          snapshot.menuVisible || snapshot.errorVisible || snapshot.pillVisible;
   DevUi& u = ui();
   if (!anyVisible) {
     if (u.created && u.root) u.root->setHidden(true);
@@ -505,7 +1065,7 @@ void syncUi() {
   u.root->setHidden(false);
   u.root->setFrame(renderer::Frame{0, 0, width, height});
   // Full-screen overlays must block touches from reaching the app window below; the
-  // toast alone is non-modal and lets touches through outside the pill.
+  // toast and the error pill alone are non-modal and let touches through outside them.
   const bool blockingOverlay = snapshot.launcherVisible || snapshot.loadingVisible || snapshot.menuVisible ||
                                snapshot.errorVisible;
   renderer::detail::setInt(u.root->viewState()->node, NODE_HIT_TEST_BEHAVIOR,
@@ -524,52 +1084,101 @@ void syncUi() {
   // Toast
   u.toast->setHidden(!snapshot.toastVisible);
   if (snapshot.toastVisible) {
-    double estimated = 0;
-    for (size_t index = 0; index < snapshot.toastMessage.size();) {
-      const unsigned char byte = static_cast<unsigned char>(snapshot.toastMessage[index]);
-      if ((byte & 0x80) == 0) {
-        estimated += 8.0;
-        index += 1;
-      } else if ((byte & 0xE0) == 0xC0) {
-        estimated += 14.0;
-        index += 2;
-      } else if ((byte & 0xF0) == 0xE0) {
-        estimated += 14.0;
-        index += 3;
-      } else {
-        estimated += 14.0;
-        index += 4;
-      }
-      if (index > snapshot.toastMessage.size()) break;
+    const std::string glyph = toastGlyphForSymbol(snapshot.toastSymbol);
+    const bool hasIcon = !glyph.empty();
+    const double pillHeight = 36.0;
+    const double iconArea = hasIcon ? 16.0 + 6.0 : 0.0;
+    const double leftPadding = hasIcon ? 14.0 : 16.0;
+    const double rightPadding = 16.0;
+    u.toastText->setText(snapshot.toastMessage);
+    const double textWidth = measureLabelWidth(u.toastText);
+    const double pillWidth =
+        std::clamp(leftPadding + iconArea + textWidth + rightPadding, 96.0, std::max(96.0, width - 32.0));
+    const double pillX = (width - pillWidth) / 2.0;
+    const double pillY = top + 8.0;
+    u.toast->setFrame(renderer::Frame{pillX, pillY, pillWidth, pillHeight});
+    u.toastIcon->setHidden(!hasIcon);
+    if (hasIcon) {
+      u.toastIcon->setText(glyph);
+      u.toastIcon->setFrame(renderer::Frame{leftPadding, 0.0, 16.0, pillHeight});
     }
-    const double pillWidth = std::clamp(estimated + 32.0, 96.0, std::max(96.0, width - 32.0));
-    u.toast->setText(snapshot.toastMessage);
-    u.toast->setFrame(renderer::Frame{(width - pillWidth) / 2.0, top + 8.0, pillWidth, 36.0});
+    const double textX = leftPadding + iconArea;
+    u.toastText->setFrame(renderer::Frame{textX, 0.0, std::max(20.0, pillWidth - textX - rightPadding), pillHeight});
+
+    if (u.toastAnimatedGeneration != snapshot.toastGeneration) {
+      u.toastAnimatedGeneration = snapshot.toastGeneration;
+      const double offscreen = top + 8.0 + pillHeight;
+      if (u.toastAnimator) {
+        u.toastAnimator->stopAnimation(true);
+        u.toastAnimator.reset();
+      }
+      if (snapshot.toastHiding) {
+        u.toast->setTranslation(0, 0, 0);
+        const std::weak_ptr<renderer::HybridView> weakToast = u.toast;
+        auto animator = u.toast->animate(
+            0.25, renderer::AnimationCurve::EASEIN,
+            Callback<void()>::make(std::function<void()>([weakToast, offscreen]() {
+              if (auto view = weakToast.lock()) view->setTranslation(0, -offscreen, 0);
+            })));
+        if (animator) {
+          u.toastAnimator = animator;
+          animator->startAnimation(std::nullopt);
+        }
+        const uint64_t generation = snapshot.toastGeneration;
+        runtime::scheduleTimer(kToastExitDurationMs + 20.0, 0.0, [generation]() {
+          State& s = state();
+          {
+            std::lock_guard<std::mutex> lock(s.mutex);
+            if (s.toastGeneration != generation || !s.toastHiding) return;
+            s.toastVisible = false;
+            s.toastHiding = false;
+            s.toastMessage.clear();
+            s.toastSymbol.clear();
+          }
+          syncUi();
+        });
+      } else {
+        u.toast->setTranslation(0, -offscreen, 0);
+        const std::weak_ptr<renderer::HybridView> weakToast = u.toast;
+        auto animator = u.toast->animateSpring(
+            0.5, 0.75, Callback<void()>::make(std::function<void()>([weakToast]() {
+              if (auto view = weakToast.lock()) view->setTranslation(0, 0, 0);
+            })));
+        if (animator) {
+          u.toastAnimator = animator;
+          animator->startAnimation(std::nullopt);
+        }
+      }
+    }
+  } else if (u.toastAnimatedGeneration != snapshot.toastGeneration) {
+    u.toastAnimatedGeneration = snapshot.toastGeneration;
   }
 
   // Launcher
   u.launcher->setHidden(!snapshot.launcherVisible);
   if (snapshot.launcherVisible) {
     u.launcher->setFrame(renderer::Frame{0, 0, width, height});
-    u.launcherTitle->setFrame(renderer::Frame{20.0, top + 16.0, width - 40.0, 28.0});
+    u.launcherTitle->setFrame(renderer::Frame{20.0, top + 12.0, width - 40.0, 28.0});
     const bool showClose = snapshot.hasLauncherClose;
     u.launcherClose->setHidden(!showClose);
     if (showClose) {
-      u.launcherClose->setFrame(renderer::Frame{width - 60.0, top + 10.0, 44.0, 44.0});
+      u.launcherClose->setFrame(renderer::Frame{width - 54.0, top + 4.0, 44.0, 44.0});
     }
-    const double rowX = 20.0;
-    const double rowWidth = std::max(120.0, width - 40.0);
-    double y = top + 64.0;
-    u.launcherUsb->setFrame(renderer::Frame{rowX, y, rowWidth, 66.0});
-    y += 78.0;
-    const bool showLast = snapshot.lastServerURL.has_value();
-    u.launcherLast->setHidden(!showLast);
-    if (showLast) {
-      u.launcherLast->setText(std::string("Last server\n") + *snapshot.lastServerURL);
-      u.launcherLast->setFrame(renderer::Frame{rowX, y, rowWidth, 66.0});
-      y += 78.0;
+    const double scrollX = 12.0;
+    const double scrollY = top + 52.0;
+    const double scrollWidth = std::max(200.0, width - 24.0);
+    const double hintHeight = 56.0;
+    const double scrollHeight = std::max(80.0, height - bottom - 12.0 - hintHeight - scrollY);
+    u.launcherScroll->setFrame(renderer::Frame{scrollX, scrollY, scrollWidth, scrollHeight});
+    const std::pair<uint64_t, double> key{snapshot.launcherRevision, scrollWidth};
+    if (!u.launcherBuildKey.has_value() || *u.launcherBuildKey != key) {
+      buildLauncherContent(u, snapshot, scrollWidth);
+      u.launcherBuildKey = key;
     }
-    u.launcherHint->setFrame(renderer::Frame{24.0, y + 8.0, std::max(120.0, width - 48.0), 56.0});
+    u.launcherContent->setFrame(
+        renderer::Frame{0.0, 0.0, scrollWidth, std::max(u.launcherContentHeight, scrollHeight)});
+    u.launcherHint->setFrame(renderer::Frame{24.0, height - bottom - 12.0 - hintHeight, std::max(120.0, width - 48.0),
+                                             hintHeight});
   }
 
   // Menu
@@ -578,7 +1187,7 @@ void syncUi() {
   if (snapshot.menuVisible) {
     u.menuBackdrop->setFrame(renderer::Frame{0, 0, width, height});
     const double sheetWidth = std::max(200.0, width - 24.0);
-    const double sheetHeight = 260.0 + bottom;
+    const double sheetHeight = 324.0 + bottom;
     const double sheetTop = std::max(0.0, height - sheetHeight);
     u.menuSheet->setFrame(renderer::Frame{12.0, sheetTop, sheetWidth, sheetHeight});
     u.menuTitle->setFrame(renderer::Frame{20.0, 18.0, sheetWidth - 40.0, 24.0});
@@ -590,6 +1199,8 @@ void syncUi() {
     const double rowWidth = sheetWidth - 32.0;
     u.menuReload->setFrame(renderer::Frame{16.0, 106.0, rowWidth, 52.0});
     u.menuHome->setFrame(renderer::Frame{16.0, 170.0, rowWidth, 52.0});
+    u.menuCopy->setText(snapshot.copyServerFeedback.empty() ? std::string("Copy server URL") : snapshot.copyServerFeedback);
+    u.menuCopy->setFrame(renderer::Frame{16.0, 234.0, rowWidth, 52.0});
   }
 
   // Errors
@@ -602,22 +1213,81 @@ void syncUi() {
     const double sheetHeight = std::max(160.0, height - sheetTop - bottom - 16.0);
     u.errorSheet->setFrame(renderer::Frame{12.0, sheetTop, sheetWidth, sheetHeight});
     u.errorTitle->setText(snapshot.errorTitle);
-    u.errorTitle->setFrame(renderer::Frame{20.0, 20.0, sheetWidth - 104.0, 26.0});
+    u.errorTitle->setFrame(renderer::Frame{20.0, 18.0, sheetWidth - 104.0, 26.0});
     u.errorBadge->setText(snapshot.errorCount > 1 ? std::string("\u00D7") + std::to_string(snapshot.errorCount) : std::string());
-    u.errorBadge->setFrame(renderer::Frame{sheetWidth - 84.0, 20.0, 64.0, 26.0});
-    const double buttonY = sheetHeight - 62.0;
-    u.errorMessage->setText(snapshot.errorMessage);
-    u.errorMessage->setFrame(
-        renderer::Frame{20.0, 58.0, sheetWidth - 40.0, std::max(24.0, buttonY - 58.0 - 12.0)});
+    u.errorBadge->setFrame(renderer::Frame{sheetWidth - 84.0, 18.0, 64.0, 26.0});
+
+    const double footerTop = sheetHeight - 64.0;
+    const double scrollX = 6.0;
+    const double scrollY = 54.0;
+    const double scrollWidth = std::max(160.0, sheetWidth - 12.0);
+    const double scrollHeight = std::max(40.0, footerTop - scrollY - 4.0);
+    u.errorScroll->setFrame(renderer::Frame{scrollX, scrollY, scrollWidth, scrollHeight});
+    const std::pair<uint64_t, double> key{snapshot.errorRevision, scrollWidth};
+    if (!u.errorBuildKey.has_value() || *u.errorBuildKey != key) {
+      buildErrorContent(u, snapshot, scrollWidth);
+      u.errorBuildKey = key;
+    }
+    u.errorContent->setFrame(
+        renderer::Frame{0.0, 0.0, scrollWidth, std::max(u.errorContentHeight, scrollHeight)});
+
+    const double innerX = 16.0;
+    const double innerWidth = sheetWidth - 32.0;
+    const double gap = 8.0;
+    const std::string copyLabel =
+        snapshot.copyErrorFeedback.empty() ? std::string("Copy error") : snapshot.copyErrorFeedback;
+    u.errorCopy->setText(copyLabel);
     if (snapshot.buildError) {
-      u.errorReload->setFrame(renderer::Frame{20.0, buttonY, sheetWidth - 40.0, 44.0});
+      const double buttonWidth = (innerWidth - gap) / 2.0;
+      u.errorReload->setFrame(renderer::Frame{innerX, footerTop, buttonWidth, 44.0});
+      u.errorCopy->setFrame(renderer::Frame{innerX + buttonWidth + gap, footerTop, buttonWidth, 44.0});
       u.errorHide->setHidden(true);
     } else {
-      const double buttonWidth = (sheetWidth - 52.0) / 2.0;
-      u.errorReload->setFrame(renderer::Frame{20.0, buttonY, buttonWidth, 44.0});
-      u.errorHide->setFrame(renderer::Frame{32.0 + buttonWidth, buttonY, buttonWidth, 44.0});
+      const double buttonWidth = (innerWidth - gap * 2.0) / 3.0;
+      u.errorReload->setFrame(renderer::Frame{innerX, footerTop, buttonWidth, 44.0});
+      u.errorCopy->setFrame(renderer::Frame{innerX + buttonWidth + gap, footerTop, buttonWidth, 44.0});
+      u.errorHide->setFrame(renderer::Frame{innerX + (buttonWidth + gap) * 2.0, footerTop, buttonWidth, 44.0});
       u.errorHide->setHidden(false);
     }
+  }
+
+  // Error notification pill
+  u.errorPill->setHidden(!snapshot.pillVisible);
+  if (snapshot.pillVisible) {
+    const double pillHeight = 36.0;
+    const bool hasErrors = snapshot.pillErrors > 0;
+    const bool hasWarnings = snapshot.pillWarnings > 0;
+    const std::string errorsText =
+        hasErrors ? std::to_string(snapshot.pillErrors) + (snapshot.pillErrors == 1 ? " error" : " errors") : "";
+    const std::string warningsText =
+        hasWarnings ? std::to_string(snapshot.pillWarnings) + (snapshot.pillWarnings == 1 ? " warning" : " warnings")
+                    : "";
+    u.errorPillDot->setHidden(!hasErrors);
+    u.errorPillErrors->setHidden(!hasErrors);
+    u.warningPillDot->setHidden(!hasWarnings);
+    u.warningPillWarnings->setHidden(!hasWarnings);
+    u.errorPillErrors->setText(errorsText);
+    u.warningPillWarnings->setText(warningsText);
+    double cursor = 14.0;
+    if (hasErrors) {
+      u.errorPillDot->setFrame(renderer::Frame{cursor, 0.0, 10.0, pillHeight});
+      cursor += 10.0 + 5.0;
+      const double labelWidth = std::max(18.0, measureLabelWidth(u.errorPillErrors));
+      u.errorPillErrors->setFrame(renderer::Frame{cursor, 0.0, labelWidth, pillHeight});
+      cursor += labelWidth;
+    }
+    if (hasWarnings) {
+      if (hasErrors) cursor += 12.0;
+      u.warningPillDot->setFrame(renderer::Frame{cursor, 0.0, 10.0, pillHeight});
+      cursor += 10.0 + 5.0;
+      const double labelWidth = std::max(18.0, measureLabelWidth(u.warningPillWarnings));
+      u.warningPillWarnings->setFrame(renderer::Frame{cursor, 0.0, labelWidth, pillHeight});
+      cursor += labelWidth;
+    }
+    const double pillWidth = std::clamp(cursor + 14.0, 72.0, std::max(72.0, width - 32.0));
+    const double pillX = (width - pillWidth) / 2.0;
+    const double pillY = height - bottom - 12.0 - pillHeight;
+    u.errorPill->setFrame(renderer::Frame{pillX, pillY, pillWidth, pillHeight});
   }
 }
 
@@ -631,6 +1301,7 @@ void selectServer(const std::string& url, bool saved) {
     s.savedBundle = saved;
     s.pendingServer.reset();
     s.launcherVisible = false;
+    ++s.launcherRevision;
     open = s.launcherOpen;
     s.launcherOpen.reset();
     s.launcherClose.reset();
@@ -702,6 +1373,139 @@ void menuGoHomeAction() {
   invokeOptionalCallback(callback);
 }
 
+void scheduleCopyFeedbackClear(bool serverFeedback, uint64_t generation) {
+  runtime::scheduleTimer(kCopyFeedbackDurationMs, 0.0, [serverFeedback, generation]() {
+    State& s = state();
+    {
+      std::lock_guard<std::mutex> lock(s.mutex);
+        if (serverFeedback) {
+        if (s.copyServerGeneration != generation) return;
+        s.copyServerFeedback.clear();
+      } else {
+        if (s.copyErrorGeneration != generation) return;
+        s.copyErrorFeedback.clear();
+      }
+    }
+    syncUi();
+  });
+}
+
+void menuCopyAction() {
+  State& s = state();
+  std::string url;
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    if (s.serverURL.has_value()) url = *s.serverURL;
+    else if (s.lastServerURL.has_value()) url = *s.lastServerURL;
+  }
+  const bool copied = !url.empty() && runtime::setClipboardText(url);
+  uint64_t generation = 0;
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    ++s.copyServerGeneration;
+    generation = s.copyServerGeneration;
+    s.copyServerFeedback = copied ? "Copied!" : "Copy failed";
+  }
+  logInfo("dev: copy server URL %s", copied ? "copied to clipboard" : "failed");
+  syncUi();
+  scheduleCopyFeedbackClear(true, generation);
+}
+
+void errorCopyAction() {
+  State& s = state();
+  std::string message;
+  bool hasReport = false;
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    if (s.buildErrorActive) {
+      message = s.buildError.displayMessage();
+      hasReport = true;
+    } else if (s.selectedReport >= 0 && static_cast<size_t>(s.selectedReport) < s.reports.size()) {
+      message = s.reports[static_cast<size_t>(s.selectedReport)].displayMessage();
+      hasReport = true;
+    }
+  }
+  const bool copied = hasReport && runtime::setClipboardText(message);
+  uint64_t generation = 0;
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    ++s.copyErrorGeneration;
+    generation = s.copyErrorGeneration;
+    s.copyErrorFeedback = copied ? "Copied!" : "Copy failed";
+  }
+  logInfo("dev: copy error %s (%zu bytes)", copied ? "copied to clipboard" : "failed", message.size());
+  syncUi();
+  scheduleCopyFeedbackClear(false, generation);
+}
+
+void openErrorSheetAction() {
+  State& s = state();
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    if (s.reports.empty() || s.selectedReport < 0) return;
+    s.sheetRequested = true;
+    s.errorVisible = true;
+    s.copyErrorFeedback.clear();
+    ++s.copyErrorGeneration;
+  }
+  syncUi();
+}
+
+void toggleFrameworkAction() {
+  State& s = state();
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    uint64_t reportId = 0;
+    if (s.buildErrorActive) {
+      reportId = s.buildError.id;
+    } else if (s.selectedReport >= 0 && static_cast<size_t>(s.selectedReport) < s.reports.size()) {
+      reportId = s.reports[static_cast<size_t>(s.selectedReport)].id;
+    }
+    if (reportId == 0) return;
+    if (s.expandedReportId == reportId) {
+      s.frameworkExpanded = !s.frameworkExpanded;
+    } else {
+      s.expandedReportId = reportId;
+      s.frameworkExpanded = true;
+    }
+    ++s.errorRevision;
+  }
+  syncUi();
+}
+
+void openInEditorAction(const std::string& location) {
+  State& s = state();
+  std::string base;
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    if (s.configuredServerURL.has_value()) base = normalizeServerBase(*s.configuredServerURL);
+  }
+  if (base.empty()) {
+    logError("dev: open-in-editor requested without a configured server URL");
+    return;
+  }
+  const std::string url = base + "/open-in-editor";
+  const std::string body = "{\"location\":\"" + escapeJsonString(location) + "\"}";
+  try {
+    std::thread([url, body]() {
+      try {
+        http::HttpResponse response =
+            http::post(url, "application/json", body, nullptr, std::chrono::milliseconds(kSymbolicateTimeoutMs));
+        if (response.status != 204) {
+          logError("dev: open-in-editor returned HTTP %d", response.status);
+        }
+      } catch (const std::exception& error) {
+        logError("dev: open-in-editor failed: %s", error.what());
+        runtime::postToMainThread([message = std::string("Could not open the editor: ") + error.what()]() {
+          devShowError(message, "Error");
+        });
+      }
+    }).detach();
+  } catch (const std::exception& error) {
+    logError("dev: could not start open-in-editor request: %s", error.what());
+  }
+}
+
 void toastPressAction() {
   std::optional<Callback<void()>> press;
   {
@@ -710,6 +1514,67 @@ void toastPressAction() {
     press = s.toastPress;
   }
   invokeOptionalCallback(press);
+}
+
+void startSymbolication(uint64_t reportId, const std::string& message) {
+  State& s = state();
+  std::string base;
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    if (!s.configuredServerURL.has_value()) return;
+    base = normalizeServerBase(*s.configuredServerURL);
+  }
+  if (base.empty()) return;
+  const std::string url = base + "/symbolicate";
+  try {
+    std::thread([reportId, url, message]() {
+      std::optional<DevSymbolication> result;
+      try {
+        http::HttpResponse response =
+            http::post(url, "text/plain; charset=utf-8", message, nullptr, std::chrono::milliseconds(kSymbolicateTimeoutMs));
+        if (response.status == 200) {
+          result = parseSymbolication(response.body);
+          if (!result.has_value()) logError("dev: could not parse the /symbolicate response");
+        } else {
+          logError("dev: /symbolicate returned HTTP %d", response.status);
+        }
+      } catch (const std::exception& error) {
+        logError("dev: /symbolicate failed: %s", error.what());
+      }
+      if (!result.has_value()) return;
+      runtime::postToMainThread([reportId, result = std::move(result)]() mutable {
+        State& st = state();
+        bool applied = false;
+        bool revealBuildError = false;
+        {
+          std::lock_guard<std::mutex> lock(st.mutex);
+          if (st.buildErrorActive && st.buildError.id == reportId) {
+            st.buildError.symbolication = std::move(result);
+            applied = true;
+            if (!st.errorVisible) {
+              st.errorVisible = true;
+              revealBuildError = true;
+            }
+          } else {
+            for (Report& report : st.reports) {
+              if (report.id == reportId) {
+                report.symbolication = std::move(result);
+                applied = true;
+                break;
+              }
+            }
+          }
+          if (applied) ++st.errorRevision;
+        }
+        if (!applied) return;
+        logInfo("dev: symbolicated error report %llu%s", static_cast<unsigned long long>(reportId),
+                revealBuildError ? " (build error)" : "");
+        syncUi();
+      });
+    }).detach();
+  } catch (const std::exception& error) {
+    logError("dev: could not start the /symbolicate request: %s", error.what());
+  }
 }
 
 } // namespace
@@ -752,15 +1617,17 @@ void devShowLauncher(const Callback<void(const std::string&, bool)>& onOpen,
       s.lastServerURL = pending->first;
       s.savedBundle = pending->second;
       s.launcherVisible = false;
+      ++s.launcherRevision;
       s.launcherOpen.reset();
       s.launcherClose.reset();
     } else {
       s.launcherOpen = onOpen;
       s.launcherClose = onClose;
       s.launcherVisible = true;
-      s.toastVisible = false;
-      s.toastPress.reset();
+      dismissToastLocked(s);
       s.menuVisible = false;
+      s.savedBundles = listSavedBundles(runtime::filesDirectory());
+      ++s.launcherRevision;
     }
   }
   if (pending.has_value()) {
@@ -806,13 +1673,31 @@ void devConfigure(const std::string& serverURL) {
 
 void devShowError(const std::string& message, const std::string& title) {
   State& s = state();
+  uint64_t reportId = 0;
+  bool needsSymbolicate = false;
   {
     std::lock_guard<std::mutex> lock(s.mutex);
     s.loadingVisible = false;
     s.loadingRefresh = false;
-    accumulateReport(s.reports, message, title, s.selectedReport);
+    reportId = accumulateReportLocked(s, message, title, needsSymbolicate);
+  }
+  if (needsSymbolicate) startSymbolication(reportId, message);
+  syncUi();
+}
+
+void devShowLoadError(const std::string& message, const std::string& title) {
+  State& s = state();
+  uint64_t reportId = 0;
+  bool needsSymbolicate = false;
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    s.loadingVisible = false;
+    s.loadingRefresh = false;
+    reportId = accumulateReportLocked(s, message, title, needsSymbolicate);
+    s.sheetRequested = true;
     s.errorVisible = true;
   }
+  if (needsSymbolicate) startSymbolication(reportId, message);
   syncUi();
 }
 
@@ -825,24 +1710,61 @@ void devHideErrors() {
     s.buildErrorActive = false;
     s.buildError = Report{};
     s.errorVisible = false;
+    s.sheetRequested = false;
+    s.copyErrorFeedback.clear();
+    ++s.copyErrorGeneration;
+    ++s.buildErrorRevealGeneration;
+    s.frameworkExpanded = false;
+    s.expandedReportId = 0;
+    ++s.errorRevision;
   }
   syncUi();
 }
 
 void devShowBuildError(const std::string& title, const std::string& message) {
   State& s = state();
+  uint64_t reportId = 0;
+  bool needsSymbolicate = false;
+  uint64_t revealGeneration = 0;
   {
     std::lock_guard<std::mutex> lock(s.mutex);
     s.loadingVisible = false;
     s.loadingRefresh = false;
     if (s.buildErrorActive && s.buildError.title == title && s.buildError.message == message) {
       s.buildError.count += 1;
+      reportId = s.buildError.id;
+      if (!s.buildError.symbolicateStarted) {
+        s.buildError.symbolicateStarted = true;
+        needsSymbolicate = true;
+      }
     } else {
-      s.buildError = Report{title, message, 1};
+      Report report;
+      report.id = s.nextReportId++;
+      report.title = title;
+      report.message = message;
+      report.count = 1;
+      report.symbolicateStarted = true;
+      s.buildError = std::move(report);
       s.buildErrorActive = true;
+      reportId = s.buildError.id;
+      needsSymbolicate = true;
     }
-    s.errorVisible = true;
+    ++s.buildErrorRevealGeneration;
+    revealGeneration = s.buildErrorRevealGeneration;
+    ++s.errorRevision;
   }
+  runtime::scheduleTimer(kBuildErrorRevealDelayMs, 0.0, [revealGeneration, reportId]() {
+    State& s = state();
+    {
+      std::lock_guard<std::mutex> lock(s.mutex);
+      if (s.buildErrorRevealGeneration != revealGeneration || !s.buildErrorActive || s.buildError.id != reportId) {
+        return;
+      }
+      s.errorVisible = true;
+    }
+    syncUi();
+  });
+  if (needsSymbolicate) startSymbolication(reportId, message);
   syncUi();
 }
 
@@ -853,8 +1775,15 @@ void devHideBuildError() {
     if (!s.buildErrorActive) return;
     s.buildErrorActive = false;
     s.buildError = Report{};
-    if (s.reports.empty() || s.selectedReport < 0) {
+    ++s.buildErrorRevealGeneration;
+    ++s.errorRevision;
+    if (!s.sheetRequested || s.reports.empty() || s.selectedReport < 0) {
+      if (s.reports.empty() || s.selectedReport < 0) s.sheetRequested = false;
       s.errorVisible = false;
+    } else {
+      if (s.selectedReport >= static_cast<int>(s.reports.size())) {
+        s.selectedReport = static_cast<int>(s.reports.size()) - 1;
+      }
     }
   }
   syncUi();
@@ -913,8 +1842,7 @@ void devToggleMenu() {
       const bool canShow = s.onSwitchServer.has_value() && s.onSwitchServer->isValid();
       if (!canShow) return;
       s.menuVisible = true;
-      s.toastVisible = false;
-      s.toastPress.reset();
+      dismissToastLocked(s);
     }
   }
   syncUi();
@@ -935,7 +1863,7 @@ void devShowToast(const std::string& message, const std::string& symbol,
   {
     std::lock_guard<std::mutex> lock(s.mutex);
     if (s.launcherVisible || s.menuVisible) return;
-    if (s.toastVisible && s.toastMessage == message && s.toastSymbol == symbol) {
+    if (s.toastVisible && !s.toastHiding && s.toastMessage == message && s.toastSymbol == symbol) {
       s.toastPress = onPress;
       return;
     }
@@ -943,6 +1871,8 @@ void devShowToast(const std::string& message, const std::string& symbol,
     s.toastSymbol = symbol;
     s.toastPress = onPress;
     s.toastVisible = true;
+    s.toastHiding = false;
+    ++s.toastGeneration;
   }
   syncUi();
 }
@@ -951,10 +1881,15 @@ void devHideToast() {
   State& s = state();
   {
     std::lock_guard<std::mutex> lock(s.mutex);
-    s.toastVisible = false;
-    s.toastMessage.clear();
-    s.toastSymbol.clear();
+    if (!s.toastVisible) {
+      s.toastPress.reset();
+      s.toastMessage.clear();
+      s.toastSymbol.clear();
+      return;
+    }
+    s.toastHiding = true;
     s.toastPress.reset();
+    ++s.toastGeneration;
   }
   syncUi();
 }
@@ -975,6 +1910,7 @@ void devPrepareSession(const std::string& serverURL, bool fromCache) {
     s.savedBundle = fromCache;
     s.appLoaded = false;
     s.pendingServer.reset();
+    ++s.launcherRevision;
   }
   persistLastServer(serverURL);
 }
@@ -984,6 +1920,7 @@ void devSeedServerURL(const std::string& serverURL) {
   std::lock_guard<std::mutex> lock(s.mutex);
   ensureLoadedLocked(s);
   s.lastServerURL = serverURL;
+  ++s.launcherRevision;
 }
 
 void shutdownDev() {
@@ -1000,14 +1937,28 @@ void shutdownDev() {
     s.loadingVisible = false;
     s.loadingRefresh = false;
     s.toastVisible = false;
+    s.toastHiding = false;
     s.toastMessage.clear();
     s.toastSymbol.clear();
+    ++s.toastGeneration;
     s.menuVisible = false;
     s.errorVisible = false;
+    s.sheetRequested = false;
     s.buildErrorActive = false;
     s.buildError = Report{};
+    ++s.buildErrorRevealGeneration;
     s.reports.clear();
     s.selectedReport = -1;
+    s.configuredServerURL.reset();
+    s.frameworkExpanded = false;
+    s.expandedReportId = 0;
+    s.savedBundles.clear();
+    s.copyServerFeedback.clear();
+    s.copyErrorFeedback.clear();
+    ++s.copyServerGeneration;
+    ++s.copyErrorGeneration;
+    ++s.errorRevision;
+    ++s.launcherRevision;
     s.connected = false;
     s.appLoaded = false;
   }

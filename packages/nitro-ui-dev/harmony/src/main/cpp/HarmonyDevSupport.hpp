@@ -21,7 +21,10 @@ void devHideLauncher();
 // DevErrors
 void devSetOnReload(const std::optional<Callback<void()>>& onReload);
 void devConfigure(const std::string& serverURL);
+// Adds a runtime report and shows the compact notification pill; clicking it opens the sheet.
 void devShowError(const std::string& message, const std::string& title);
+// Adds a load failure report and opens the error sheet immediately.
+void devShowLoadError(const std::string& message, const std::string& title);
 void devHideErrors();
 void devShowBuildError(const std::string& title, const std::string& message);
 void devHideBuildError();
