@@ -7,13 +7,16 @@ import { devServerURL } from './config'
 
 export function startTerminal(
   entry: string,
-  ios: IOSProject,
+  ios: IOSProject | undefined,
   actions: { reload(): void; toggleDevMenu(): void; close(): Promise<void> },
 ) {
   const controller = new AbortController()
   let building = false
 
   function help() {
+    const iosKeys = ios === undefined
+      ? ''
+      : '  i        Build and open iOS\n  shift+i  Open iOS without building\n'
     console.log(`
                          __           _ __
    ________  ____ ______/ /_   ____  (_) /__________
@@ -23,9 +26,7 @@ export function startTerminal(
 
   › NitroUI waiting on ${devServerURL}
 
-  i        Build and open iOS
-  shift+i  Open iOS without building
-  a        Build and open Android
+${iosKeys}  a        Build and open Android
   shift+a  Open Android without building
   r        Reload apps
   m        Toggle dev menu
@@ -56,15 +57,16 @@ export function startTerminal(
     }
     if (text === 'm' || text === 'M') return actions.toggleDevMenu()
     if (['i', 'I', 'a', 'A'].includes(text) === false || building === true) return
+    if (ios === undefined && (text === 'i' || text === 'I')) return
     building = true
     try {
-      if (text === 'i') {
+      if (text === 'i' && ios !== undefined) {
         const build = await buildIOS(entry, ios, controller.signal)
         await installIOS(build, controller.signal)
         await openIOS(build, controller.signal)
-      } else if (text === 'I') await openIOS(await lastIOSBuild(entry, ios, controller.signal), controller.signal)
+      } else if (text === 'I' && ios !== undefined) await openIOS(await lastIOSBuild(entry, ios, controller.signal), controller.signal)
       else if (text === 'a') await buildAndOpenAndroid(entry, controller.signal)
-      else await openAndroid(entry, controller.signal)
+      else if (text === 'A') await openAndroid(entry, controller.signal)
     } catch (error) {
       if (controller.signal.aborted === false) console.error(error)
     } finally {
