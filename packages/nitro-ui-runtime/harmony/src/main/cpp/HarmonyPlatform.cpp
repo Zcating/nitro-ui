@@ -160,6 +160,9 @@ void initializeHarmonyPlatform(const PlatformConfig& config) {
   }
   if (previousWake != nullptr) napi_release_threadsafe_function(previousWake, napi_tsfn_abort);
   std::lock_guard<std::mutex> lock(s.mutex);
+  if (s.config.registerFontCallback != nullptr && s.config.env != nullptr) {
+    napi_delete_reference(s.config.env, s.config.registerFontCallback);
+  }
   s.config = config;
   s.mainThread = std::this_thread::get_id();
   s.initialized = true;
@@ -196,6 +199,10 @@ void shutdownHarmonyPlatform() {
   if (s.config.resourceManager != nullptr) {
     OH_ResourceManager_ReleaseNativeResourceManager(s.config.resourceManager);
     s.config.resourceManager = nullptr;
+  }
+  if (s.config.registerFontCallback != nullptr && s.config.env != nullptr) {
+    napi_delete_reference(s.config.env, s.config.registerFontCallback);
+    s.config.registerFontCallback = nullptr;
   }
   s.config.content = nullptr;
   s.config.uiContext = nullptr;
@@ -404,6 +411,38 @@ std::optional<std::string> readClipboardText() {
   logMessage(result.has_value() ? LOG_INFO : LOG_WARN, "NitroUI/Harmony",
              "clipboard: read status=%d bytes=%zu", status, result.has_value() ? result->size() : 0);
   return result;
+}
+
+void notifyFontRegistered(const std::string& familyName, const std::string& filePath) {
+  PlatformState& s = state();
+  napi_env env = nullptr;
+  napi_ref ref = nullptr;
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    env = s.config.env;
+    ref = s.config.registerFontCallback;
+  }
+  if (env == nullptr || ref == nullptr) return;
+  napi_value fn = nullptr;
+  if (napi_get_reference_value(env, ref, &fn) != napi_ok || fn == nullptr) return;
+  napi_value global = nullptr;
+  napi_value nameValue = nullptr;
+  napi_value pathValue = nullptr;
+  napi_value result = nullptr;
+  napi_get_global(env, &global);
+  napi_create_string_utf8(env, familyName.c_str(), familyName.size(), &nameValue);
+  napi_create_string_utf8(env, filePath.c_str(), filePath.size(), &pathValue);
+  napi_value args[2] = {nameValue, pathValue};
+  napi_status status = napi_call_function(env, global, fn, 2, args, &result);
+  bool pending = false;
+  napi_is_exception_pending(env, &pending);
+  if (pending) {
+    napi_value error = nullptr;
+    napi_get_and_clear_last_exception(env, &error);
+  }
+  bool ok = status == napi_ok && !pending;
+  logMessage(ok ? LOG_INFO : LOG_ERROR, "NitroUI/Harmony", "font registration callback for %s: %s", familyName.c_str(),
+             ok ? "ok" : "failed");
 }
 
 void drainMainThreadWork() {

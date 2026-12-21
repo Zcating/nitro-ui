@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -114,6 +115,7 @@ void applySnapshot(ViewState& state, const AnimSnapshot& from, const AnimSnapsho
 
 struct CaptureEntry {
   ViewState* state = nullptr;
+  std::weak_ptr<ViewState> weakState;
   AnimSnapshot start;
 };
 
@@ -147,6 +149,28 @@ double easeCurve(AnimationCurve curve, double t) {
   }
 }
 
+// Second-order underdamped step response. The duration covers the settle
+// window, so omega is fixed and dampingRatio controls the overshoot.
+double springCurve(double t, double dampingRatio) {
+  t = std::clamp(t, 0.0, 1.0);
+  if (t >= 1.0) return 1.0;
+  if (t <= 0.0) return 0.0;
+  double zeta = std::clamp(dampingRatio, 0.0, 20.0);
+  if (zeta <= 0.0) zeta = 0.0001;
+  const double omega = 10.0;
+  if (zeta < 0.999) {
+    double wd = omega * std::sqrt(1.0 - zeta * zeta);
+    return 1.0 - std::exp(-zeta * omega * t) *
+                     (std::cos(wd * t) + (zeta * omega / wd) * std::sin(wd * t));
+  }
+  if (zeta > 1.001) {
+    double wd = omega * std::sqrt(zeta * zeta - 1.0);
+    return 1.0 - std::exp(-zeta * omega * t) *
+                     (std::cosh(wd * t) + (zeta * omega / wd) * std::sinh(wd * t));
+  }
+  return 1.0 - std::exp(-omega * t) * (1.0 + omega * t);
+}
+
 } // namespace
 
 void animateViewRecord(ViewState& state) {
@@ -155,7 +179,8 @@ void animateViewRecord(ViewState& state) {
   for (const auto& entry : capture.entries) {
     if (entry.state == &state) return;
   }
-  capture.entries.push_back(CaptureEntry{&state, snapshotView(state)});
+  std::weak_ptr<ViewState> weak = state.owner != nullptr ? state.owner->viewState() : std::weak_ptr<ViewState>{};
+  capture.entries.push_back(CaptureEntry{&state, std::move(weak), snapshotView(state)});
 }
 
 void finishAnimationCapture() {
@@ -170,9 +195,10 @@ void finishAnimationCapture() {
 
 struct HybridAnimator::Run {
   struct Pair {
-    ViewState* state = nullptr;
+    std::weak_ptr<ViewState> state;
     AnimSnapshot start;
     AnimSnapshot end;
+    uint64_t generation = 0;
   };
   std::vector<Pair> pairs;
   double duration = 0.3;
@@ -198,7 +224,9 @@ void tickRun(const std::shared_ptr<HybridAnimator::Run>& run) {
   double t = run->duration <= 0 ? 1.0 : (now - run->startTime) / (run->duration * 1000.0);
   if (t >= 1.0) {
     for (auto& pair : run->pairs) {
-      if (pair.state) applySnapshot(*pair.state, pair.start, pair.end, 1.0);
+      if (auto state = pair.state.lock(); state && state->animationGeneration == pair.generation) {
+        applySnapshot(*state, pair.start, pair.end, 1.0);
+      }
     }
     run->progress = 1.0;
     run->active = false;
@@ -206,9 +234,18 @@ void tickRun(const std::shared_ptr<HybridAnimator::Run>& run) {
     return;
   }
   run->progress = t;
-  double eased = easeCurve(run->curve, t);
+  double eased = run->damping.has_value() ? springCurve(t, *run->damping) : easeCurve(run->curve, t);
+  bool applied = false;
   for (auto& pair : run->pairs) {
-    if (pair.state) applySnapshot(*pair.state, pair.start, pair.end, eased);
+    if (auto state = pair.state.lock(); state && state->animationGeneration == pair.generation) {
+      applySnapshot(*state, pair.start, pair.end, eased);
+      applied = true;
+    }
+  }
+  if (!applied) {
+    run->active = false;
+    run->changes = Callback<void()>{};
+    return;
   }
   scheduleRunFrame(run);
 }
@@ -229,10 +266,18 @@ void startRun(const std::shared_ptr<HybridAnimator::Run>& run) {
   if (run->duration <= 0) {
     tickRun(run);
   } else {
+    bool active = false;
     for (auto& pair : run->pairs) {
-      if (pair.state) applySnapshot(*pair.state, pair.start, pair.end, 0.0);
+      if (auto state = pair.state.lock(); state && state->animationGeneration == pair.generation) {
+        applySnapshot(*state, pair.start, pair.end, 0.0);
+        active = true;
+      }
     }
-    scheduleRunFrame(run);
+    if (active) scheduleRunFrame(run);
+    else {
+      run->active = false;
+      run->changes = Callback<void()>{};
+    }
   }
 }
 
@@ -242,17 +287,9 @@ HybridAnimator::HybridAnimator(double duration, AnimationCurve curve, std::optio
     : _duration(duration), _curve(curve), _damping(dampingRatio), _changes(animations) {}
 
 HybridAnimator::~HybridAnimator() {
-  if (_run) {
-    if (_run->frameId != 0) {
-      ::margelo::nitro::harmony_runtime::cancelFrame(_run->frameId);
-      _run->frameId = 0;
-    }
-    if (_run->timerId != 0) {
-      ::margelo::nitro::harmony_runtime::cancelTimer(_run->timerId);
-      _run->timerId = 0;
-    }
-    _run->active = false;
-  }
+  // Frame callbacks and delay timers retain the run until it completes, so an
+  // animation keeps running when JavaScript drops the Animator reference.
+  _run.reset();
 }
 
 std::shared_ptr<HybridAnimatorSpec> HybridAnimator::capture(double duration, AnimationCurve curve, std::optional<double> damping, const Callback<void()>& animations) {
@@ -299,8 +336,10 @@ void HybridAnimator::startAnimation(const std::optional<double>& afterDelay) {
   run->damping = _damping;
   run->changes = _changes;
   for (auto& entry : entries) {
-    if (entry.state == nullptr) continue;
-    run->pairs.push_back(Run::Pair{entry.state, entry.start, snapshotView(*entry.state)});
+    auto state = entry.weakState.lock();
+    if (!state || entry.state == nullptr) continue;
+    uint64_t generation = ++state->animationGeneration;
+    run->pairs.push_back(Run::Pair{entry.weakState, entry.start, snapshotView(*entry.state), generation});
   }
   if (run->pairs.empty()) {
     run->changes = Callback<void()>{};
@@ -342,7 +381,9 @@ void HybridAnimator::stopAnimation(const std::optional<bool>& withoutFinishing) 
   run->stopped = true;
   if (withoutFinishing.value_or(false) == false) {
     for (auto& pair : run->pairs) {
-      if (pair.state) applySnapshot(*pair.state, pair.start, pair.end, 1.0);
+      if (auto state = pair.state.lock(); state && state->animationGeneration == pair.generation) {
+        applySnapshot(*state, pair.start, pair.end, 1.0);
+      }
     }
   }
   run->changes = Callback<void()>{};
@@ -452,16 +493,75 @@ bool HybridApplication::getSupportsShadows() {
   return true;
 }
 
+namespace {
+
+std::set<std::string>& registeredFontFamilies() {
+  static std::set<std::string> families;
+  return families;
+}
+
+} // namespace
+
+void registerFontFamilyFile(const std::string& name, const std::string& path) {
+  if (name.empty() || path.empty()) return;
+  if (registeredFontFamilies().count(name) != 0) return;
+  registeredFontFamilies().insert(name);
+  ::margelo::nitro::harmony_runtime::notifyFontRegistered(name, path);
+}
+
+void ensureFontFamily(const std::string& name) {
+  if (name.empty() || registeredFontFamilies().count(name) != 0) return;
+  std::string directory = ::margelo::nitro::harmony_runtime::filesDirectory();
+  if (directory.empty()) return;
+  std::string path = directory + "/" + name + ".ttf";
+  {
+    std::ifstream probe(path, std::ios::binary);
+    if (probe.good()) {
+      probe.close();
+      registerFontFamilyFile(name, path);
+      return;
+    }
+  }
+  std::string data;
+  bool loaded = false;
+  for (const char* extension : {".ttf", ".otf"}) {
+    if (::margelo::nitro::harmony_runtime::readRawFile(std::string("nitro-assets/") + name + extension, data)) {
+      loaded = true;
+      break;
+    }
+  }
+  if (!loaded || data.empty()) {
+    ::margelo::nitro::harmony_runtime::logMessage(LOG_WARN, "NitroUI/Harmony", "font asset %s was not found in resources",
+                                                  name.c_str());
+    return;
+  }
+  std::ofstream out(path, std::ios::binary | std::ios::trunc);
+  if (!out) {
+    ::margelo::nitro::harmony_runtime::logMessage(LOG_ERROR, "NitroUI/Harmony", "could not write font asset %s", name.c_str());
+    return;
+  }
+  out.write(data.data(), static_cast<std::streamsize>(data.size()));
+  out.close();
+  ::margelo::nitro::harmony_runtime::logMessage(LOG_INFO, "NitroUI/Harmony", "copied font asset %s (%zu bytes)", name.c_str(), data.size());
+  registerFontFamilyFile(name, path);
+}
+
 void HybridFonts::registerFont(const std::string& name, const ArrayBuffer& data) {
   try {
+    if (name.empty() || data.size() == 0) return;
     std::string directory = ::margelo::nitro::harmony_runtime::filesDirectory();
     if (directory.empty()) return;
     std::string path = directory + "/" + name + ".ttf";
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    if (out && data.size() > 0) {
-      out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+    if (!out) {
+      ::margelo::nitro::harmony_runtime::logMessage(LOG_ERROR, "NitroUI/Harmony", "could not write font asset %s", name.c_str());
+      return;
     }
-    ::margelo::nitro::harmony_runtime::logMessage(LOG_INFO, "NitroUI/Harmony", "registered font asset %s", name.c_str());
+    out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+    out.close();
+    ::margelo::nitro::harmony_runtime::logMessage(LOG_INFO, "NitroUI/Harmony", "registered font asset %s (%zu bytes)",
+                                                  name.c_str(), data.size());
+    registerFontFamilyFile(name, path);
   } catch (...) {
   }
 }

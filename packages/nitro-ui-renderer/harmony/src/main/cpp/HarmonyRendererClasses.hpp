@@ -2,6 +2,7 @@
 
 #include <arkui/native_interface.h>
 #include <arkui/native_node.h>
+#include <arkui/native_render.h>
 #include <arkui/native_type.h>
 #include <arkui/ui_input_event.h>
 
@@ -75,6 +76,7 @@ void setFloats(ArkUI_NodeHandle node, ArkUI_NodeAttributeType attribute, const f
 void setUints(ArkUI_NodeHandle node, ArkUI_NodeAttributeType attribute, const uint32_t* values, int32_t count);
 void reset(ArkUI_NodeHandle node, ArkUI_NodeAttributeType attribute);
 void setWidthHeight(ArkUI_NodeHandle node, double width, double height);
+void applyCustomShadow(ArkUI_NodeHandle node, float density, double blurRadius, double offsetX, double offsetY, double color, bool fill);
 
 // Image sources are native files; convert an image instance to a path ArkUI can load.
 std::string imageSourcePath(const std::shared_ptr<HybridImageSpec>& image);
@@ -108,6 +110,7 @@ struct ViewState {
   std::function<void()> onClick;
   bool clickRegistered = false;
   bool eventReceiverInstalled = false;
+  uint64_t animationGeneration = 0;
 
   // gesture tracking state
   struct GestureTrack {
@@ -336,6 +339,7 @@ public:
   const std::string& path() const { return _path; }
   const std::string& resourceName() const { return _resourceName; }
   bool hasPath() const { return !_path.empty(); }
+  std::vector<uint8_t> rawPixels();
 
 private:
   std::vector<uint8_t> _bytes;
@@ -344,8 +348,16 @@ private:
   std::string _path;
   std::string _resourceName;
   mutable std::string _temporaryPath;
+  // Decoded RGBA8888 pixels (premultiplied alpha) for transformations and export.
+  std::vector<uint8_t> _pixels;
+  int _pixelWidth = 0;
+  int _pixelHeight = 0;
+  bool _pixelsDecoded = false;
   const std::string& resolvePath() const;
   void detectSize();
+  void ensurePixels();
+  static std::shared_ptr<HybridImage> fromPixels(std::vector<uint8_t> rgba, int width, int height);
+  friend class HybridImageFactory;
 };
 
 class HybridImageLoader final : public virtual HybridImageLoaderSpec {
@@ -439,6 +451,7 @@ public:
   bool getShowsHorizontalScrollIndicator() override;
   void setShowsHorizontalScrollIndicator(bool showsHorizontalScrollIndicator) override;
   void setHorizontal(bool horizontal) override;
+  void triggerRefresh();
   void setRefreshControl(const Callback<void()>& onRefresh, bool refreshing, double offset, const std::optional<double>& tint) override;
   void clearRefreshControl() override;
   void setEstimatedItemSize(const std::optional<double>& size) override;
@@ -491,9 +504,13 @@ private:
   // Refresh control
   bool _hasRefresh = false;
   bool _refreshing = false;
+  double _refreshOffset = 64.0;
+  std::optional<double> _refreshTint;
   Callback<void()> _onRefresh;
   // Native scroll content and virtualization state.
+  ArkUI_NodeHandle _scrollNode = nullptr;
   ArkUI_NodeHandle _contentNode = nullptr;
+  bool _anchorPending = false;
   std::vector<ListItemDescriptor> _items;
   std::vector<double> _itemOffsets;
   std::vector<double> _itemHeights;
@@ -505,8 +522,13 @@ private:
   bool _needsClear = false;
   bool _scrollDirty = false;
   void bindVisibleCells();
+  void syncViewportFromNode();
   void layoutBoundCells();
   void updateContentSize();
+  bool applyAnchor();
+  double fallbackItemSize() const;
+  double itemAxisSize(size_t index, double fallback) const;
+  void applyRefreshAttributes();
 };
 
 class HybridMaskedView final : public virtual HybridMaskedViewSpec, public HybridView {
@@ -516,7 +538,24 @@ public:
   }
 
   HybridMaskedView();
+  ~HybridMaskedView() override;
   static std::shared_ptr<HybridMaskedView> constructor();
+
+  void appendChild(const std::shared_ptr<HybridViewSpec>& child) override;
+  void insertBefore(const std::shared_ptr<HybridViewSpec>& child, const std::shared_ptr<HybridViewSpec>& beforeChild) override;
+  void removeChild(const std::shared_ptr<HybridViewSpec>& child) override;
+  void afterUpdate() override;
+  void setFrame(const Frame& frame) override;
+  void updateMask();
+
+private:
+  bool _maskUpdateScheduled = false;
+  bool _maskHiddenApplied = false;
+  ArkUI_NodeHandle _maskChildNode = nullptr;
+  ArkUI_RenderNodeClipOption* _maskClipOption = nullptr;
+  ArkUI_RoundRectShapeOption* _maskShapeOption = nullptr;
+  void scheduleMaskUpdate();
+  void clearMaskClipOption();
 };
 
 class HybridGestureRecognizer : public virtual HybridGestureRecognizerSpec {
@@ -707,12 +746,16 @@ public:
 
   void handleTextChange(const std::string& text);
   void handleFocus(bool focused);
+  void handleSelectionChange(int32_t start, int32_t end);
 
 private:
   bool _multiline = false;
   std::string _text;
   std::optional<std::string> _placeholder;
   bool _focused = false;
+  std::optional<TextRange> _selection;
+  std::optional<TextRange> readNativeSelection();
+  void notifySelectionChanged();
   std::optional<Callback<std::string(const TextInputEdit& edit)>> _beforeChange;
   std::vector<std::shared_ptr<Callback<void(const TextInputChange&)>>> _textListeners;
   std::vector<std::shared_ptr<Callback<void(const TextInputChange&)>>> _selectionListeners;
@@ -877,6 +920,8 @@ private:
 };
 
 // Runtime helpers for the NAPI/Hermes host.
+void ensureFontFamily(const std::string& familyName);
+void registerFontFamilyFile(const std::string& familyName, const std::string& filePath);
 void installRendererEventReceiver();
 void dispatchNodeEvent(ArkUI_NodeEvent* event);
 void initializeRendererEventLoop();

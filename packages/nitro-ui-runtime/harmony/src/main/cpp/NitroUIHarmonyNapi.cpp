@@ -223,6 +223,15 @@ napi_value start(napi_env env, napi_callback_info info) {
   config.safeAreaLeft = getDouble(env, argv[0], "safeAreaLeft", 0);
   const std::string devServerURL = getString(env, argv[0], "devServerURL");
   const bool devMode = !devServerURL.empty();
+  napi_value registerFontValue = nullptr;
+  if (getNamed(env, argv[0], "registerFont", &registerFontValue)) {
+    napi_valuetype valueType = napi_undefined;
+    if (napi_typeof(env, registerFontValue, &valueType) == napi_ok && valueType == napi_function) {
+      if (napi_create_reference(env, registerFontValue, 1, &config.registerFontCallback) != napi_ok) {
+        config.registerFontCallback = nullptr;
+      }
+    }
+  }
 
   try {
     margelo::nitro::harmony_runtime::initializeHarmonyPlatform(config);

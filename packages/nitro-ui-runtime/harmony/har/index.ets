@@ -32,6 +32,13 @@ export interface NitroUIOptions {
    * `harmony` platform and evaluates them instead of the bundled script.
    */
   devServerURL?: string
+  /**
+   * Registers a font file written by the native renderer with ArkUI's font
+   * manager. Call text.FontCollection.getGlobalInstance().loadFontSync with
+   * `file://` + filePath so native text nodes can use the family name set
+   * through NODE_FONT_FAMILY.
+   */
+  registerFont?: (familyName: string, filePath: string) => void
 }
 
 /**

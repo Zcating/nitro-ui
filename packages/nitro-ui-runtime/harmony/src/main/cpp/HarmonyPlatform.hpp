@@ -33,6 +33,7 @@ struct PlatformConfig {
   double safeAreaBottom = 0;
   double safeAreaLeft = 0;
   std::string filesDirectory;
+  napi_ref registerFontCallback = nullptr;
 };
 
 void initializeHarmonyPlatform(const PlatformConfig& config);
@@ -80,6 +81,9 @@ void logMessage(int level, const char* tag, const char* format, ...);
 
 // Copies plain text to the system pasteboard through the ArkUI pasteboard NDK.
 bool setClipboardText(const std::string& text);
+
+// Notifies the ArkTS host (text.FontCollection.loadFontSync) that a font file was written.
+void notifyFontRegistered(const std::string& familyName, const std::string& filePath);
 // Reads plain text from the system pasteboard (needs the read permission to succeed).
 std::optional<std::string> readClipboardText();
 

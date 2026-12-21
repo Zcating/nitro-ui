@@ -5,6 +5,7 @@
 #include <arkui/native_interface.h>
 #include <arkui/native_node.h>
 #include <arkui/native_node_napi.h>
+#include <arkui/native_render.h>
 #include <arkui/native_type.h>
 #include <hilog/log.h>
 
@@ -125,6 +126,23 @@ void setWidthHeight(ArkUI_NodeHandle node, double width, double height) {
   if (node == nullptr) return;
   setFloat(node, NODE_WIDTH, static_cast<float>(std::max(0.0, width)));
   setFloat(node, NODE_HEIGHT, static_cast<float>(std::max(0.0, height)));
+}
+
+void applyCustomShadow(ArkUI_NodeHandle node, float density, double blurRadius, double offsetX, double offsetY, double color,
+                       bool fill) {
+  if (node == nullptr) return;
+  ArkUI_NumberValue values[7]{};
+  values[0].f32 = static_cast<float>(std::max(0.0, blurRadius) * density);
+  values[1].i32 = 0;
+  values[2].f32 = static_cast<float>(offsetX * density);
+  values[3].f32 = static_cast<float>(offsetY * density);
+  values[4].i32 = ARKUI_SHADOW_TYPE_COLOR;
+  values[5].u32 = colorToArgb(color);
+  values[6].u32 = fill ? 1u : 0u;
+  ArkUI_AttributeItem item{};
+  item.value = values;
+  item.size = 7;
+  api()->setAttribute(node, NODE_CUSTOM_SHADOW, &item);
 }
 
 } // namespace detail
@@ -418,6 +436,21 @@ void dispatchNodeEvent(ArkUI_NodeEvent* event) {
     case NODE_ON_BLUR: {
       if (auto* input = dynamic_cast<HybridTextInput*>(state->owner)) {
         input->handleFocus(type == NODE_ON_FOCUS);
+      }
+      break;
+    }
+    case NODE_TEXT_INPUT_ON_TEXT_SELECTION_CHANGE:
+    case NODE_TEXT_AREA_ON_TEXT_SELECTION_CHANGE: {
+      if (auto* component = OH_ArkUI_NodeEvent_GetNodeComponentEvent(event)) {
+        if (auto* input = dynamic_cast<HybridTextInput*>(state->owner)) {
+          input->handleSelectionChange(component->data[0].i32, component->data[1].i32);
+        }
+      }
+      break;
+    }
+    case NODE_REFRESH_ON_REFRESH: {
+      if (auto* list = dynamic_cast<HybridListView*>(state->owner)) {
+        list->triggerRefresh();
       }
       break;
     }
@@ -842,21 +875,23 @@ void HybridContainerView::setBackgroundGradient(const LinearGradientOptions& gra
 
 void HybridContainerView::setBoxShadows(const std::vector<BoxShadowOptions>& shadows) {
   _shadows = shadows;
-  if (shadows.empty()) {
-    detail::reset(_state->node, NODE_SHADOW);
-    return;
-  }
-  // ArkUI native node API exposes preset shadows plus custom shadow; use the
-  // preset that matches the blur scale.
-  double blur = 0;
+  detail::reset(_state->node, NODE_SHADOW);
+  detail::reset(_state->node, NODE_CUSTOM_SHADOW);
+  if (shadows.empty()) return;
+  // ArkUI custom shadows render a single outer shadow. Use the first outer
+  // shadow (the first entry is frontmost); inset and additional shadows are
+  // not representable and stay documented as a platform limitation.
+  const BoxShadowOptions* outer = nullptr;
   for (const auto& shadow : shadows) {
-    if (!shadow.inset) blur = std::max(blur, shadow.blurRadius);
+    if (!shadow.inset) {
+      outer = &shadow;
+      break;
+    }
   }
-  int32_t style = ARKUI_SHADOW_STYLE_OUTER_DEFAULT_SM;
-  if (blur >= 24) style = ARKUI_SHADOW_STYLE_OUTER_DEFAULT_LG;
-  else if (blur >= 12) style = ARKUI_SHADOW_STYLE_OUTER_DEFAULT_MD;
-  else if (blur > 0) style = ARKUI_SHADOW_STYLE_OUTER_DEFAULT_SM;
-  detail::setInt(_state->node, NODE_SHADOW, style);
+  if (outer == nullptr) return;
+  double density = _state->density > 0 ? _state->density : 1.0;
+  detail::applyCustomShadow(_state->node, static_cast<float>(density), outer->blurRadius, outer->offsetX, outer->offsetY,
+                             outer->color, true);
 }
 
 // ---------------------------------------------------------------------------
@@ -931,7 +966,9 @@ std::optional<std::string> HybridLabel::getFont() { return _font; }
 void HybridLabel::setFont(const std::optional<std::string>& font) {
   _font = font;
   if (font.has_value()) {
-    // Registered fonts use a family name equal to the asset name when available.
+    // Make sure the bundled font file is registered with ArkUI before the text
+    // node asks for that family; otherwise ArkUI falls back to the system font.
+    ensureFontFamily(*font);
     detail::setString(_state->node, NODE_FONT_FAMILY, *font);
   } else {
     detail::reset(_state->node, NODE_FONT_FAMILY);
@@ -1101,8 +1138,193 @@ std::shared_ptr<HybridScrollViewContent> HybridScrollViewContent::constructor() 
 }
 
 HybridMaskedView::HybridMaskedView() : HybridView(ARKUI_NODE_STACK) {}
+
+HybridMaskedView::~HybridMaskedView() { clearMaskClipOption(); }
+
+void HybridMaskedView::clearMaskClipOption() {
+  if (_maskClipOption != nullptr) {
+    OH_ArkUI_RenderNodeUtils_DisposeRenderNodeClipOption(_maskClipOption);
+    _maskClipOption = nullptr;
+  }
+  if (_maskShapeOption != nullptr) {
+    OH_ArkUI_RenderNodeUtils_DisposeRoundRectShapeOption(_maskShapeOption);
+    _maskShapeOption = nullptr;
+  }
+}
+
 std::shared_ptr<HybridMaskedView> HybridMaskedView::constructor() {
   return std::make_shared<HybridMaskedView>();
+}
+
+void HybridMaskedView::appendChild(const std::shared_ptr<HybridViewSpec>& child) {
+  HybridView::appendChild(child);
+  scheduleMaskUpdate();
+}
+
+void HybridMaskedView::insertBefore(const std::shared_ptr<HybridViewSpec>& child, const std::shared_ptr<HybridViewSpec>& beforeChild) {
+  HybridView::insertBefore(child, beforeChild);
+  scheduleMaskUpdate();
+}
+
+void HybridMaskedView::removeChild(const std::shared_ptr<HybridViewSpec>& child) {
+  HybridView::removeChild(child);
+  auto childView = std::dynamic_pointer_cast<HybridView>(child);
+  if (childView && childView->viewState() && childView->viewState()->node == _maskChildNode) {
+    _maskChildNode = nullptr;
+  }
+  scheduleMaskUpdate();
+}
+
+void HybridMaskedView::afterUpdate() {
+  HybridView::afterUpdate();
+  scheduleMaskUpdate();
+}
+
+void HybridMaskedView::setFrame(const Frame& frame) {
+  HybridView::setFrame(frame);
+  scheduleMaskUpdate();
+}
+
+void HybridMaskedView::scheduleMaskUpdate() {
+  if (_maskUpdateScheduled) return;
+  _maskUpdateScheduled = true;
+  auto weak = std::weak_ptr<HybridMaskedView>(std::dynamic_pointer_cast<HybridMaskedView>(shared()));
+  ::margelo::nitro::harmony_runtime::postToMainThread([weak]() {
+    if (auto self = weak.lock()) {
+      self->_maskUpdateScheduled = false;
+      self->updateMask();
+    }
+  });
+}
+
+namespace {
+
+struct MaskShape {
+  bool found = false;
+  double x = 0;
+  double y = 0;
+  double width = 0;
+  double height = 0;
+  double cornerRadius = 0;
+  std::vector<Corner> maskedCorners;
+};
+
+bool visitMaskShape(ArkUI_NodeHandle node, double baseX, double baseY, MaskShape& out) {
+  auto* nodeApi = api();
+  if (node == nullptr || nodeApi == nullptr) return false;
+  auto* state = static_cast<ViewState*>(nodeApi->getUserData(node));
+  double x = baseX;
+  double y = baseY;
+  double w = 0;
+  double h = 0;
+  if (state != nullptr) {
+    x += state->layoutFrame.x;
+    y += state->layoutFrame.y;
+    w = state->layoutFrame.width;
+    h = state->layoutFrame.height;
+    if (state->backgroundColor.has_value() && w > 0 && h > 0) {
+      uint32_t argb = detail::colorToArgb(*state->backgroundColor);
+      if ((argb >> 24) != 0) {
+        out.found = true;
+        out.x = x;
+        out.y = y;
+        out.width = w;
+        out.height = h;
+        out.cornerRadius = state->cornerRadius;
+        out.maskedCorners = state->maskedCorners;
+        return true;
+      }
+    }
+  }
+  for (int32_t i = 0; i < 256; ++i) {
+    ArkUI_NodeHandle child = nullptr;
+    if (OH_ArkUI_NodeUtils_GetChildWithExpandMode(node, i, &child, 0) != 0 || child == nullptr) break;
+    if (visitMaskShape(child, x, y, out)) return true;
+  }
+  return false;
+}
+
+} // namespace
+
+void HybridMaskedView::updateMask() {
+  auto* nodeApi = api();
+  if (_state == nullptr || _state->node == nullptr || nodeApi == nullptr) return;
+  ArkUI_NodeHandle maskNode = nullptr;
+  if (OH_ArkUI_NodeUtils_GetChildWithExpandMode(_state->node, 0, &maskNode, 0) != 0) maskNode = nullptr;
+  if (maskNode != _maskChildNode) {
+    _maskChildNode = maskNode;
+    _maskHiddenApplied = false;
+  }
+  if (maskNode == nullptr) {
+    clearMaskClipOption();
+    detail::reset(_state->node, NODE_CLIP_SHAPE);
+    return;
+  }
+  auto* maskState = static_cast<ViewState*>(nodeApi->getUserData(maskNode));
+  if (maskState != nullptr && !_maskHiddenApplied) {
+    // The first child is the mask source. It only supplies alpha and must not
+    // be drawn or receive touches.
+    maskState->hidden = true;
+    detail::setInt(maskNode, NODE_VISIBILITY, ARKUI_VISIBILITY_NONE);
+    _maskHiddenApplied = true;
+  }
+  MaskShape shape;
+  visitMaskShape(maskNode, 0, 0, shape);
+  if (!shape.found) {
+    // Arbitrary view/text alpha masks cannot be expressed by ArkUI shape masks.
+    // Fall back to clipping the content at the view bounds.
+    clearMaskClipOption();
+    detail::reset(_state->node, NODE_CLIP_SHAPE);
+    return;
+  }
+  double radius = std::max(0.0, shape.cornerRadius);
+  double maxRadius = std::min(shape.width, shape.height) / 2.0;
+  radius = std::min(radius, maxRadius);
+  auto hasCorner = [&shape](Corner corner) {
+    return std::find(shape.maskedCorners.begin(), shape.maskedCorners.end(), corner) != shape.maskedCorners.end();
+  };
+  // NODE_CLIP_SHAPE's value array has no settable position; pass a positioned
+  // round rectangle as a render node clip option instead. The attribute setter
+  // converts clip option coordinates using the node's length unit (vp).
+  const float x = static_cast<float>(shape.x);
+  const float y = static_cast<float>(shape.y);
+  const float width = static_cast<float>(shape.width);
+  const float height = static_cast<float>(shape.height);
+  const float cornerX = static_cast<float>(radius);
+  const float cornerY = cornerX;
+  clearMaskClipOption();
+  ArkUI_RoundRectShapeOption* shapeOption = OH_ArkUI_RenderNodeUtils_CreateRoundRectShapeOption();
+  if (shapeOption == nullptr) return;
+  OH_ArkUI_RenderNodeUtils_SetRoundRectShapeOptionEdgeValue(shapeOption, x, ARKUI_EDGE_DIRECTION_LEFT);
+  OH_ArkUI_RenderNodeUtils_SetRoundRectShapeOptionEdgeValue(shapeOption, x + width, ARKUI_EDGE_DIRECTION_RIGHT);
+  OH_ArkUI_RenderNodeUtils_SetRoundRectShapeOptionEdgeValue(shapeOption, y, ARKUI_EDGE_DIRECTION_TOP);
+  OH_ArkUI_RenderNodeUtils_SetRoundRectShapeOptionEdgeValue(shapeOption, y + height, ARKUI_EDGE_DIRECTION_BOTTOM);
+  OH_ArkUI_RenderNodeUtils_SetRoundRectShapeOptionCornerXY(shapeOption, hasCorner(Corner::TOPLEFT) ? cornerX : 0.0f,
+                                                           hasCorner(Corner::TOPLEFT) ? cornerY : 0.0f,
+                                                           ARKUI_CORNER_DIRECTION_TOP_LEFT);
+  OH_ArkUI_RenderNodeUtils_SetRoundRectShapeOptionCornerXY(shapeOption, hasCorner(Corner::TOPRIGHT) ? cornerX : 0.0f,
+                                                           hasCorner(Corner::TOPRIGHT) ? cornerY : 0.0f,
+                                                           ARKUI_CORNER_DIRECTION_TOP_RIGHT);
+  OH_ArkUI_RenderNodeUtils_SetRoundRectShapeOptionCornerXY(shapeOption, hasCorner(Corner::BOTTOMLEFT) ? cornerX : 0.0f,
+                                                           hasCorner(Corner::BOTTOMLEFT) ? cornerY : 0.0f,
+                                                           ARKUI_CORNER_DIRECTION_BOTTOM_LEFT);
+  OH_ArkUI_RenderNodeUtils_SetRoundRectShapeOptionCornerXY(shapeOption, hasCorner(Corner::BOTTOMRIGHT) ? cornerX : 0.0f,
+                                                           hasCorner(Corner::BOTTOMRIGHT) ? cornerY : 0.0f,
+                                                           ARKUI_CORNER_DIRECTION_BOTTOM_RIGHT);
+  ArkUI_RenderNodeClipOption* clip = OH_ArkUI_RenderNodeUtils_CreateRenderNodeClipOptionFromRoundRectShape(shapeOption);
+  if (clip == nullptr) {
+    OH_ArkUI_RenderNodeUtils_DisposeRoundRectShapeOption(shapeOption);
+    return;
+  }
+  _maskShapeOption = shapeOption;
+  _maskClipOption = clip;
+  ArkUI_NumberValue values[1]{};
+  values[0].i32 = ARKUI_CLIP_TYPE_RECTANGLE;
+  ArkUI_AttributeItem item{};
+  item.value = values;
+  item.size = 1;
+  item.object = clip;
+  nodeApi->setAttribute(_state->node, NODE_CLIP_SHAPE, &item);
 }
 
 } // namespace margelo::nitro::renderer::harmony

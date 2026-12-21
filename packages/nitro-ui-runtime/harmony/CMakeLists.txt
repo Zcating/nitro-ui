@@ -301,6 +301,9 @@ target_link_libraries(nitroui PRIVATE
   rawfile.z
   pasteboard
   udmf
+  image_source
+  image_packer
+  pixelmap
 )
 
 set_target_properties(nitroui PROPERTIES
