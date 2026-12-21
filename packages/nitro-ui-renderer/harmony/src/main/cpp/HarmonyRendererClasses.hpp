@@ -747,9 +747,15 @@ public:
   void handleTextChange(const std::string& text);
   void handleFocus(bool focused);
   void handleSelectionChange(int32_t start, int32_t end);
+  /** Sets NODE_TEXT_INPUT/AREA_SHOW_KEYBOARD_ON_FOCUS; when false a focus request does not show the IME. */
+  void setShowKeyboardOnFocus(bool show);
+  /** Requests focus without restoring keyboard-on-focus (used by Keyboard.dismiss({ keepFocus })). */
+  bool refocusWithoutKeyboard();
 
 private:
   bool _multiline = false;
+  bool _keyboardSuppressed = false;
+  uint64_t _restoreTimer = 0;
   std::string _text;
   std::optional<std::string> _placeholder;
   bool _focused = false;
@@ -814,16 +820,20 @@ private:
 
 class HybridAppearance final : public virtual HybridAppearanceSpec {
 public:
-  HybridAppearance() = default;
+  HybridAppearance();
   static std::shared_ptr<HybridAppearance> constructor();
 
   ColorSchemeName getColorScheme() override;
   ListenerSubscription addOnColorSchemeChangedListener(const Callback<void(ColorSchemeName colorScheme)>& listener) override;
   void setColorScheme(ColorSchemeOverride colorScheme) override;
   static std::shared_ptr<HybridAppearance> sharedInstance();
+  /** Re-resolves every live instance after the ArkTS host reported a system appearance change. */
+  static void handleSystemColorSchemeChanged();
 
 private:
+  void applyResolvedScheme(ColorSchemeName next);
   ColorSchemeName _scheme = ColorSchemeName::LIGHT;
+  ColorSchemeOverride _override = ColorSchemeOverride::AUTO;
   std::vector<std::shared_ptr<Callback<void(ColorSchemeName)>>> _listeners;
 };
 
@@ -925,6 +935,10 @@ void registerFontFamilyFile(const std::string& familyName, const std::string& fi
 void installRendererEventReceiver();
 void dispatchNodeEvent(ArkUI_NodeEvent* event);
 void initializeRendererEventLoop();
+/** Registers the renderer's observers on the ArkTS host bridge (idempotent). */
+void initializeRendererHostBridge();
+/** The focused text input used by Keyboard.dismiss({ keepFocus }) to keep focus while hiding the IME. */
+std::weak_ptr<HybridTextInput> focusedTextInput();
 
 void animateViewRecord(ViewState& state);
 void finishAnimationCapture();

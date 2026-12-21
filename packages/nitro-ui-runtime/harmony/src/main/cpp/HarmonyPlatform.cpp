@@ -11,11 +11,14 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <deque>
+#include <functional>
 #include <map>
 #include <mutex>
+#include <string>
 #include <thread>
 #include <vector>
 #include <optional>
@@ -50,6 +53,14 @@ struct PlatformState {
   bool initialized = false;
   napi_threadsafe_function wake = nullptr;
   std::mutex wakeMutex;
+
+  // ArkTS host state (all values in vp except the raw keyboard height).
+  double keyboardHeightPx = 0;
+  bool systemDark = false;
+  std::function<bool()> backPressHandler;
+  std::vector<std::function<void(double)>> keyboardInsetListeners;
+  std::vector<std::function<void(bool)>> colorSchemeListeners;
+  std::vector<std::function<void()>> windowMetricsListeners;
 };
 
 PlatformState& state() {
@@ -150,6 +161,23 @@ void logMessage(int level, const char* tag, const char* format, ...) {
   OH_LOG_Print(LOG_APP, static_cast<LogLevel>(level), 0xD00, tag, "%{public}s", buffer);
 }
 
+void releaseHostConfigRefs(PlatformState& s) {
+  PlatformConfig& config = s.config;
+  if (config.env == nullptr) return;
+  napi_ref* refs[] = {
+      &config.registerFontCallback,
+      &config.openURLCallback,
+      &config.dismissKeyboardCallback,
+      &config.splashCallback,
+  };
+  for (napi_ref* ref : refs) {
+    if (*ref != nullptr) {
+      napi_delete_reference(config.env, *ref);
+      *ref = nullptr;
+    }
+  }
+}
+
 void initializeHarmonyPlatform(const PlatformConfig& config) {
   PlatformState& s = state();
   napi_threadsafe_function previousWake = nullptr;
@@ -160,10 +188,10 @@ void initializeHarmonyPlatform(const PlatformConfig& config) {
   }
   if (previousWake != nullptr) napi_release_threadsafe_function(previousWake, napi_tsfn_abort);
   std::lock_guard<std::mutex> lock(s.mutex);
-  if (s.config.registerFontCallback != nullptr && s.config.env != nullptr) {
-    napi_delete_reference(s.config.env, s.config.registerFontCallback);
-  }
+  releaseHostConfigRefs(s);
   s.config = config;
+  s.keyboardHeightPx = 0;
+  s.systemDark = config.systemDark;
   s.mainThread = std::this_thread::get_id();
   s.initialized = true;
   s.lastFrameTime = 0;
@@ -200,10 +228,9 @@ void shutdownHarmonyPlatform() {
     OH_ResourceManager_ReleaseNativeResourceManager(s.config.resourceManager);
     s.config.resourceManager = nullptr;
   }
-  if (s.config.registerFontCallback != nullptr && s.config.env != nullptr) {
-    napi_delete_reference(s.config.env, s.config.registerFontCallback);
-    s.config.registerFontCallback = nullptr;
-  }
+  releaseHostConfigRefs(s);
+  s.keyboardHeightPx = 0;
+  s.backPressHandler = nullptr;
   s.config.content = nullptr;
   s.config.uiContext = nullptr;
   s.initialized = false;
@@ -411,6 +438,381 @@ std::optional<std::string> readClipboardText() {
   logMessage(result.has_value() ? LOG_INFO : LOG_WARN, "NitroUI/Harmony",
              "clipboard: read status=%d bytes=%zu", status, result.has_value() ? result->size() : 0);
   return result;
+}
+
+// ---------------------------------------------------------------------------
+// ArkTS host bridge
+// ---------------------------------------------------------------------------
+
+namespace {
+
+void runOnMainThread(std::function<void()> task) {
+  if (isMainThread()) {
+    task();
+  } else {
+    postToMainThread(std::move(task));
+  }
+}
+
+bool callHostFunction(napi_ref ref, size_t argc, napi_value* argv, const char* name) {
+  PlatformState& s = state();
+  napi_env env = s.config.env;
+  if (env == nullptr || ref == nullptr) return false;
+  napi_value fn = nullptr;
+  if (napi_get_reference_value(env, ref, &fn) != napi_ok || fn == nullptr) return false;
+  napi_value global = nullptr;
+  napi_get_global(env, &global);
+  napi_value result = nullptr;
+  napi_status status = napi_call_function(env, global, fn, argc, argv, &result);
+  bool pending = false;
+  napi_is_exception_pending(env, &pending);
+  if (pending) {
+    napi_value error = nullptr;
+    napi_get_and_clear_last_exception(env, &error);
+  }
+  const bool ok = status == napi_ok && !pending;
+  if (!ok) {
+    logMessage(LOG_ERROR, "NitroUI/Harmony", "host callback %s failed (pending=%d)", name, pending ? 1 : 0);
+  }
+  return ok;
+}
+
+struct HostCompletion {
+  std::function<void(bool, const std::string&)> callback;
+  bool done = false;
+};
+
+struct HostCompletionBox {
+  std::shared_ptr<HostCompletion> completion;
+};
+
+napi_value hostCompletionTrampoline(napi_env env, napi_callback_info info) {
+  size_t argc = 2;
+  napi_value args[2] = {nullptr, nullptr};
+  void* data = nullptr;
+  napi_get_cb_info(env, info, &argc, args, nullptr, &data);
+  auto* box = static_cast<HostCompletionBox*>(data);
+  if (box && box->completion && !box->completion->done) {
+    bool success = false;
+    if (argc > 0) {
+      napi_valuetype type = napi_undefined;
+      if (napi_typeof(env, args[0], &type) == napi_ok && type == napi_boolean) {
+        napi_get_value_bool(env, args[0], &success);
+      }
+    }
+    std::string message;
+    if (argc > 1) {
+      napi_valuetype type = napi_undefined;
+      if (napi_typeof(env, args[1], &type) == napi_ok && type == napi_string) {
+        size_t length = 0;
+        if (napi_get_value_string_utf8(env, args[1], nullptr, 0, &length) == napi_ok && length > 0) {
+          message.resize(length + 1);
+          napi_get_value_string_utf8(env, args[1], message.data(), length + 1, &length);
+          message.resize(length);
+        }
+      }
+    }
+    box->completion->done = true;
+    auto callback = std::move(box->completion->callback);
+    if (callback) {
+      try {
+        callback(success, message);
+      } catch (...) {
+      }
+    }
+  }
+  napi_value undefined = nullptr;
+  napi_get_undefined(env, &undefined);
+  return undefined;
+}
+
+napi_value makeHostCompletion(napi_env env, const std::shared_ptr<HostCompletion>& completion) {
+  auto* box = new HostCompletionBox{completion};
+  napi_value fn = nullptr;
+  if (napi_create_function(env, "complete", NAPI_AUTO_LENGTH, hostCompletionTrampoline, box, &fn) != napi_ok) {
+    delete box;
+    return nullptr;
+  }
+  if (napi_add_finalizer(env, fn, box,
+                         [](napi_env, void* data, void*) { delete static_cast<HostCompletionBox*>(data); },
+                         nullptr, nullptr) != napi_ok) {
+    delete box;
+    return nullptr;
+  }
+  return fn;
+}
+
+void finishHostCompletion(const std::shared_ptr<HostCompletion>& completion, bool success, const std::string& error) {
+  if (!completion || completion->done) return;
+  completion->done = true;
+  auto callback = std::move(completion->callback);
+  if (callback) {
+    try {
+      callback(success, error);
+    } catch (...) {
+    }
+  }
+}
+
+void invokeHostCompletionCallback(napi_ref ref, const char* name, const std::string& url, bool withKeyboardOptions,
+                                  bool keepFocus, bool animated,
+                                  std::function<void(bool, const std::string&)> completion) {
+  runOnMainThread([ref, name, url, withKeyboardOptions, keepFocus, animated,
+                   completion = std::move(completion)]() mutable {
+    PlatformState& s = state();
+    napi_env env = s.config.env;
+    if (env == nullptr || ref == nullptr) {
+      if (completion) completion(false, std::string("The host does not provide ") + name + ".");
+      return;
+    }
+    napi_value fn = nullptr;
+    if (napi_get_reference_value(env, ref, &fn) != napi_ok || fn == nullptr) {
+      if (completion) completion(false, std::string("The host ") + name + " callback is no longer available.");
+      return;
+    }
+    auto shared = std::make_shared<HostCompletion>();
+    shared->callback = completion;
+    napi_value completeFn = makeHostCompletion(env, shared);
+    if (completeFn == nullptr) {
+      finishHostCompletion(shared, false, "Could not create the host completion callback.");
+      return;
+    }
+    napi_value argv[3] = {nullptr, nullptr, completeFn};
+    size_t argc = 2;
+    if (withKeyboardOptions) {
+      napi_get_boolean(env, keepFocus, &argv[0]);
+      napi_get_boolean(env, animated, &argv[1]);
+      argc = 3;
+    } else {
+      napi_create_string_utf8(env, url.c_str(), url.size(), &argv[0]);
+      argc = 2;
+    }
+    napi_value global = nullptr;
+    napi_get_global(env, &global);
+    napi_value result = nullptr;
+    napi_status status = napi_call_function(env, global, fn, argc, argv, &result);
+    bool pending = false;
+    napi_is_exception_pending(env, &pending);
+    if (pending) {
+      napi_value error = nullptr;
+      napi_get_and_clear_last_exception(env, &error);
+    }
+    if ((status != napi_ok || pending) && !shared->done) {
+      finishHostCompletion(shared, false, std::string("The host ") + name + " callback failed.");
+    }
+  });
+}
+
+} // namespace
+
+bool systemIsDark() {
+  PlatformState& s = state();
+  std::lock_guard<std::mutex> lock(s.mutex);
+  return s.systemDark;
+}
+
+double keyboardHeightPx() {
+  PlatformState& s = state();
+  std::lock_guard<std::mutex> lock(s.mutex);
+  return s.keyboardHeightPx;
+}
+
+double keyboardInset() {
+  PlatformState& s = state();
+  std::lock_guard<std::mutex> lock(s.mutex);
+  const double scale = s.config.density > 0 ? s.config.density : 1.0;
+  return std::max(0.0, s.keyboardHeightPx / scale);
+}
+
+void hostSetKeyboardHeightPx(double px) {
+  runOnMainThread([px]() {
+    PlatformState& s = state();
+    const double next = std::isfinite(px) && px > 0 ? px : 0.0;
+    {
+      std::lock_guard<std::mutex> lock(s.mutex);
+      if (s.keyboardHeightPx == next) return;
+      s.keyboardHeightPx = next;
+    }
+    const double scale = s.config.density > 0 ? s.config.density : 1.0;
+    const double inset = next / scale;
+    logMessage(LOG_INFO, "NitroUI/Harmony", "host keyboard height px=%g inset=%gvp", next, inset);
+    auto listeners = s.keyboardInsetListeners;
+    for (auto& listener : listeners) {
+      if (!listener) continue;
+      try {
+        listener(inset);
+      } catch (const std::exception& e) {
+        logMessage(LOG_ERROR, "NitroUI/Harmony", "keyboard inset listener threw: %s", e.what());
+      } catch (...) {
+      }
+    }
+  });
+}
+
+void hostSetSafeArea(double top, double right, double bottom, double left) {
+  runOnMainThread([top, right, bottom, left]() {
+    PlatformState& s = state();
+    const double scale = s.config.density > 0 ? s.config.density : 1.0;
+    const double nextTop = std::max(0.0, std::isfinite(top) ? top / scale : 0.0);
+    const double nextRight = std::max(0.0, std::isfinite(right) ? right / scale : 0.0);
+    const double nextBottom = std::max(0.0, std::isfinite(bottom) ? bottom / scale : 0.0);
+    const double nextLeft = std::max(0.0, std::isfinite(left) ? left / scale : 0.0);
+    bool changed = false;
+    {
+      std::lock_guard<std::mutex> lock(s.mutex);
+      auto differs = [](double a, double b) { return std::abs(a - b) > 1e-4; };
+      changed = differs(s.config.safeAreaTop, nextTop) || differs(s.config.safeAreaRight, nextRight) ||
+                differs(s.config.safeAreaBottom, nextBottom) || differs(s.config.safeAreaLeft, nextLeft);
+      s.config.safeAreaTop = nextTop;
+      s.config.safeAreaRight = nextRight;
+      s.config.safeAreaBottom = nextBottom;
+      s.config.safeAreaLeft = nextLeft;
+    }
+    if (!changed) return;
+    logMessage(LOG_INFO, "NitroUI/Harmony", "host safe area px=%g,%g,%g,%g", top, right, bottom, left);
+    auto listeners = s.windowMetricsListeners;
+    for (auto& listener : listeners) {
+      if (!listener) continue;
+      try {
+        listener();
+      } catch (const std::exception& e) {
+        logMessage(LOG_ERROR, "NitroUI/Harmony", "window metrics listener threw: %s", e.what());
+      } catch (...) {
+      }
+    }
+  });
+}
+
+void hostSetViewport(double width, double height) {
+  runOnMainThread([width, height]() {
+    PlatformState& s = state();
+    const double scale = s.config.density > 0 ? s.config.density : 1.0;
+    if (!std::isfinite(width) || !std::isfinite(height) || width <= 0 || height <= 0) return;
+    const double nextWidth = width / scale;
+    const double nextHeight = height / scale;
+    bool changed = false;
+    {
+      std::lock_guard<std::mutex> lock(s.mutex);
+      changed = std::abs(s.config.width - nextWidth) > 1e-4 || std::abs(s.config.height - nextHeight) > 1e-4;
+      s.config.width = nextWidth;
+      s.config.height = nextHeight;
+    }
+    if (!changed) return;
+    logMessage(LOG_INFO, "NitroUI/Harmony", "host viewport px=%gx%g", width, height);
+    auto listeners = s.windowMetricsListeners;
+    for (auto& listener : listeners) {
+      if (!listener) continue;
+      try {
+        listener();
+      } catch (const std::exception& e) {
+        logMessage(LOG_ERROR, "NitroUI/Harmony", "window metrics listener threw: %s", e.what());
+      } catch (...) {
+      }
+    }
+  });
+}
+
+void hostSetSystemDark(bool dark) {
+  runOnMainThread([dark]() {
+    PlatformState& s = state();
+    {
+      std::lock_guard<std::mutex> lock(s.mutex);
+      if (s.systemDark == dark) return;
+      s.systemDark = dark;
+    }
+    logMessage(LOG_INFO, "NitroUI/Harmony", "host system color scheme %s", dark ? "dark" : "light");
+    auto listeners = s.colorSchemeListeners;
+    for (auto& listener : listeners) {
+      if (!listener) continue;
+      try {
+        listener(dark);
+      } catch (const std::exception& e) {
+        logMessage(LOG_ERROR, "NitroUI/Harmony", "color scheme listener threw: %s", e.what());
+      } catch (...) {
+      }
+    }
+  });
+}
+
+void addKeyboardInsetListener(std::function<void(double)> listener) {
+  if (!listener) return;
+  state().keyboardInsetListeners.push_back(std::move(listener));
+}
+
+void addColorSchemeListener(std::function<void(bool)> listener) {
+  if (!listener) return;
+  state().colorSchemeListeners.push_back(std::move(listener));
+}
+
+void addWindowMetricsListener(std::function<void()> listener) {
+  if (!listener) return;
+  state().windowMetricsListeners.push_back(std::move(listener));
+}
+
+void setBackPressHandler(std::function<bool()> handler) {
+  PlatformState& s = state();
+  std::lock_guard<std::mutex> lock(s.mutex);
+  s.backPressHandler = std::move(handler);
+}
+
+bool dispatchBackPress() {
+  PlatformState& s = state();
+  std::function<bool()> handler;
+  {
+    std::lock_guard<std::mutex> lock(s.mutex);
+    handler = s.backPressHandler;
+  }
+  if (!handler) return false;
+  try {
+    return handler();
+  } catch (const std::exception& e) {
+    logMessage(LOG_ERROR, "NitroUI/Harmony", "back press handler threw: %s", e.what());
+    return false;
+  } catch (...) {
+    return false;
+  }
+}
+
+bool hostHasOpenURLCallback() {
+  PlatformState& s = state();
+  return s.config.env != nullptr && s.config.openURLCallback != nullptr;
+}
+
+bool hostHasDismissKeyboardCallback() {
+  PlatformState& s = state();
+  return s.config.env != nullptr && s.config.dismissKeyboardCallback != nullptr;
+}
+
+bool hostHasSplashCallback() {
+  PlatformState& s = state();
+  return s.config.env != nullptr && s.config.splashCallback != nullptr;
+}
+
+void hostOpenURL(const std::string& url, std::function<void(bool, const std::string&)> completion) {
+  PlatformState& s = state();
+  invokeHostCompletionCallback(s.config.openURLCallback, "openURL", url, false, false, true,
+                               std::move(completion));
+}
+
+void hostDismissKeyboard(bool keepFocus, bool animated, std::function<void(bool, const std::string&)> completion) {
+  PlatformState& s = state();
+  invokeHostCompletionCallback(s.config.dismissKeyboardCallback, "dismissKeyboard", std::string(), true, keepFocus,
+                               animated, std::move(completion));
+}
+
+void hostSetSplashVisible(bool visible) {
+  runOnMainThread([visible]() {
+    PlatformState& s = state();
+    napi_env env = s.config.env;
+    napi_ref ref = s.config.splashCallback;
+    if (env == nullptr || ref == nullptr) return;
+    napi_value fn = nullptr;
+    if (napi_get_reference_value(env, ref, &fn) != napi_ok || fn == nullptr) return;
+    napi_value value = nullptr;
+    napi_get_boolean(env, visible, &value);
+    napi_value argv[1] = {value};
+    callHostFunction(ref, 1, argv, "onSplashScreenChange");
+  });
 }
 
 void notifyFontRegistered(const std::string& familyName, const std::string& filePath) {

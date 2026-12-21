@@ -14,6 +14,7 @@ import { NitroUI } from 'nitro-ui-ohos'
 @Component
 struct Index {
   @State private content: NodeContent = new NodeContent()
+  @State private splashVisible: boolean = false
   private started: boolean = false
 
   aboutToAppear(): void {
@@ -29,6 +30,17 @@ struct Index {
         console.error(`NitroUI: stop failed: ${error}`)
       }
     }
+  }
+
+  /**
+   * Routes the system back key / back gesture into NitroUI navigation.
+   * Returning true consumes the event (keyboard hidden, modal or inspector
+   * dismissed, or a screen popped); false runs the platform default.
+   */
+  onBackPress(): boolean {
+    const handled = NitroUI.dispatchBackPress()
+    console.warn(`NitroUI: system back handled=${handled}`)
+    return handled
   }
 
   private async startRuntime(): Promise<void> {
@@ -47,18 +59,20 @@ struct Index {
       let safeAreaRight = 0
       let safeAreaBottom = 0
       let safeAreaLeft = 0
+      let mainWindow: window.Window | undefined = undefined
 
       try {
-        const mainWindow = await window.getLastWindow(context)
-        const rect = mainWindow.getWindowProperties().windowRect
+        const win = await window.getLastWindow(context)
+        mainWindow = win
+        const rect = win.getWindowProperties().windowRect
         if (rect.width > 0 && rect.height > 0) {
           width = uiContext.px2vp(rect.width)
           height = uiContext.px2vp(rect.height)
         }
-        const system = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
+        const system = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM)
         let cutout = system
         try {
-          cutout = mainWindow.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT)
+          cutout = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT)
         } catch (ignored) {
         }
         safeAreaTop = uiContext.px2vp(Math.max(system.topRect.height, cutout.topRect.height))
@@ -83,6 +97,10 @@ struct Index {
         safeAreaBottom: safeAreaBottom,
         safeAreaLeft: safeAreaLeft,
         devServerURL: devServerURL,
+        window: mainWindow,
+        onSplashScreenChange: (visible: boolean) => {
+          this.splashVisible = visible
+        },
         registerFont: (familyName: string, filePath: string) => {
           try {
             text.FontCollection.getGlobalInstance().loadFontSync(familyName, 'file://' + filePath)
@@ -100,6 +118,17 @@ struct Index {
   build() {
     Stack() {
       ContentSlot(this.content)
+      if (this.splashVisible) {
+        Column() {
+          Image($r('app.media.app_icon'))
+            .width(96)
+            .height(96)
+        }
+        .width('100%')
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .backgroundColor($r('app.color.start_window_background'))
+      }
     }
     .width('100%')
     .height('100%')

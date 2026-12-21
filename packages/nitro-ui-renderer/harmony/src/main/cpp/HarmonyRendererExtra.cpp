@@ -1760,10 +1760,56 @@ HybridTextInput::HybridTextInput(bool multiline)
   });
 }
 
-HybridTextInput::~HybridTextInput() = default;
+HybridTextInput::~HybridTextInput() {
+  if (_restoreTimer != 0) {
+    ::margelo::nitro::harmony_runtime::cancelTimer(_restoreTimer);
+    _restoreTimer = 0;
+  }
+}
+
+namespace {
+
+std::vector<std::weak_ptr<HybridTextInput>>& liveTextInputs() {
+  static auto* inputs = new std::vector<std::weak_ptr<HybridTextInput>>();
+  return *inputs;
+}
+
+} // namespace
 
 std::shared_ptr<HybridTextInput> HybridTextInput::create(bool multiline) {
-  return std::make_shared<HybridTextInput>(multiline);
+  auto input = std::make_shared<HybridTextInput>(multiline);
+  liveTextInputs().push_back(input);
+  return input;
+}
+
+std::weak_ptr<HybridTextInput> focusedTextInput() {
+  auto& inputs = liveTextInputs();
+  std::weak_ptr<HybridTextInput> found;
+  for (auto it = inputs.begin(); it != inputs.end();) {
+    if (auto input = it->lock()) {
+      if (input->getIsFocused()) found = input;
+      ++it;
+    } else {
+      it = inputs.erase(it);
+    }
+  }
+  return found;
+}
+
+void HybridTextInput::setShowKeyboardOnFocus(bool show) {
+  if (!_state || _state->node == nullptr) return;
+  const auto attr = _multiline ? NODE_TEXT_AREA_SHOW_KEYBOARD_ON_FOCUS : NODE_TEXT_INPUT_SHOW_KEYBOARD_ON_FOCUS;
+  detail::setInt(_state->node, attr, show ? 1 : 0);
+  _keyboardSuppressed = !show;
+  if (show && _restoreTimer != 0) {
+    ::margelo::nitro::harmony_runtime::cancelTimer(_restoreTimer);
+    _restoreTimer = 0;
+  }
+}
+
+bool HybridTextInput::refocusWithoutKeyboard() {
+  if (!_state || _state->node == nullptr) return false;
+  return OH_ArkUI_FocusRequest(_state->node) == ARKUI_ERROR_CODE_NO_ERROR;
 }
 
 bool HybridTextInput::getMultiline() { return _multiline; }
@@ -1826,6 +1872,10 @@ void HybridTextInput::setOnBeforeTextChange(const std::optional<Callback<std::st
 }
 
 bool HybridTextInput::focus() {
+  if (_keyboardSuppressed) {
+    // An explicit focus() from JS (or a tap that reaches it) shows the keyboard again.
+    setShowKeyboardOnFocus(true);
+  }
   auto result = OH_ArkUI_FocusRequest(_state->node);
   return result == ARKUI_ERROR_CODE_NO_ERROR;
 }
@@ -1929,6 +1979,23 @@ void HybridTextInput::handleFocus(bool focused) {
   _focused = focused;
   if (focused) {
     if (auto native = readNativeSelection()) _selection = native;
+    if (_restoreTimer != 0) {
+      ::margelo::nitro::harmony_runtime::cancelTimer(_restoreTimer);
+      _restoreTimer = 0;
+    }
+  } else if (_keyboardSuppressed && _restoreTimer == 0) {
+    // Keyboard.dismiss({ keepFocus }) blurs and refocuses this input while the IME
+    // stays hidden. Restore keyboard-on-focus for later focus changes unless the
+    // dismissal refocuses it first.
+    std::weak_ptr<HybridTextInput> weak = std::dynamic_pointer_cast<HybridTextInput>(shared());
+    _restoreTimer = ::margelo::nitro::harmony_runtime::scheduleTimer(700.0, 0.0, [weak]() {
+      auto input = weak.lock();
+      if (!input) return;
+      input->_restoreTimer = 0;
+      if (!input->_focused && input->_keyboardSuppressed) {
+        input->setShowKeyboardOnFocus(true);
+      }
+    });
   }
 }
 

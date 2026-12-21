@@ -187,6 +187,8 @@ public:
   void removeFromParent() override;
   renderer::ListenerSubscription addOnPopListener(const Callback<void(double count)>& listener) override;
 
+  /** Handles a system Back press; returns true when it popped or ran the screen's back handler. */
+  bool handleBackPress();
   void updateScreens();
   void setFrame(const renderer::Frame& frame) override;
   void emitPop(double count);
@@ -307,6 +309,8 @@ public:
   void hideSidebar() override;
   renderer::ListenerSubscription addOnInspectorHiddenListener(const Callback<void()>& listener) override;
 
+  /** Handles a system Back press for the split's routes; returns true when consumed. */
+  bool handleBackPress();
   void updateScreens();
   void emitPop(double count);
   void setScreenCallbacks(const std::shared_ptr<HybridNavigationScreen>& screen);
@@ -338,5 +342,8 @@ private:
   std::shared_ptr<detail::ListenerList<SplitDisplayMode>> _displayModeListeners = std::make_shared<detail::ListenerList<SplitDisplayMode>>();
   std::shared_ptr<detail::ListenerList<>> _inspectorHiddenListeners = std::make_shared<detail::ListenerList<>>();
 };
+
+/** Registers the navigation observers (layout on host window changes and system Back routing). Idempotent. */
+void initializeNavigationHostBridge();
 
 } // namespace margelo::nitro::navigation::harmony

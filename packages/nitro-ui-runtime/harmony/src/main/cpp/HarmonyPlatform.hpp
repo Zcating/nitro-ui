@@ -34,6 +34,11 @@ struct PlatformConfig {
   double safeAreaLeft = 0;
   std::string filesDirectory;
   napi_ref registerFontCallback = nullptr;
+  napi_ref openURLCallback = nullptr;
+  napi_ref dismissKeyboardCallback = nullptr;
+  napi_ref splashCallback = nullptr;
+  /** Initial system color mode reported by the ArkTS host. */
+  bool systemDark = false;
 };
 
 void initializeHarmonyPlatform(const PlatformConfig& config);
@@ -81,6 +86,42 @@ void logMessage(int level, const char* tag, const char* format, ...);
 
 // Copies plain text to the system pasteboard through the ArkUI pasteboard NDK.
 bool setClipboardText(const std::string& text);
+
+// ---------------------------------------------------------------------------
+// ArkTS host bridge
+//
+// ArkTS reports host state through the Node-API module functions in
+// NitroUIHarmonyNapi.cpp (keyboard height, safe area, viewport, system color
+// mode, back press). Native code reaches ArkTS through the optional callbacks
+// in NitroUIOptions (registerFont, openURL, dismissKeyboard, splash), stored as
+// napi_refs and released on re-init and shutdown. Host callbacks always run on
+// the main (ArkTS/JS) thread.
+// ---------------------------------------------------------------------------
+
+bool systemIsDark();
+double keyboardHeightPx();
+/** Keyboard inset in vp (the height reported in px divided by the display scale). */
+double keyboardInset();
+void hostSetKeyboardHeightPx(double px);
+void hostSetSafeArea(double top, double right, double bottom, double left);
+void hostSetViewport(double width, double height);
+void hostSetSystemDark(bool dark);
+
+// Native observers invoked on the main thread when the host reports a change.
+void addKeyboardInsetListener(std::function<void(double inset)> listener);
+void addColorSchemeListener(std::function<void(bool dark)> listener);
+void addWindowMetricsListener(std::function<void()> listener);
+
+// System back press routing. Navigation installs the handler; returns true when consumed.
+void setBackPressHandler(std::function<bool()> handler);
+bool dispatchBackPress();
+
+bool hostHasOpenURLCallback();
+bool hostHasDismissKeyboardCallback();
+bool hostHasSplashCallback();
+void hostOpenURL(const std::string& url, std::function<void(bool success, const std::string& error)> completion);
+void hostDismissKeyboard(bool keepFocus, bool animated, std::function<void(bool success, const std::string& error)> completion);
+void hostSetSplashVisible(bool visible);
 
 // Notifies the ArkTS host (text.FontCollection.loadFontSync) that a font file was written.
 void notifyFontRegistered(const std::string& familyName, const std::string& filePath);

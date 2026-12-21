@@ -73,8 +73,26 @@ PlatformOS HybridPlatform::getOS() {
 // HybridLinking
 
 Promise<void> HybridLinking::openURL(const std::string& url) {
-  (void)url;
-  return Promise<void>::resolved();
+  if (!hostHasOpenURLCallback()) {
+    logMessage(LOG_WARN, "NitroUI/Core", "openURL: the ArkTS host did not provide an openURL callback");
+    return Promise<void>::rejected(
+        std::make_exception_ptr(std::runtime_error("No app could open " + url + ".")));
+  }
+  auto promise = Promise<void>::pending();
+  hostOpenURL(url, [promise, url](bool success, const std::string& error) {
+    try {
+      if (success) {
+        promise.resolve();
+        return;
+      }
+      if (!error.empty()) {
+        logMessage(LOG_WARN, "NitroUI/Core", "openURL: host failed to open %s: %s", url.c_str(), error.c_str());
+      }
+      promise.reject(std::make_exception_ptr(std::runtime_error("No app could open " + url + ".")));
+    } catch (...) {
+    }
+  });
+  return promise;
 }
 
 // HybridPerformance

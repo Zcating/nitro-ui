@@ -643,6 +643,7 @@ void HybridView::setBackgroundColor(const std::optional<double>& color) {
 }
 
 void HybridView::setHidden(bool hidden) {
+  if (_state->hidden == hidden) return;
   _state->hidden = hidden;
   detail::setInt(_state->node, NODE_VISIBILITY, hidden ? ARKUI_VISIBILITY_NONE : ARKUI_VISIBILITY_VISIBLE);
 }

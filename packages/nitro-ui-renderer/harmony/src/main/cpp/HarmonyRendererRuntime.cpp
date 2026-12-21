@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <mutex>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -397,20 +398,61 @@ void HybridAnimator::tick(double) {}
 // Appearance
 // ---------------------------------------------------------------------------
 
+namespace {
+
+bool resolvesDark(ColorSchemeOverride overrideScheme, bool systemDark) {
+  switch (overrideScheme) {
+    case ColorSchemeOverride::DARK:
+      return true;
+    case ColorSchemeOverride::AUTO:
+      return systemDark;
+    case ColorSchemeOverride::LIGHT:
+    default:
+      return false;
+  }
+}
+
+std::vector<std::weak_ptr<HybridAppearance>>& knownAppearances() {
+  static auto* instances = new std::vector<std::weak_ptr<HybridAppearance>>();
+  return *instances;
+}
+
+void rememberAppearance(const std::shared_ptr<HybridAppearance>& instance) {
+  if (!instance) return;
+  auto& instances = knownAppearances();
+  for (auto& weak : instances) {
+    if (weak.lock() == instance) return;
+  }
+  instances.push_back(instance);
+}
+
+} // namespace
+
+HybridAppearance::HybridAppearance() {
+  const bool dark = resolvesDark(_override, ::margelo::nitro::harmony_runtime::systemIsDark());
+  _scheme = dark ? ColorSchemeName::DARK : ColorSchemeName::LIGHT;
+}
+
 std::shared_ptr<HybridAppearance> HybridAppearance::constructor() {
-  return std::make_shared<HybridAppearance>();
+  auto instance = std::make_shared<HybridAppearance>();
+  rememberAppearance(instance);
+  return instance;
 }
 
 std::shared_ptr<HybridAppearance> HybridAppearance::sharedInstance() {
-  static auto instance = std::make_shared<HybridAppearance>();
+  static auto instance = constructor();
   return instance;
 }
 
 ColorSchemeName HybridAppearance::getColorScheme() {
+  rememberAppearance(std::dynamic_pointer_cast<HybridAppearance>(shared()));
+  const bool dark = resolvesDark(_override, ::margelo::nitro::harmony_runtime::systemIsDark());
+  _scheme = dark ? ColorSchemeName::DARK : ColorSchemeName::LIGHT;
   return _scheme;
 }
 
 ListenerSubscription HybridAppearance::addOnColorSchemeChangedListener(const Callback<void(ColorSchemeName colorScheme)>& listener) {
+  rememberAppearance(std::dynamic_pointer_cast<HybridAppearance>(shared()));
   auto entry = std::make_shared<Callback<void(ColorSchemeName)>>(listener);
   _listeners.push_back(entry);
   auto* list = &_listeners;
@@ -420,19 +462,37 @@ ListenerSubscription HybridAppearance::addOnColorSchemeChangedListener(const Cal
   })};
 }
 
-void HybridAppearance::setColorScheme(ColorSchemeOverride colorScheme) {
-  ColorSchemeName next = ColorSchemeName::LIGHT;
-  switch (colorScheme) {
-    case ColorSchemeOverride::DARK: next = ColorSchemeName::DARK; break;
-    case ColorSchemeOverride::AUTO:
-    case ColorSchemeOverride::LIGHT:
-    default: next = ColorSchemeName::LIGHT; break;
-  }
+void HybridAppearance::applyResolvedScheme(ColorSchemeName next) {
   if (next == _scheme) return;
   _scheme = next;
   auto listeners = _listeners;
   for (auto& entry : listeners) {
     if (entry && entry->isValid()) entry->callAndForget(_scheme);
+  }
+}
+
+void HybridAppearance::setColorScheme(ColorSchemeOverride colorScheme) {
+  rememberAppearance(std::dynamic_pointer_cast<HybridAppearance>(shared()));
+  _override = colorScheme;
+  const bool dark = resolvesDark(_override, ::margelo::nitro::harmony_runtime::systemIsDark());
+  applyResolvedScheme(dark ? ColorSchemeName::DARK : ColorSchemeName::LIGHT);
+}
+
+void HybridAppearance::handleSystemColorSchemeChanged() {
+  const bool systemDark = ::margelo::nitro::harmony_runtime::systemIsDark();
+  auto& instances = knownAppearances();
+  std::vector<std::shared_ptr<HybridAppearance>> alive;
+  for (auto it = instances.begin(); it != instances.end();) {
+    if (auto instance = it->lock()) {
+      alive.push_back(instance);
+      ++it;
+    } else {
+      it = instances.erase(it);
+    }
+  }
+  for (auto& instance : alive) {
+    const bool dark = resolvesDark(instance->_override, systemDark);
+    instance->applyResolvedScheme(dark ? ColorSchemeName::DARK : ColorSchemeName::LIGHT);
   }
 }
 
@@ -566,10 +626,180 @@ void HybridFonts::registerFont(const std::string& name, const ArrayBuffer& data)
   }
 }
 
-Promise<void> HybridKeyboard::dismiss(const std::optional<KeyboardDismissOptions>&) {
-  try {
+namespace {
+
+std::vector<HybridViewController*>& liveControllers() {
+  static auto* controllers = new std::vector<HybridViewController*>();
+  return *controllers;
+}
+
+struct KeyboardDismissState {
+  std::vector<Promise<void>> pending;
+  uint64_t timeoutTimer = 0;
+  bool requested = false;
+  std::weak_ptr<HybridTextInput> keepFocusInput;
+};
+
+KeyboardDismissState& keyboardDismissState() {
+  static auto* state = new KeyboardDismissState();
+  return *state;
+}
+
+void cancelDismissTimeout() {
+  auto& state = keyboardDismissState();
+  if (state.timeoutTimer != 0) {
+    ::margelo::nitro::harmony_runtime::cancelTimer(state.timeoutTimer);
+    state.timeoutTimer = 0;
+  }
+}
+
+// Puts focus back on the input a keepFocus dismissal started from. The input's
+// SHOW_KEYBOARD_ON_FOCUS attribute is off while this runs, so requesting focus
+// does not bring the keyboard back.
+void restoreKeepFocusInput() {
+  auto& state = keyboardDismissState();
+  auto input = state.keepFocusInput.lock();
+  state.keepFocusInput.reset();
+  if (!input) return;
+  input->refocusWithoutKeyboard();
+}
+
+void resolvePendingKeyboardDismissals() {
+  cancelDismissTimeout();
+  restoreKeepFocusInput();
+  auto& state = keyboardDismissState();
+  auto pending = std::move(state.pending);
+  state.pending.clear();
+  state.requested = false;
+  for (auto& promise : pending) {
+    try {
+      promise.resolve();
+    } catch (...) {
+    }
+  }
+}
+
+void rejectPendingKeyboardDismissals(const std::string& message) {
+  cancelDismissTimeout();
+  restoreKeepFocusInput();
+  auto& state = keyboardDismissState();
+  auto pending = std::move(state.pending);
+  state.pending.clear();
+  state.requested = false;
+  auto error = std::make_exception_ptr(std::runtime_error(message));
+  for (auto& promise : pending) {
+    try {
+      promise.reject(error);
+    } catch (...) {
+    }
+  }
+}
+
+void requestHostKeyboardDismiss(bool keepFocus, bool animated) {
+  if (keepFocus) {
+    if (auto focused = focusedTextInput().lock()) {
+      focused->setShowKeyboardOnFocus(false);
+      keyboardDismissState().keepFocusInput = focused;
+    }
+  }
+  auto completion = [](bool ok, const std::string& error) {
+    auto& state = keyboardDismissState();
+    const bool waiting = state.requested || !state.pending.empty();
+    if (::margelo::nitro::harmony_runtime::keyboardHeightPx() <= 0) {
+      resolvePendingKeyboardDismissals();
+      return;
+    }
+    if (ok || !waiting) return;
+    // The host could not stop the input session. The IME may still be hiding
+    // (for example because focus was cleared), so give the height report a
+    // moment to settle before failing the dismissal.
+    ::margelo::nitro::harmony_runtime::scheduleTimer(250.0, 0.0, [error]() {
+      auto& current = keyboardDismissState();
+      if (!current.requested && current.pending.empty()) return;
+      if (::margelo::nitro::harmony_runtime::keyboardHeightPx() <= 0) {
+        resolvePendingKeyboardDismissals();
+        return;
+      }
+      rejectPendingKeyboardDismissals(
+          error.empty() ? "The keyboard did not finish dismissing." : error);
+    });
+  };
+  if (::margelo::nitro::harmony_runtime::hostHasDismissKeyboardCallback()) {
+    ::margelo::nitro::harmony_runtime::hostDismissKeyboard(keepFocus, animated, completion);
+    return;
+  }
+  // Without a host callback only clearing focus can hide the keyboard; the
+  // keyboardHeightChange report then resolves the pending promises.
+  if (!keepFocus || !keyboardDismissState().keepFocusInput.expired()) {
     OH_ArkUI_FocusClear(::margelo::nitro::harmony_runtime::uiContext());
-    return Promise<void>::resolved();
+  } else {
+    rejectPendingKeyboardDismissals(
+        "The keyboard cannot hide while keeping focus: the ArkTS host did not provide dismissKeyboard.");
+  }
+}
+
+void handleKeyboardInsetFromHost(double inset) {
+  auto controllers = liveControllers();
+  for (auto* controller : controllers) {
+    auto& live = liveControllers();
+    if (std::find(live.begin(), live.end(), controller) == live.end()) continue;
+    controller->emitKeyboardInset(inset);
+  }
+  if (::margelo::nitro::harmony_runtime::keyboardHeightPx() <= 0) {
+    resolvePendingKeyboardDismissals();
+  }
+}
+
+void handleWindowMetricsFromHost() {
+  const auto viewport = ::margelo::nitro::harmony_runtime::viewportSize();
+  auto controllers = liveControllers();
+  for (auto* controller : controllers) {
+    auto& live = liveControllers();
+    if (std::find(live.begin(), live.end(), controller) == live.end()) continue;
+    auto root = controller->rootView();
+    if (!root || !root->viewState()) continue;
+    if (root->viewState()->attachedToContent) {
+      const Frame current = root->getFrame();
+      if (current.width != viewport.width || current.height != viewport.height || current.x != 0 || current.y != 0) {
+        root->setFrame(Frame{0, 0, viewport.width, viewport.height});
+        controller->emitSizeChanged(Size{viewport.width, viewport.height});
+      }
+    }
+    controller->emitSafeAreaInsets(controller->rootInsets());
+  }
+}
+
+} // namespace
+
+Promise<void> HybridKeyboard::dismiss(const std::optional<KeyboardDismissOptions>& options) {
+  try {
+    const bool keepFocus = options.has_value() && options->keepFocus.value_or(false);
+    const bool animated = !options.has_value() || options->animated.value_or(true);
+    auto& state = keyboardDismissState();
+    const bool hidden = ::margelo::nitro::harmony_runtime::keyboardHeightPx() <= 0;
+    if (hidden && state.pending.empty() && !state.requested) {
+      if (!keepFocus) {
+        if (::margelo::nitro::harmony_runtime::hostHasDismissKeyboardCallback()) {
+          ::margelo::nitro::harmony_runtime::hostDismissKeyboard(false, animated, [](bool, const std::string&) {});
+        } else {
+          OH_ArkUI_FocusClear(::margelo::nitro::harmony_runtime::uiContext());
+        }
+      }
+      return Promise<void>::resolved();
+    }
+    auto promise = Promise<void>::pending();
+    state.pending.push_back(promise);
+    if (!state.requested) {
+      state.requested = true;
+      if (state.timeoutTimer == 0) {
+        state.timeoutTimer = ::margelo::nitro::harmony_runtime::scheduleTimer(5000.0, 0.0, []() {
+          keyboardDismissState().timeoutTimer = 0;
+          rejectPendingKeyboardDismissals("The keyboard did not finish dismissing.");
+        });
+      }
+      requestHostKeyboardDismiss(keepFocus, animated);
+    }
+    return promise;
   } catch (...) {
     return Promise<void>::rejected(std::current_exception());
   }
@@ -636,8 +866,12 @@ void HybridWindow::unmountRoot() {
   }
 }
 
-void HybridWindow::showSplashScreen(const std::string&) {}
-void HybridWindow::hideSplashScreen() {}
+void HybridWindow::showSplashScreen(const std::string&) {
+  ::margelo::nitro::harmony_runtime::hostSetSplashVisible(true);
+}
+void HybridWindow::hideSplashScreen() {
+  ::margelo::nitro::harmony_runtime::hostSetSplashVisible(false);
+}
 
 // ---------------------------------------------------------------------------
 // ViewController
@@ -647,9 +881,13 @@ HybridViewController::HybridViewController() {
   _rootView = std::make_shared<HybridView>(ARKUI_NODE_STACK);
   auto viewport = ::margelo::nitro::harmony_runtime::viewportSize();
   _rootView->viewState()->applyFrame(Frame{0, 0, viewport.width, viewport.height});
+  liveControllers().push_back(this);
 }
 
-HybridViewController::~HybridViewController() = default;
+HybridViewController::~HybridViewController() {
+  auto& controllers = liveControllers();
+  controllers.erase(std::remove(controllers.begin(), controllers.end(), this), controllers.end());
+}
 
 std::shared_ptr<HybridViewController> HybridViewController::constructor() {
   return std::make_shared<HybridViewController>();
@@ -837,6 +1075,15 @@ void HybridViewController::emitKeyboardInset(double inset) {
 void initializeRendererEventLoop() {
   installRendererEventReceiver();
   ::margelo::nitro::harmony_runtime::postToMainThread([] {});
+}
+
+void initializeRendererHostBridge() {
+  static std::once_flag once;
+  std::call_once(once, []() {
+    ::margelo::nitro::harmony_runtime::addKeyboardInsetListener([](double inset) { handleKeyboardInsetFromHost(inset); });
+    ::margelo::nitro::harmony_runtime::addColorSchemeListener([](bool) { HybridAppearance::handleSystemColorSchemeChanged(); });
+    ::margelo::nitro::harmony_runtime::addWindowMetricsListener([]() { handleWindowMetricsFromHost(); });
+  });
 }
 
 } // namespace margelo::nitro::renderer::harmony

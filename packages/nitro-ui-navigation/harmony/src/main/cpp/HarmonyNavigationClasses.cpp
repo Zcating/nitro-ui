@@ -2,8 +2,14 @@
 
 #include "HarmonyPlatform.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <memory>
+#include <mutex>
 #include <utility>
+#include <vector>
+
+#include <hilog/log.h>
 
 namespace margelo::nitro::navigation::harmony {
 
@@ -35,6 +41,86 @@ std::shared_ptr<renderer::HybridViewController> requireController(
     throw std::runtime_error("Navigation is already attached to another controller.");
   }
   return controller;
+}
+
+struct BackEntry {
+  std::weak_ptr<HybridNavigationStack> stack;
+  std::weak_ptr<HybridNavigationSplit> split;
+};
+
+std::vector<BackEntry>& backEntries() {
+  static auto* entries = new std::vector<BackEntry>();
+  return *entries;
+}
+
+std::vector<std::weak_ptr<HybridNavigationTabs>>& tabTargets() {
+  static auto* tabs = new std::vector<std::weak_ptr<HybridNavigationTabs>>();
+  return *tabs;
+}
+
+bool isHiddenInTree(const std::shared_ptr<renderer::HybridView>& view) {
+  if (!view) return true;
+  auto state = view->viewState();
+  while (state) {
+    if (state->hidden) return true;
+    auto parent = state->parent.lock();
+    state = parent ? parent->viewState() : nullptr;
+  }
+  return false;
+}
+
+void rememberStack(const std::shared_ptr<HybridNavigationStack>& stack) {
+  if (!stack) return;
+  auto& entries = backEntries();
+  for (auto& entry : entries) {
+    if (entry.stack.lock() == stack) return;
+  }
+  BackEntry entry;
+  entry.stack = stack;
+  entries.push_back(std::move(entry));
+}
+
+void rememberSplit(const std::shared_ptr<HybridNavigationSplit>& split) {
+  if (!split) return;
+  auto& entries = backEntries();
+  for (auto& entry : entries) {
+    if (entry.split.lock() == split) return;
+  }
+  BackEntry entry;
+  entry.split = split;
+  entries.push_back(std::move(entry));
+}
+
+void rememberTabs(const std::shared_ptr<HybridNavigationTabs>& tabs) {
+  if (!tabs) return;
+  auto& list = tabTargets();
+  for (auto& entry : list) {
+    if (entry.lock() == tabs) return;
+  }
+  list.push_back(tabs);
+}
+
+bool routeBackPress() {
+  auto entries = backEntries();
+  for (auto it = entries.rbegin(); it != entries.rend(); ++it) {
+    if (auto stack = it->stack.lock()) {
+      if (stack->handleBackPress()) return true;
+    } else if (auto split = it->split.lock()) {
+      if (split->handleBackPress()) return true;
+    }
+  }
+  return false;
+}
+
+bool callBackHandler(const std::optional<Callback<void()>>& handler) {
+  if (!handler.has_value() || !handler->isValid()) return false;
+  try {
+    handler->callSync();
+  } catch (...) {
+    ::margelo::nitro::harmony_runtime::logMessage(LOG_ERROR, "NitroUI/Harmony",
+                                                  "onAndroidBackPress handler threw");
+  }
+  return true;
 }
 
 } // namespace
@@ -338,8 +424,9 @@ void HybridNavigationStack::removeChild(const std::shared_ptr<renderer::HybridVi
 
 void HybridNavigationStack::attachTo(const std::shared_ptr<renderer::HybridViewControllerSpec>& parent) {
   auto controller = requireController(parent, _parent);
+  if (controller) _parent = controller;
+  if (auto self = std::dynamic_pointer_cast<HybridNavigationStack>(shared())) rememberStack(self);
   if (!controller) return;
-  _parent = controller;
   ensureChrome();
 }
 
@@ -349,6 +436,19 @@ void HybridNavigationStack::removeFromParent() {
 
 renderer::ListenerSubscription HybridNavigationStack::addOnPopListener(const Callback<void(double count)>& listener) {
   return _popListeners->add(listener);
+}
+
+bool HybridNavigationStack::handleBackPress() {
+  if (_parent.expired() || _screens.empty()) return false;
+  auto self = std::dynamic_pointer_cast<renderer::HybridView>(shared());
+  if (isHiddenInTree(self)) return false;
+  auto& top = _screens.back();
+  if (callBackHandler(top->getOnAndroidBackPress())) return true;
+  if (_screens.size() > 1) {
+    emitPop(1.0);
+    return true;
+  }
+  return false;
 }
 
 void HybridNavigationStack::setFrame(const renderer::Frame& frame) {
@@ -388,8 +488,11 @@ void HybridNavigationStack::updateScreens() {
     }
   }
 
+  const auto topCard = cards.empty() ? std::shared_ptr<HybridNavigationScreen>() : cards.back();
+  const auto topModal = modals.empty() ? std::shared_ptr<HybridNavigationScreen>() : modals.back();
   for (auto& screen : _screens) {
-    screen->setHidden(true);
+    // Keep the visible screens shown; toggling visibility drops focus and the keyboard.
+    screen->setHidden(screen != topCard && screen != topModal);
     if (screen->viewState()) {
       renderer::detail::setInt(screen->viewState()->node, NODE_Z_INDEX, 0);
     }
@@ -617,8 +720,9 @@ void HybridNavigationTabs::removeChild(const std::shared_ptr<renderer::HybridVie
 
 void HybridNavigationTabs::attachTo(const std::shared_ptr<renderer::HybridViewControllerSpec>& parent) {
   auto controller = requireController(parent, _parent);
+  if (controller) _parent = controller;
+  if (auto self = std::dynamic_pointer_cast<HybridNavigationTabs>(shared())) rememberTabs(self);
   if (!controller) return;
-  _parent = controller;
   ensureChrome();
 }
 
@@ -933,8 +1037,9 @@ void HybridNavigationSplit::setFrame(const renderer::Frame& frame) {
 
 void HybridNavigationSplit::attachTo(const std::shared_ptr<renderer::HybridViewControllerSpec>& parent) {
   auto controller = requireController(parent, _parent);
+  if (controller) _parent = controller;
+  if (auto self = std::dynamic_pointer_cast<HybridNavigationSplit>(shared())) rememberSplit(self);
   if (!controller) return;
-  _parent = controller;
 }
 
 void HybridNavigationSplit::removeFromParent() {
@@ -1011,12 +1116,6 @@ void HybridNavigationSplit::updateScreens() {
       ? *_sidebarShown
       : (_preferredDisplayMode != SplitDisplayMode::DETAILONLY);
 
-  for (auto& screen : _screens) {
-    screen->setHidden(true);
-    if (screen->viewState()) {
-      renderer::detail::setInt(screen->viewState()->node, NODE_Z_INDEX, 0);
-    }
-  }
   _header.hide();
 
   if (width > 0 && height > 0 && !_screens.empty()) {
@@ -1038,6 +1137,12 @@ void HybridNavigationSplit::updateScreens() {
     }
     activeIndex = std::min(activeIndex, _screens.size() - 1);
     auto screen = _screens[activeIndex];
+    for (auto& candidate : _screens) {
+      candidate->setHidden(candidate != screen);
+      if (candidate->viewState()) {
+        renderer::detail::setInt(candidate->viewState()->node, NODE_Z_INDEX, 0);
+      }
+    }
     const bool headerShown = screen->getHeaderShown();
     const double headerHeight = headerShown ? topInset + chrome::kHeaderBarHeight : 0.0;
     const renderer::Frame contentRect{0, headerHeight, width, std::max(0.0, height - headerHeight)};
@@ -1051,6 +1156,13 @@ void HybridNavigationSplit::updateScreens() {
                      if (auto self = weak.lock()) self->emitPop(1.0);
                    },
                    true, true);
+  } else if (!_screens.empty()) {
+    for (auto& screen : _screens) {
+      screen->setHidden(true);
+      if (screen->viewState()) {
+        renderer::detail::setInt(screen->viewState()->node, NODE_Z_INDEX, 0);
+      }
+    }
   }
 
   if (collapsedChanged) {
@@ -1064,6 +1176,49 @@ void HybridNavigationSplit::updateScreens() {
     _displayMode = mode;
     _displayModeListeners->emit(_displayMode);
   }
+}
+
+bool HybridNavigationSplit::handleBackPress() {
+  if (_parent.expired() || _screens.empty()) return false;
+  auto self = std::dynamic_pointer_cast<renderer::HybridView>(shared());
+  if (isHiddenInTree(self)) return false;
+  // Screens 0 and 1 are the placeholder and the inspector; routes start at index 2.
+  const size_t routeCount = _screens.size() > 2 ? _screens.size() - 2 : 0;
+  if (routeCount == 0) return false;
+  auto& top = _screens.back();
+  if (callBackHandler(top->getOnAndroidBackPress())) return true;
+  if (routeCount > 1) {
+    emitPop(1.0);
+    return true;
+  }
+  if (_inspectorVisible) {
+    _inspectorVisible = false;
+    updateScreens();
+    _inspectorHiddenListeners->emit();
+    return true;
+  }
+  return false;
+}
+
+void initializeNavigationHostBridge() {
+  ::margelo::nitro::harmony_runtime::setBackPressHandler(routeBackPress);
+  static std::once_flag once;
+  std::call_once(once, []() {
+    ::margelo::nitro::harmony_runtime::addWindowMetricsListener([]() {
+      auto entries = backEntries();
+      for (auto& entry : entries) {
+        if (auto stack = entry.stack.lock()) {
+          stack->updateScreens();
+        } else if (auto split = entry.split.lock()) {
+          split->updateScreens();
+        }
+      }
+      auto tabs = tabTargets();
+      for (auto& weak : tabs) {
+        if (auto tab = weak.lock()) tab->updateScreens();
+      }
+    });
+  });
 }
 
 } // namespace margelo::nitro::navigation::harmony
