@@ -1066,12 +1066,17 @@ struct GetResult {
   std::string body;
 };
 
-GetResult getWithStatus(const std::string& url, const std::atomic<bool>* cancelled, std::chrono::milliseconds timeout) {
+GetResult requestWithStatus(const std::string& method, const std::string& url, const std::string& contentType,
+                            const std::string& body, const std::atomic<bool>* cancelled,
+                            std::chrono::milliseconds timeout) {
   if (timeout.count() <= 0) throw std::runtime_error("The request timeout must be positive.");
   const HttpRuntimeConfig config = loadHttpRuntimeConfig();
   const auto deadline = std::chrono::steady_clock::now() + timeout;
   auto isCancelled = [cancelled] { return cancelled != nullptr && cancelled->load(); };
   std::string current = url;
+  std::string currentMethod = method;
+  std::string currentContentType = contentType;
+  std::string currentBody = body;
   for (int redirects = 0; redirects <= 20; ++redirects) {
     if (isCancelled()) throw std::runtime_error("The request was cancelled.");
     const ParsedUrl parsed = parseUrl(current);
@@ -1084,7 +1089,8 @@ GetResult getWithStatus(const std::string& url, const std::atomic<bool>* cancell
       transport = acquireConnection(route.poolKey, cancelled, deadline, timeout, reused,
                                     [&](Transport& candidate) { connectTransport(candidate, parsed, route); });
       try {
-        std::string request = "GET " + formatRequestTarget(parsed, route) + " HTTP/1.1\r\n";
+        const bool sendsBody = currentMethod != "GET" || !currentBody.empty();
+        std::string request = currentMethod + " " + formatRequestTarget(parsed, route) + " HTTP/1.1\r\n";
         request += "Host: " + parsed.hostHeader + "\r\n";
         request += "Connection: keep-alive\r\n";
         if (route.useProxy && !route.tunnel) {
@@ -1093,9 +1099,14 @@ GetResult getWithStatus(const std::string& url, const std::atomic<bool>* cancell
         }
         request += "Accept: */*\r\n";
         request += "Accept-Encoding: gzip, deflate\r\n";
+        if (sendsBody) {
+          if (!currentContentType.empty()) request += "Content-Type: " + currentContentType + "\r\n";
+          request += "Content-Length: " + std::to_string(currentBody.size()) + "\r\n";
+        }
         const std::string cookies = cookieJar().cookieHeader(parsed.host, parsed.tls, parsed.target);
         if (!cookies.empty()) request += "Cookie: " + cookies + "\r\n";
         request += "\r\n";
+        if (sendsBody) request += currentBody;
         transport->writeAll(request);
         responseHead = transport->readHead();
         break;
@@ -1116,11 +1127,19 @@ GetResult getWithStatus(const std::string& url, const std::atomic<bool>* cancell
     const std::string location = headerValues(responseHead.headers, "location");
     if (isRedirectStatus(responseHead.status) && !location.empty()) {
       if (redirects >= 20) throw std::runtime_error("Too many redirects.");
+      // 303 always drops the body, and 301/302 HTTP clients conventionally turn a
+      // POST into a GET. 307/308 replay the method and body unchanged.
+      if (responseHead.status == 303 ||
+          ((responseHead.status == 301 || responseHead.status == 302) && currentMethod != "GET")) {
+        currentMethod = "GET";
+        currentBody.clear();
+        currentContentType.clear();
+      }
       current = resolveLocation(current, location);
       continue;
     }
 
-    std::string body;
+    std::string responseBody;
     bool reusable = false;
     {
       BodyReader reader(*transport, responseHead, false);
@@ -1129,12 +1148,12 @@ GetResult getWithStatus(const std::string& url, const std::atomic<bool>* cancell
         if (isCancelled()) throw std::runtime_error("The request was cancelled.");
         const size_t read = reader.read(buffer.data(), buffer.size());
         if (read == 0) break;
-        body.append(reinterpret_cast<const char*>(buffer.data()), read);
+        responseBody.append(reinterpret_cast<const char*>(buffer.data()), read);
       }
       reusable = reader.canReuseConnection() && responseAllowsKeepAlive(responseHead);
     }
     if (reusable) releaseConnection(std::move(transport));
-    return GetResult{responseHead.status, std::move(body)};
+    return GetResult{responseHead.status, std::move(responseBody)};
   }
   throw std::runtime_error("Too many redirects.");
 }
@@ -1143,7 +1162,7 @@ GetResult getWithStatus(const std::string& url, const std::atomic<bool>* cancell
 
 std::vector<uint8_t> downloadBytes(const std::string& url, const std::atomic<bool>* cancelled) {
   const HttpRuntimeConfig config = loadHttpRuntimeConfig();
-  GetResult result = getWithStatus(url, cancelled, config.requestTimeout);
+  GetResult result = requestWithStatus("GET", url, {}, {}, cancelled, config.requestTimeout);
   if (result.status < 200 || result.status >= 300) {
     throw std::runtime_error("Could not read FormData file (HTTP " + std::to_string(result.status) + "): " + url);
   }
@@ -1151,7 +1170,16 @@ std::vector<uint8_t> downloadBytes(const std::string& url, const std::atomic<boo
 }
 
 HttpResponse get(const std::string& url, const std::atomic<bool>* cancelled, std::chrono::milliseconds timeout) {
-  GetResult result = getWithStatus(url, cancelled, timeout);
+  GetResult result = requestWithStatus("GET", url, {}, {}, cancelled, timeout);
+  HttpResponse response;
+  response.status = result.status;
+  response.body = std::move(result.body);
+  return response;
+}
+
+HttpResponse post(const std::string& url, const std::string& contentType, const std::string& body,
+                  const std::atomic<bool>* cancelled, std::chrono::milliseconds timeout) {
+  GetResult result = requestWithStatus("POST", url, contentType, body, cancelled, timeout);
   HttpResponse response;
   response.status = result.status;
   response.body = std::move(result.body);

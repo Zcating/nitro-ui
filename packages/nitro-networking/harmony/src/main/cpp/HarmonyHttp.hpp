@@ -188,4 +188,10 @@ struct HttpResponse {
 // Redirects are followed; non-2xx statuses are returned instead of thrown.
 HttpResponse get(const std::string& url, const std::atomic<bool>* cancelled, std::chrono::milliseconds timeout);
 
+// Performs a synchronous POST with the given content type and body, sharing the
+// GET transport (keep-alive pool, proxy, cookies and timeout). Redirects are
+// followed; non-2xx statuses are returned instead of thrown.
+HttpResponse post(const std::string& url, const std::string& contentType, const std::string& body,
+                  const std::atomic<bool>* cancelled, std::chrono::milliseconds timeout);
+
 } // namespace margelo::nitro::networking::harmony::http
