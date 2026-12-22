@@ -295,9 +295,12 @@
       },
     },
   },
+  "overrides": {
+    "nitro-core": "catalog:",
+  },
   "catalog": {
-    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-core": "https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.0/nitro-core-1.0.0-alpha.0.tgz",
+    "nitrogen": "https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.0/nitrogen-1.0.0-alpha.0.tgz",
   },
   "packages": {
     "@babel/helper-string-parser": ["@babel/helper-string-parser@7.29.13", "", {}, "sha512-fWegr+WsEsiMVW4KUNdIIzzMTZSzNiqhy0//6+2MRi2d5NFNsL/AYwBQW8eBnRbTBVRnDVzjaJEUqKaCWjMMdQ=="],
@@ -574,7 +577,7 @@
 
     "napi-windows-process-start-time": ["napi-windows-process-start-time@0.1.0", "", { "os": "win32", "cpu": [ "x64", "arm64", ] }, "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw=="],
 
-    "nitro-core": ["nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8", "", {}, "sha512-9qahcBuzPx+yhhtL4whV798AQ3XtaI5aFUPGE59dNHIT6UDHxGb2jq1BhVNPIGP8wFKd724nIL8KW5fAmWb/jA=="],
+    "nitro-core": ["nitro-core@https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.0/nitro-core-1.0.0-alpha.0.tgz", {}, "sha512-TnEdlpJUncGiuTIuexslOlxT+YM5PBnKhch5c3q8Tfd5Rj2ZVoacFZbIkJFPSA6AzmOdgFlNsFd9gPTt78qVnQ=="],
 
     "nitro-ffigen": ["nitro-ffigen@workspace:packages/nitro-ffigen"],
 
@@ -618,7 +621,7 @@
 
     "nitro-ui-runtime": ["nitro-ui-runtime@workspace:packages/nitro-ui-runtime"],
 
-    "nitrogen": ["nitrogen@1.0.0-alpha.nightly.137.gd4793c40b8b8", "", { "dependencies": { "chalk": "^5.3.0", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "ts-morph": "^28.0.0", "yargs": "^18.1.0", "zod": "^4.4.3" }, "bin": { "nitrogen": "bin/nitrogen.js" } }, "sha512-U+/MugSAIfM55gzXCFyND9vb2c4FCOWROr/TlYEHE3Bt+55lXmxEFsmK/ohdGL3n7jiDrrWcR2gf7uf55C9eHw=="],
+    "nitrogen": ["nitrogen@https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.0/nitrogen-1.0.0-alpha.0.tgz", { "dependencies": { "chalk": "^5.3.0", "nitro-core": "1.0.0-alpha.0", "ts-morph": "^28.0.0", "yargs": "^18.1.0", "zod": "^4.4.3" }, "bin": "./bin/nitrogen.js" }, "sha512-lijIDf0Qyg2HNnuGtjhLGGsKc6h/gbVlvy4ROKR1D+qPEBpx5Z2u+W8Lv8ZAdKZmpyCj/x2d4gOl/3YV0K7o5w=="],
 
     "oniguruma-parser": ["oniguruma-parser@0.12.2", "", {}, "sha512-6HVa5oIrgMC6aA6WF6XyyqbhRPJrKR02L20+2+zpDtO5QAzGHAUGw5TKQvwi5vctNnRHkJYmjAhRVQF2EKdTQw=="],
 

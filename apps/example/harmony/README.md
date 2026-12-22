@@ -19,24 +19,11 @@ Prerequisites:
   locked with error 10106102).
 - Optional local signing material in the untracked `harmony/signing.local.json`; see
   [Signing](#signing).
-- A `node_modules` overlay from `Zcating/nitro` `feat/nitrogen-harmony` at `93bbc7e37`
-  (PR #3); `config/nitro-fork.json` records the checkout and the exact file list. From
-  the repository root run `bun install --frozen-lockfile --ignore-scripts`: the default
-  postinstall runs the published `nitrogen`, which predates the Harmony target and
-  removes the committed `packages/nitro-mmkv/nitrogen/generated/harmony` files (if that
-  happened, restore them with `git checkout -- packages/nitro-mmkv/nitrogen/generated`
-  or overlay the fork `nitrogen`). `nitro-ui harmony build` builds the host compilers
-  and `libhermes.so` itself. Then copy the fork's `packages/nitro-core/native/cpp` over
-  `node_modules/nitro-core/native/cpp`, and copy its JS version files
-  (`js/src/version.ts`, `js/lib/{module,commonjs}/version.js{,.map}`,
-  `js/lib/typescript/{module,commonjs}/version.d.ts{,.map}`) into
-  `node_modules/nitro-core` so the JS version matches the fork's native
-  `NITRO_VERSION` (`1.0.0-alpha.0`) and `NitroModules` does not log a version mismatch.
-  The fork checkout only contains `js/src/version.ts` (`js/lib` is generated); copy the
-  `js/lib` version files from a built fork checkout, or copy `js/src/version.ts` and
-  replace the published version string in the `node_modules/nitro-core/js/lib` version
-  files with the fork's value. The overlay is local and not committed; drop it once the
-  fork is published and the catalog pins are bumped.
+- Workspace dependencies installed with a plain `bun install`. The catalog pins
+  `nitro-core` and `nitrogen` to the `Zcating/nitro` `harmony-v1.0.0-alpha.0` release
+  tarballs, which include the HarmonyOS native headers and the matching JS version without
+  a `postinstall`, so `nitrogen/generated/harmony` stays in place. `nitro-ui harmony
+  build` builds the host compilers and `libhermes.so` itself.
 
 From `apps/example`, one command bundles the app, builds and packages the native runtime,
 resolves ohpm dependencies, assembles and signs the HAP, installs it, starts `EntryAbility`,

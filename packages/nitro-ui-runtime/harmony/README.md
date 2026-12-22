@@ -27,13 +27,13 @@ with `git submodule update --init --recursive`. The runtime build compiles MMKV 
 mbedTLS and libwebsockets for OHOS and generates `cacert_pem.cpp` from
 `third-party/nitro-fetch/cacert.pem`.
 
-The generated Harmony JSI sources and the `Compat.hpp` force-include need the `nitro-core`
-native headers and generated output from `Zcating/nitro` PR #3 (`feat/nitrogen-harmony` at
-`93bbc7e37`). The workspace catalog still pins `nitro-core` and `nitrogen` at nightly.137,
-which predates those changes; `config/nitro-fork.json` records the fork checkout and the
-exact `node_modules` overlay, including the fork's JS version files so the native
-`NITRO_VERSION` (`1.0.0-alpha.0`) matches the JS version and `NitroModules` does not warn.
-Bump both pins together once the fork is published and drop the overlay.
+The generated Harmony JSI sources and the `Compat.hpp` force-include use the `nitro-core`
+native headers and generated output from the `Zcating/nitro` fork. The workspace catalog
+in `package.json` pins `nitro-core` and `nitrogen` to the fork's `harmony-v1.0.0-alpha.0`
+release tarballs, and the tarball's JS version (`1.0.0-alpha.0`) matches the native
+`NITRO_VERSION`, so `NitroModules` does not warn. A plain `bun install` is enough: the
+tarballs have no `postinstall` and keep the committed `nitrogen/generated/harmony`
+files.
 
 `package-har.sh` creates `nitro-ui-ohos.har` from the built libraries, `har/index.ets`,
 `har/oh-package.json5`, and a minimal `module.json5`/`build-profile.json5`.
