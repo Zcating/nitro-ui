@@ -57,10 +57,11 @@ bun run nitro-ui harmony log --device <hdc-serial>
 The example HarmonyOS project runs the app through the Static Hermes runtime and ArkUI renderer; `apps/example/harmony/README.md` describes the standalone HAP build, signing, the `NITRO_UI_HARMONY` log marker and the bundle loading path.
 
 The workspace catalog pins `nitro-core` and `nitrogen` to the `Zcating/nitro`
-`harmony-v1.0.0-alpha.0` release tarballs, which include the HarmonyOS bindings and
-native headers; the root `overrides` entry maps `nitrogen`'s exact `nitro-core`
-dependency to the same catalog pin. A plain `bun install` keeps the committed
-`nitrogen/generated/harmony` files because the tarballs have no `postinstall`.
+`harmony-v1.0.0-alpha.1` release tarballs, which include the HarmonyOS bindings and
+native headers. The `nitrogen` tarball declares its `nitro-core` dependency as the
+same-release `nitro-core` tarball URL, so no root `overrides` entry is needed. A plain
+`bun install` keeps the committed `nitrogen/generated/harmony` files because the
+tarballs have no `postinstall`.
 `docs/harmony-coverage.md` tracks the implemented capabilities and known gaps.
 
 The Harmony CI workflow (`.github/workflows/harmony.yml`) runs the workspace typecheck and the bundler/renderer tests without the OpenHarmony SDK, signing material or a device.

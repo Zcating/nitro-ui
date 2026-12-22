@@ -20,7 +20,7 @@ Prerequisites:
 - Optional local signing material in the untracked `harmony/signing.local.json`; see
   [Signing](#signing).
 - Workspace dependencies installed with a plain `bun install`. The catalog pins
-  `nitro-core` and `nitrogen` to the `Zcating/nitro` `harmony-v1.0.0-alpha.0` release
+  `nitro-core` and `nitrogen` to the `Zcating/nitro` `harmony-v1.0.0-alpha.1` release
   tarballs, which include the HarmonyOS native headers and the matching JS version without
   a `postinstall`, so `nitrogen/generated/harmony` stays in place. `nitro-ui harmony
   build` builds the host compilers and `libhermes.so` itself.

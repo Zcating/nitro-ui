@@ -9,12 +9,9 @@
       "apps/example/Modules/*"
     ],
     "catalog": {
-      "nitro-core": "https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.0/nitro-core-1.0.0-alpha.0.tgz",
-      "nitrogen": "https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.0/nitrogen-1.0.0-alpha.0.tgz"
+      "nitro-core": "https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.1/nitro-core-1.0.0-alpha.1.tgz",
+      "nitrogen": "https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.1/nitrogen-1.0.0-alpha.1.tgz"
     }
-  },
-  "overrides": {
-    "nitro-core": "catalog:"
   },
   "scripts": {
     "postinstall": "bun run prepare-native && bun run build",

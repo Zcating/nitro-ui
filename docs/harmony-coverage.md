@@ -48,7 +48,7 @@ implementations. Screenshots captured on a real device are in
 | Dev overlays and dev mode | `packages/nitro-ui-dev/harmony/src/main/cpp/` (`HarmonyDevSupport`, `HarmonyDevServer`, `HarmonyDevBundle`), `packages/bundler/src/{dev,terminal}.ts`, `packages/nitro-ui-cli/src/start.ts` |
 | Runtime packaging | `packages/nitro-ui-runtime/harmony/{build-ohos.sh,package-har.sh,har/}`, `packages/nitro-ui-runtime/harmony/CMakeLists.txt` |
 | Example HAP, signing and CLI build | `packages/nitro-ui-cli/src/harmony.ts`, `packages/nitro-ui-cli/src/bundleApp.ts`, `packages/bundler/src/release.ts`, `apps/example/harmony/` |
-| Fork distribution and version alignment | `package.json` `workspaces.catalog` (Zcating/nitro `harmony-v1.0.0-alpha.0` release tarballs), `packages/nitro-ui-cli/src/harmonyTypesGuard.ts`, `packages/nitro-hermes/src/shermes-flags.txt` |
+| Fork distribution and version alignment | `package.json` `workspaces.catalog` (Zcating/nitro `harmony-v1.0.0-alpha.1` release tarballs), `packages/nitro-ui-cli/src/harmonyTypesGuard.ts`, `packages/nitro-hermes/src/shermes-flags.txt` |
 
 ## Capability checklist
 
@@ -164,7 +164,8 @@ and the section below were verified on 2026-12-21 after `8e813403`.
 | Sheet options | Open Sheet options; tap Close | Sheet opened at detent 0.6 with grabber, title, rounded top corners, and dimmed Home behind it; Close dismissed it. |
 | Tabs and Split | Switch to Split; tap River walk; Push its info; back; Show its details; Close; back; switch to Typography tab | Notes, Note, NoteInfo, and inspector Details rendered with split header/back; inspector closed with Close; Typography tab rendered headerless content below the status bar. |
 | Build and launch | From `apps/example`, `DEVECO_HOME=... NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils bun run nitro-ui harmony build --device 23EGL24523000052` | Exit code 0, hvigor `BUILD SUCCESSFUL`, `install bundle successfully`, `start ability successfully`; hilog contained `NITRO_UI_HARMONY: EntryAbility created`, `NITRO_UI_HARMONY: content loaded`, `JavaScript evaluated`, `window visible`, and `start finished`. Without the console global, evaluation failed with `ReferenceError: Property 'console' doesn't exist`. |
-| Version alignment (#42, 2026-12-21) | Fork JS version files in `nitro-core` (`1.0.0-alpha.0` on both sides); debug build with `--device` | Exit code 0; screenshot `item132/debug-home.jpeg` and layout `item132/debug-layout.json` show Home with rows `Images` and `Native List`, no warning overlay, and no `Nitro Modules version` line in `item132/debug-build.log`. Deliberate mismatch (`export const version = '1.0.0-alpha.0-mismatch'` in `node_modules/nitro-core/js/lib/module/version.js`), rebuilt debug HAP: `item132/mismatch-build.log` contains `The native Nitro Modules version is 1.0.0-alpha.0, but the JS version is 1.0.0-alpha.0-mismatch. Keep both versions in sync.` (hilog `NitroUI/Harmony`, W); the file was then restored. |
+| Version alignment (#42, 2026-12-21) | Fork JS version files in `nitro-core` (`1.0.0-alpha.0` on both sides); debug build with `--device` | Exit code 0; screenshot `item132/debug-home.jpeg` and layout `item132/debug-layout.json` show Home with rows `Images` and `Native List`, no warning overlay, and no `Nitro Modules version` line in `item132/debug-build.log`. Deliberate mismatch (`export const version = '1.0.0-alpha.0-mismatch'` in `node_modules/nitro-core/js/lib/module/version.js`), rebuilt debug HAP: `item132/mismatch-build.log` contains `The native Nitro Modules version is 1.0.0-alpha.0, but the JS version is 1.0.0-alpha.0-mismatch. Keep both versions in sync.` (hilog `NitroUI/Harmony`, W); the file was then restored. The fork version was later bumped to `1.0.0-alpha.1` in lane ⑯; this check needs to be rerun on `1.0.0-alpha.1`. |
+| Fork pin alpha.1 and drop overrides (item 147, lane ⑯, 2026-12-22) | Catalog tarballs moved to `Zcating/nitro` `harmony-v1.0.0-alpha.1` and the root `overrides` entry removed; `bun install`, `bun install --frozen-lockfile`, `bun run specs`, `bun run typecheck` | `bun install` installs `nitro-core` and `nitrogen` `1.0.0-alpha.1`, leaves one `nitro-core` resolution in `bun.lock` and no `node_modules/nitrogen/node_modules`; `--frozen-lockfile` exits 0; `bun run specs` leaves `packages/*/nitrogen/generated/harmony/**` unchanged; typecheck, `packages/bundler/test` (58 pass) and `packages/nitro-ui-renderer` (6 pass) pass. |
 | Release build (#43, 2026-12-21) | `DEVECO_HOME=... NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils bun run nitro-ui harmony build --release --device 23EGL24523000052` | Exit code 0, hvigor `BUILD SUCCESSFUL`, `Built ... entry-default-signed.hap (signed)`, `install bundle successfully`, `start ability successfully`; hilog `item132/release-build.log` has `NITRO_UI_HARMONY: EntryAbility created`, `content loaded`, `NitroUI: starting runtime`; screenshot `item132/release-home.jpeg` and layout `item132/release-layout.json` show Home with `Images` rows and tab bar, no warning overlay. Native `NitroUI/Harmony` INFO lines are absent in the release run. |
 | Dev mode check rerun (aligned version, 2026-12-21) | `DEVECO_HOME=... NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils packages/nitro-ui-cli/harmony/scripts/dev-mode-device-check.sh --device 23EGL24523000052 --bundle com.actions.utils --port 18082` | Exit 0, `OVERALL: PASS` with all 10 steps PASS; `dev-mode-check/hilog-first.txt` and `hilog-second.txt` have no `Nitro Modules version` line and `layout-app-first.json` has no `Console Warning` sheet; `dev: app bundle loaded ... (cached=0)` and `(cached=1)` present. |
 | Networking | With `ohos.permission.INTERNET` declared, open Images and scroll to Remote image; test a reachable HTTPS PNG | The reachable PNG URL returned HTTP 200 with 15444 bytes and rendered in the Remote PNG card. The bundled `raw.githubusercontent.com` URL failed on the test network: DNS resolved, one TCP address timed out, another connected and its TLS handshake got `ECONNRESET`. Without the permission the app logged `MUSL: internet is not allowed` and no connection was made. |
@@ -437,16 +438,17 @@ Remaining gaps:
     installs, starts and prints filtered hilog lines; `nitro-ui harmony prepare` wires
     the template runtime dependency.
 11. The workspace catalog (`package.json` / `bun.lock`) pins `nitro-core` and
-    `nitrogen` at the `Zcating/nitro` release tarballs for `harmony-v1.0.0-alpha.0` (tag
-    `e5868b4c6`). Both packages are `1.0.0-alpha.0`, so the JS version matches the native
+    `nitrogen` at the `Zcating/nitro` release tarballs for `harmony-v1.0.0-alpha.1`.
+    Both packages are `1.0.0-alpha.1`, so the JS version matches the native
     `NITRO_VERSION` and `NitroModules` does not warn; a deliberate JS mismatch still logs
-    the warning on device (verified 2026-12-21), and in dev mode the dev client's console
-    hook shows it as a `Console Warning` sheet. The root `overrides` entry maps
-    `nitrogen`'s exact `nitro-core` dependency to the same catalog pin because
-    `1.0.0-alpha.0` is not published on npm. The tarballs contain the fork's `native/cpp`
-    headers (including `Compat.hpp`) and run no `postinstall`, so a plain `bun install`
-    keeps the committed `nitrogen/generated/harmony` files. Run `bun run specs` after
-    catalog changes and keep regeneration diff-free.
+    the warning on device (verified 2026-12-21 on `1.0.0-alpha.0`), and in dev mode the
+    dev client's console hook shows it as a `Console Warning` sheet. The `nitrogen`
+    tarball declares its `nitro-core` dependency as the same-release `nitro-core` tarball
+    URL, so the workspace needs no root `overrides` entry and `bun.lock` resolves
+    `nitro-core` once. The tarballs contain the fork's `native/cpp` headers (including
+    `Compat.hpp`) and run no `postinstall`, so a plain `bun install` keeps the committed
+    `nitrogen/generated/harmony` files. Run `bun run specs` after catalog changes and keep
+    regeneration diff-free.
 12. Device launch is verified: `nitro-ui harmony build --device 23EGL24523000052` builds,
     signs, installs and starts the HAP, and hilog contains the `NITRO_UI_HARMONY` markers
     plus `JavaScript evaluated` and `start finished`. Hermes has no console global, so the

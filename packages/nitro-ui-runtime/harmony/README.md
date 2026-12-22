@@ -29,8 +29,8 @@ mbedTLS and libwebsockets for OHOS and generates `cacert_pem.cpp` from
 
 The generated Harmony JSI sources and the `Compat.hpp` force-include use the `nitro-core`
 native headers and generated output from the `Zcating/nitro` fork. The workspace catalog
-in `package.json` pins `nitro-core` and `nitrogen` to the fork's `harmony-v1.0.0-alpha.0`
-release tarballs, and the tarball's JS version (`1.0.0-alpha.0`) matches the native
+in `package.json` pins `nitro-core` and `nitrogen` to the fork's `harmony-v1.0.0-alpha.1`
+release tarballs, and the tarball's JS version (`1.0.0-alpha.1`) matches the native
 `NITRO_VERSION`, so `NitroModules` does not warn. A plain `bun install` is enough: the
 tarballs have no `postinstall` and keep the committed `nitrogen/generated/harmony`
 files.
