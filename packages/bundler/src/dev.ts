@@ -11,6 +11,7 @@ import { reactCompiler } from './reactCompiler'
 import { devServerPort } from './config'
 import type { BuildError, Connected, DevMenuCommand, Update } from './protocol'
 import { startTerminal } from './terminal'
+import type { IOSProject } from './ios/build'
 import { refreshPlugin } from './refreshPlugin'
 import { basename, dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -24,7 +25,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     'ios-project': { type: 'string' }, 'ios-scheme': { type: 'string' }, 'react-compiler': { type: 'string' },
-    root: { type: 'string' }, plugins: { type: 'string' },
+    root: { type: 'string' }, plugins: { type: 'string' }, platform: { type: 'string' },
   },
 })
 const [entry] = positionals
@@ -33,7 +34,12 @@ const iosScheme = values['ios-scheme']
 const reactCompilerSetting = values['react-compiler']
 const root = values.root
 const pluginsSetting = values.plugins
-if (entry === undefined || iosProject === undefined || iosScheme === undefined || reactCompilerSetting === undefined || root === undefined || pluginsSetting === undefined) {
+const platform = values.platform
+if (platform !== undefined && platform !== 'ios' && platform !== 'android' && platform !== 'harmony') {
+  throw new Error('--platform must be ios, android or harmony.')
+}
+if (entry === undefined || reactCompilerSetting === undefined || root === undefined || pluginsSetting === undefined ||
+    (platform !== 'harmony' && (iosProject === undefined || iosScheme === undefined))) {
   throw new Error('Start the dev server with nitro-ui start.')
 }
 const compiler = reactCompilerSetting === 'true' ? [reactCompiler()] : []
@@ -154,7 +160,7 @@ function platformBundle(platform: BundlePlatform) {
 
 function requestPlatform(url: URL) {
   const platform = url.searchParams.get('platform')
-  if (platform === 'ios' || platform === 'android') return platform
+  if (platform === 'ios' || platform === 'android' || platform === 'harmony') return platform
   return undefined
 }
 
@@ -183,7 +189,7 @@ const server = serve<Client>({
 
     if (url.pathname === '/hmr') {
       const platform = requestPlatform(url)
-      if (platform === undefined) return new Response('Expected ?platform=ios or ?platform=android', { status: 400 })
+      if (platform === undefined) return new Response('Expected ?platform=ios, ?platform=android or ?platform=harmony', { status: 400 })
       const bundle = platformBundle(platform)
       const engine = await bundle.engine
       const id = crypto.randomUUID()
@@ -210,7 +216,7 @@ const server = serve<Client>({
     }
     if (url.pathname === '/app.js') {
       const platform = requestPlatform(url)
-      if (platform === undefined) return new Response('Expected ?platform=ios or ?platform=android', { status: 400 })
+      if (platform === undefined) return new Response('Expected ?platform=ios, ?platform=android or ?platform=harmony', { status: 400 })
       const bundle = platformBundle(platform)
       const engine = await bundle.engine
       // A failed hot update keeps the last good bundle, so build again to report the error.
@@ -277,7 +283,11 @@ function reload() {
   for (const bundle of bundles.values()) broadcast(bundle, fullReload)
 }
 
-startTerminal(entry, { project: iosProject, scheme: iosScheme }, {
+let ios: IOSProject | undefined
+if (iosProject !== undefined && iosScheme !== undefined) {
+  ios = { project: iosProject, scheme: iosScheme }
+}
+startTerminal(entry, ios, {
   reload,
   toggleDevMenu() {
     const command: DevMenuCommand = { type: 'ToggleDevMenu' }

@@ -1,0 +1,53 @@
+name: HarmonyOS checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harmony-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUN_VERSION: 1.4.4
+
+jobs:
+  workspace:
+    name: HarmonyOS checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run typecheck
+      - id: compilers
+        name: Read the Hermes compiler version
+        run: echo "version=$(bun -e "import { compilerVersion } from './scripts/hermesCompilers.ts'; console.log(await compilerVersion())")" >> "$GITHUB_OUTPUT"
+      - id: restore
+        name: Restore the Hermes compiler
+        uses: actions/cache/restore@v6
+        with:
+          path: packages/nitro-hermes/compilers/linux-x64/bin
+          key: hermes-compilers-linux-x64-${{ steps.compilers.outputs.version }}
+      - name: Prepare the Hermes compiler
+        run: bun run --cwd packages/nitro-hermes build
+      - name: Save the Hermes compiler
+        if: steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: packages/nitro-hermes/compilers/linux-x64/bin
+          key: hermes-compilers-linux-x64-${{ steps.compilers.outputs.version }}
+      - name: Test bundler
+        run: bun test packages/bundler/test
+      - name: Test renderer
+        working-directory: packages/nitro-ui-renderer
+        run: bun test

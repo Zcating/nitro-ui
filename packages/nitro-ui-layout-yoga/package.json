@@ -6,6 +6,7 @@
     "nitro-ui-layout": "workspace:*"
   },
   "files": [
+    "harmony",
     "CMakeLists.txt",
     "Package.swift",
     "Sources",

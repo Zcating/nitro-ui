@@ -9,8 +9,8 @@
       "apps/example/Modules/*"
     ],
     "catalog": {
-      "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-      "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8"
+      "nitro-core": "https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.1/nitro-core-1.0.0-alpha.1.tgz",
+      "nitrogen": "https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.1/nitrogen-1.0.0-alpha.1.tgz"
     }
   },
   "scripts": {

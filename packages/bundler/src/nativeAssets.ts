@@ -6,7 +6,7 @@ import type { Plugin } from 'rolldown'
 import type { ImageAsset } from './ImageAsset'
 import type { NativeAsset } from './NativeAsset'
 import { isImageAsset, readImageAsset } from './readImageAsset'
-import { writeAndroidAssets, writeAssetCatalog } from './writeAssets'
+import { writeAndroidAssets, writeAssetCatalog, writeHarmonyAssets } from './writeAssets'
 
 /** Assets the dev server sends to the app instead of packaging them. */
 export interface DevServerAssets {
@@ -17,11 +17,12 @@ export interface DevServerAssets {
 /** Packages the images and fonts retained in the JavaScript bundle, or sends them from a dev server. */
 export function nativeAssets(
   entry: string,
-  options: { assetCatalog?: string; androidAssetsDirectory?: string; devServer?: DevServerAssets },
+  options: { assetCatalog?: string; androidAssetsDirectory?: string; harmonyAssetsDirectory?: string; devServer?: DevServerAssets },
 ): Plugin {
-  const { assetCatalog, androidAssetsDirectory, devServer } = options
-  if (assetCatalog !== undefined && androidAssetsDirectory !== undefined) {
-    throw new Error('Select one native asset output: --asset-catalog or --android-assets-dir.')
+  const { assetCatalog, androidAssetsDirectory, harmonyAssetsDirectory, devServer } = options
+  const outputCount = [assetCatalog, androidAssetsDirectory, harmonyAssetsDirectory].filter(value => value !== undefined).length
+  if (outputCount > 1) {
+    throw new Error('Select one native asset output: --asset-catalog, --android-assets-dir or --harmony-assets-dir.')
   }
   const assets = new Map<string, NativeAsset>()
   const prefix = '\0nitro-asset:'
@@ -121,9 +122,14 @@ export { default } from ${serializedModuleId};
         return
       }
 
+      if (harmonyAssetsDirectory !== undefined) {
+        await writeHarmonyAssets(harmonyAssetsDirectory, includedAssets)
+        return
+      }
+
       if (assetCatalog === undefined) {
         if (includedAssets.size > 0) {
-          this.error('Image and font imports require --asset-catalog or --android-assets-dir. Rebuild the app to package its native assets.')
+          this.error('Image and font imports require --asset-catalog, --android-assets-dir or --harmony-assets-dir. Rebuild the app to package its native assets.')
         }
         return
       }

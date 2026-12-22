@@ -8,3 +8,14 @@ android/.kotlin/
 android/local.properties
 android/**/build/
 android/**/.cxx/
+harmony/.hvigor/
+harmony/oh_modules/
+harmony/entry/oh_modules/
+harmony/entry/build/
+harmony/build/
+harmony/libs/
+harmony/signing.local.json
+harmony/AppScope/app.json5.bak
+harmony/build-profile.json5.bak
+harmony/entry/src/main/resources/rawfile/nitro-ui-harmony.js
+harmony/entry/src/main/resources/rawfile/nitro-assets/

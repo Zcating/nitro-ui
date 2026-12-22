@@ -1,0 +1,15 @@
+[
+  {
+    "name": "default",
+    "type": "HarmonyOS",
+    "material": {
+      "certpath": "/path/to/debug.cer",
+      "keyAlias": "debugKey",
+      "keyPassword": "<DevEco-encrypted password>",
+      "profile": "/path/to/debug.p7b",
+      "signAlg": "SHA256withECDSA",
+      "storeFile": "/path/to/debug.p12",
+      "storePassword": "<DevEco-encrypted password>"
+    }
+  }
+]

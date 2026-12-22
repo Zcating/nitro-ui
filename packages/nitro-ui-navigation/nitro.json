@@ -9,5 +9,6 @@
     "namespace": ["navigation"],
     "cxxLibName": "NitroUINavigation"
   },
+  "harmony": { "harmonyModuleName": "NitroUINavigation" },
   "ignorePaths": ["**/.build", "**/.swiftpm"]
 }

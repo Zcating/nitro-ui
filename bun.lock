@@ -15,13 +15,13 @@
     "apps/example": {
       "name": "nitro-ui-example",
       "dependencies": {
-        "react": "^19.3.0",
-        "nitro-ui-core": "workspace:*",
         "nitro-mmkv": "workspace:*",
-        "nitro-ui-navigation": "workspace:*",
         "nitro-networking": "workspace:*",
+        "nitro-ui-core": "workspace:*",
+        "nitro-ui-navigation": "workspace:*",
         "nitro-ui-renderer": "workspace:*",
         "nitro-ui-runtime": "workspace:*",
+        "react": "^19.3.0",
       },
       "devDependencies": {
         "@types/bun": "^1.4.2",
@@ -32,20 +32,32 @@
         "nitro-ui-layout-yoga": "workspace:*",
       },
     },
+    "apps/harmony-spike": {
+      "name": "nitro-ui-harmony-spike",
+      "dependencies": {
+        "react": "19.3.0",
+        "react-reconciler": "0.34.0",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.2",
+        "@types/react": "19.3.0",
+        "@types/react-reconciler": "0.34.1",
+      },
+    },
     "packages/bundler": {
       "name": "nitro-ui-bundler",
       "version": "0.3.0",
       "dependencies": {
         "@vitejs/plugin-react": "6.3.0",
         "launch-editor": "^2.14.1",
-        "oxc-transform-react": "0.156.0",
-        "oxc-walker": "^1.1.1",
-        "nitro-ui-core": "workspace:*",
-        "nitro-ui-dev": "workspace:*",
         "nitro-hermes": "workspace:*",
         "nitro-networking": "workspace:*",
+        "nitro-ui-core": "workspace:*",
+        "nitro-ui-dev": "workspace:*",
         "nitro-ui-renderer": "workspace:*",
         "nitro-ui-runtime": "workspace:*",
+        "oxc-transform-react": "0.156.0",
+        "oxc-walker": "^1.1.1",
         "react-refresh": "^0.19.0",
         "rolldown": "1.3.4",
         "shiki": "^4.4.3",
@@ -56,8 +68,8 @@
         "@types/node": "^22.20.3",
         "@types/react": "19.3.0",
         "@types/react-refresh": "^0.14.7",
-        "react": "19.3.0",
         "nitro-ui-renderer": "workspace:*",
+        "react": "19.3.0",
       },
     },
     "packages/create-nitro-ui": {
@@ -80,53 +92,6 @@
         "react": "19.3.0",
       },
     },
-    "packages/nitro-ui-cli": {
-      "name": "nitro-ui-cli",
-      "version": "0.3.0",
-      "bin": {
-        "nitro-ui": "./src/bin.js",
-      },
-      "dependencies": {
-        "nitro-core": "catalog:",
-        "nitrogen": "catalog:",
-        "nitro-ui-bundler": "workspace:*",
-        "nitro-ui-core": "workspace:*",
-        "nitro-ui-dev": "workspace:*",
-        "nitro-ui-harness": "workspace:*",
-        "nitro-hermes": "workspace:*",
-        "nitro-ui-layout": "workspace:*",
-        "nitro-ui-layout-starlight": "workspace:*",
-        "nitro-ui-navigation": "workspace:*",
-        "nitro-networking": "workspace:*",
-        "nitro-ui-renderer": "workspace:*",
-        "nitro-ui-runtime": "workspace:*",
-        "zod": "4.6.7",
-      },
-      "devDependencies": {
-        "@types/bun": "^1.4.2",
-      },
-    },
-    "packages/nitro-ui-core": {
-      "name": "nitro-ui-core",
-      "version": "0.3.0",
-      "dependencies": {
-        "nitro-core": "catalog:",
-      },
-      "devDependencies": {
-        "nitrogen": "catalog:",
-      },
-    },
-    "packages/nitro-ui-dev": {
-      "name": "nitro-ui-dev",
-      "version": "0.3.0",
-      "dependencies": {
-        "nitro-core": "catalog:",
-      },
-      "devDependencies": {
-        "nitrogen": "catalog:",
-        "nitro-ui-runtime": "workspace:*",
-      },
-    },
     "packages/nitro-ffigen": {
       "name": "nitro-ffigen",
       "version": "0.3.0",
@@ -136,39 +101,6 @@
       },
       "devDependencies": {
         "@types/bun": "^1.4.2",
-      },
-    },
-    "packages/nitro-ui-glass": {
-      "name": "nitro-ui-glass",
-      "version": "0.3.0",
-      "dependencies": {
-        "nitro-core": "catalog:",
-        "react": "19.3.0",
-        "nitro-ui-renderer": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/react": "19.3.0",
-        "nitrogen": "catalog:",
-      },
-    },
-    "packages/nitro-ui-harness": {
-      "name": "nitro-ui-harness",
-      "version": "0.3.0",
-      "dependencies": {
-        "react": "19.3.0",
-        "nitro-ui-bundler": "workspace:*",
-        "nitro-ui-core": "workspace:*",
-        "nitro-ui-dev": "workspace:*",
-        "nitro-networking": "workspace:*",
-        "nitro-ui-renderer": "workspace:*",
-        "nitro-ui-runtime": "workspace:*",
-        "rolldown": "1.3.4",
-        "zod": "4.6.7",
-      },
-      "devDependencies": {
-        "@types/bun": "^1.4.2",
-        "@types/node": "^22.20.3",
-        "@types/react": "19.3.0",
       },
     },
     "packages/nitro-hermes": {
@@ -195,6 +127,108 @@
       "name": "nitro-hermes-windows64",
       "version": "0.0.0",
     },
+    "packages/nitro-mmkv": {
+      "name": "nitro-mmkv",
+      "version": "0.3.0",
+      "dependencies": {
+        "nitro-core": "catalog:",
+      },
+      "devDependencies": {
+        "nitrogen": "catalog:",
+      },
+    },
+    "packages/nitro-networking": {
+      "name": "nitro-networking",
+      "version": "0.3.0",
+      "dependencies": {
+        "event-target-shim": "5.0.1",
+        "nitro-core": "catalog:",
+        "web-streams-polyfill": "4.2.0",
+      },
+      "devDependencies": {
+        "nitrogen": "catalog:",
+      },
+    },
+    "packages/nitro-ui-cli": {
+      "name": "nitro-ui-cli",
+      "version": "0.3.0",
+      "bin": {
+        "nitro-ui": "./src/bin.js",
+      },
+      "dependencies": {
+        "nitro-core": "catalog:",
+        "nitro-hermes": "workspace:*",
+        "nitro-networking": "workspace:*",
+        "nitro-ui-bundler": "workspace:*",
+        "nitro-ui-core": "workspace:*",
+        "nitro-ui-dev": "workspace:*",
+        "nitro-ui-harness": "workspace:*",
+        "nitro-ui-layout": "workspace:*",
+        "nitro-ui-layout-starlight": "workspace:*",
+        "nitro-ui-navigation": "workspace:*",
+        "nitro-ui-renderer": "workspace:*",
+        "nitro-ui-runtime": "workspace:*",
+        "nitrogen": "catalog:",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.2",
+      },
+    },
+    "packages/nitro-ui-core": {
+      "name": "nitro-ui-core",
+      "version": "0.3.0",
+      "dependencies": {
+        "nitro-core": "catalog:",
+      },
+      "devDependencies": {
+        "nitrogen": "catalog:",
+      },
+    },
+    "packages/nitro-ui-dev": {
+      "name": "nitro-ui-dev",
+      "version": "0.3.0",
+      "dependencies": {
+        "nitro-core": "catalog:",
+      },
+      "devDependencies": {
+        "nitro-ui-runtime": "workspace:*",
+        "nitrogen": "catalog:",
+      },
+    },
+    "packages/nitro-ui-glass": {
+      "name": "nitro-ui-glass",
+      "version": "0.3.0",
+      "dependencies": {
+        "nitro-core": "catalog:",
+        "nitro-ui-renderer": "workspace:*",
+        "react": "19.3.0",
+      },
+      "devDependencies": {
+        "@types/react": "19.3.0",
+        "nitrogen": "catalog:",
+      },
+    },
+    "packages/nitro-ui-harness": {
+      "name": "nitro-ui-harness",
+      "version": "0.3.0",
+      "dependencies": {
+        "nitro-networking": "workspace:*",
+        "nitro-ui-bundler": "workspace:*",
+        "nitro-ui-core": "workspace:*",
+        "nitro-ui-dev": "workspace:*",
+        "nitro-ui-renderer": "workspace:*",
+        "nitro-ui-runtime": "workspace:*",
+        "react": "19.3.0",
+        "rolldown": "1.3.4",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.2",
+        "@types/node": "^22.20.3",
+        "@types/react": "19.3.0",
+      },
+    },
     "packages/nitro-ui-layout": {
       "name": "nitro-ui-layout",
       "version": "0.3.0",
@@ -218,16 +252,6 @@
         "nitro-ui-layout": "workspace:*",
       },
     },
-    "packages/nitro-mmkv": {
-      "name": "nitro-mmkv",
-      "version": "0.3.0",
-      "dependencies": {
-        "nitro-core": "catalog:",
-      },
-      "devDependencies": {
-        "nitrogen": "catalog:",
-      },
-    },
     "packages/nitro-ui-navigation": {
       "name": "nitro-ui-navigation",
       "version": "0.3.0",
@@ -235,25 +259,13 @@
         "@react-navigation/core": "7.24.0",
         "@react-navigation/routers": "7.6.5",
         "nitro-core": "catalog:",
-        "react": "19.3.0",
         "nitro-ui-renderer": "workspace:*",
+        "react": "19.3.0",
         "sf-symbols-typescript": "2.2.0",
       },
       "devDependencies": {
         "@types/react": "19.3.0",
-        "nitrogen": "catalog:",
         "nitro-ui-runtime": "workspace:*",
-      },
-    },
-    "packages/nitro-networking": {
-      "name": "nitro-networking",
-      "version": "0.3.0",
-      "dependencies": {
-        "event-target-shim": "5.0.1",
-        "nitro-core": "catalog:",
-        "web-streams-polyfill": "4.2.0",
-      },
-      "devDependencies": {
         "nitrogen": "catalog:",
       },
     },
@@ -263,9 +275,9 @@
       "dependencies": {
         "@types/react-reconciler": "0.34.1",
         "nitro-core": "catalog:",
-        "react": "19.3.0",
         "nitro-ui-layout": "workspace:*",
         "nitro-ui-runtime": "workspace:*",
+        "react": "19.3.0",
         "react-reconciler": "0.34.0",
       },
       "devDependencies": {
@@ -278,14 +290,14 @@
       "version": "0.3.0",
       "dependencies": {
         "nitro-core": "catalog:",
-        "nitro-ui-core": "workspace:*",
         "nitro-networking": "workspace:*",
+        "nitro-ui-core": "workspace:*",
       },
     },
   },
   "catalog": {
-    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-core": "https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.1/nitro-core-1.0.0-alpha.1.tgz",
+    "nitrogen": "https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.1/nitrogen-1.0.0-alpha.1.tgz",
   },
   "packages": {
     "@babel/helper-string-parser": ["@babel/helper-string-parser@7.29.13", "", {}, "sha512-fWegr+WsEsiMVW4KUNdIIzzMTZSzNiqhy0//6+2MRi2d5NFNsL/AYwBQW8eBnRbTBVRnDVzjaJEUqKaCWjMMdQ=="],
@@ -562,9 +574,51 @@
 
     "napi-windows-process-start-time": ["napi-windows-process-start-time@0.1.0", "", { "os": "win32", "cpu": [ "x64", "arm64", ] }, "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw=="],
 
-    "nitro-core": ["nitro-core@1.0.0-alpha.nightly.137.gd4793c40b8b8", "", {}, "sha512-9qahcBuzPx+yhhtL4whV798AQ3XtaI5aFUPGE59dNHIT6UDHxGb2jq1BhVNPIGP8wFKd724nIL8KW5fAmWb/jA=="],
+    "nitro-core": ["nitro-core@https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.1/nitro-core-1.0.0-alpha.1.tgz", {}, "sha512-TGi/9/C33L7QBHqKdV/qeN0CaRlrcuFPYCkDz466mveEkr+c5hlO5JSTyOZTQ5Oj+9xEgmXwf1r3MdhSnC6GYg=="],
 
-    "nitrogen": ["nitrogen@1.0.0-alpha.nightly.137.gd4793c40b8b8", "", { "dependencies": { "chalk": "^5.3.0", "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8", "ts-morph": "^28.0.0", "yargs": "^18.1.0", "zod": "^4.4.3" }, "bin": { "nitrogen": "bin/nitrogen.js" } }, "sha512-U+/MugSAIfM55gzXCFyND9vb2c4FCOWROr/TlYEHE3Bt+55lXmxEFsmK/ohdGL3n7jiDrrWcR2gf7uf55C9eHw=="],
+    "nitro-ffigen": ["nitro-ffigen@workspace:packages/nitro-ffigen"],
+
+    "nitro-hermes": ["nitro-hermes@workspace:packages/nitro-hermes"],
+
+    "nitro-hermes-darwin-arm64": ["nitro-hermes-darwin-arm64@workspace:packages/nitro-hermes/compilers/darwin-arm64"],
+
+    "nitro-hermes-linux-x64": ["nitro-hermes-linux-x64@workspace:packages/nitro-hermes/compilers/linux-x64"],
+
+    "nitro-hermes-windows64": ["nitro-hermes-windows64@workspace:packages/nitro-hermes/compilers/win32-x64"],
+
+    "nitro-mmkv": ["nitro-mmkv@workspace:packages/nitro-mmkv"],
+
+    "nitro-networking": ["nitro-networking@workspace:packages/nitro-networking"],
+
+    "nitro-ui-bundler": ["nitro-ui-bundler@workspace:packages/bundler"],
+
+    "nitro-ui-cli": ["nitro-ui-cli@workspace:packages/nitro-ui-cli"],
+
+    "nitro-ui-core": ["nitro-ui-core@workspace:packages/nitro-ui-core"],
+
+    "nitro-ui-dev": ["nitro-ui-dev@workspace:packages/nitro-ui-dev"],
+
+    "nitro-ui-example": ["nitro-ui-example@workspace:apps/example"],
+
+    "nitro-ui-glass": ["nitro-ui-glass@workspace:packages/nitro-ui-glass"],
+
+    "nitro-ui-harmony-spike": ["nitro-ui-harmony-spike@workspace:apps/harmony-spike"],
+
+    "nitro-ui-harness": ["nitro-ui-harness@workspace:packages/nitro-ui-harness"],
+
+    "nitro-ui-layout": ["nitro-ui-layout@workspace:packages/nitro-ui-layout"],
+
+    "nitro-ui-layout-starlight": ["nitro-ui-layout-starlight@workspace:packages/nitro-ui-layout-starlight"],
+
+    "nitro-ui-layout-yoga": ["nitro-ui-layout-yoga@workspace:packages/nitro-ui-layout-yoga"],
+
+    "nitro-ui-navigation": ["nitro-ui-navigation@workspace:packages/nitro-ui-navigation"],
+
+    "nitro-ui-renderer": ["nitro-ui-renderer@workspace:packages/nitro-ui-renderer"],
+
+    "nitro-ui-runtime": ["nitro-ui-runtime@workspace:packages/nitro-ui-runtime"],
+
+    "nitrogen": ["nitrogen@https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.1/nitrogen-1.0.0-alpha.1.tgz", { "dependencies": { "chalk": "^5.3.0", "nitro-core": "https://github.com/Zcating/nitro/releases/download/harmony-v1.0.0-alpha.1/nitro-core-1.0.0-alpha.1.tgz", "ts-morph": "^28.0.0", "yargs": "^18.1.0", "zod": "^4.4.3" }, "bin": "./bin/nitrogen.js" }, "sha512-3f4E70hIlsqABtLt8IqE5ODTiVaHq5C20oHNM8DB8F2aQK1+Ue8Eg4D0keBbCc0VTwbBJNuRnHBQS6t1COjK6g=="],
 
     "oniguruma-parser": ["oniguruma-parser@0.12.2", "", {}, "sha512-6HVa5oIrgMC6aA6WF6XyyqbhRPJrKR02L20+2+zpDtO5QAzGHAUGw5TKQvwi5vctNnRHkJYmjAhRVQF2EKdTQw=="],
 
@@ -587,46 +641,6 @@
     "react": ["react@19.3.0", "", {}, "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="],
 
     "react-is": ["react-is@19.3.1", "", {}, "sha512-RRieF6IyxQBkcK6pP8xOHprLTPW6QjRkbGdImtqNme+/hYVwCZkLQLdlZGOhUqXwkS9IEynaGvPJtv6XB/cz0Q=="],
-
-    "nitro-ui-bundler": ["nitro-ui-bundler@workspace:packages/bundler"],
-
-    "nitro-ui-cli": ["nitro-ui-cli@workspace:packages/nitro-ui-cli"],
-
-    "nitro-ui-core": ["nitro-ui-core@workspace:packages/nitro-ui-core"],
-
-    "nitro-ui-dev": ["nitro-ui-dev@workspace:packages/nitro-ui-dev"],
-
-    "nitro-ui-example": ["nitro-ui-example@workspace:apps/example"],
-
-    "nitro-ffigen": ["nitro-ffigen@workspace:packages/nitro-ffigen"],
-
-    "nitro-ui-glass": ["nitro-ui-glass@workspace:packages/nitro-ui-glass"],
-
-    "nitro-ui-harness": ["nitro-ui-harness@workspace:packages/nitro-ui-harness"],
-
-    "nitro-hermes": ["nitro-hermes@workspace:packages/nitro-hermes"],
-
-    "nitro-hermes-darwin-arm64": ["nitro-hermes-darwin-arm64@workspace:packages/nitro-hermes/compilers/darwin-arm64"],
-
-    "nitro-hermes-linux-x64": ["nitro-hermes-linux-x64@workspace:packages/nitro-hermes/compilers/linux-x64"],
-
-    "nitro-hermes-windows64": ["nitro-hermes-windows64@workspace:packages/nitro-hermes/compilers/win32-x64"],
-
-    "nitro-ui-layout": ["nitro-ui-layout@workspace:packages/nitro-ui-layout"],
-
-    "nitro-ui-layout-starlight": ["nitro-ui-layout-starlight@workspace:packages/nitro-ui-layout-starlight"],
-
-    "nitro-ui-layout-yoga": ["nitro-ui-layout-yoga@workspace:packages/nitro-ui-layout-yoga"],
-
-    "nitro-mmkv": ["nitro-mmkv@workspace:packages/nitro-mmkv"],
-
-    "nitro-ui-navigation": ["nitro-ui-navigation@workspace:packages/nitro-ui-navigation"],
-
-    "nitro-networking": ["nitro-networking@workspace:packages/nitro-networking"],
-
-    "nitro-ui-renderer": ["nitro-ui-renderer@workspace:packages/nitro-ui-renderer"],
-
-    "nitro-ui-runtime": ["nitro-ui-runtime@workspace:packages/nitro-ui-runtime"],
 
     "react-reconciler": ["react-reconciler@0.34.0", "", { "dependencies": { "scheduler": "^0.28.0" }, "peerDependencies": { "react": "^19.3.0" } }, "sha512-eVibvB1fc9j5Qf1KRkiM3GzRPBdjg2P6G6QV2f3P6Eb3OGMxRBhdg2rrUwjbV5JrQaJj8nOa8uajmmJA5tJWjQ=="],
 

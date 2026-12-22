@@ -41,6 +41,11 @@ namespace margelo::nitro::core {
           static const auto instance_ANDROID = jni::make_global(clazz->getStaticFieldValue(field_ANDROID));
           return instance_ANDROID;
         }
+        case 2: {
+          static const auto field_HARMONY = clazz->getStaticField<JPlatformOS>("HARMONY");
+          static const auto instance_HARMONY = jni::make_global(clazz->getStaticFieldValue(field_HARMONY));
+          return instance_HARMONY;
+        }
         default: [[unlikely]]
           throw std::invalid_argument("Invalid PlatformOS value: " + std::to_string(value));
       }

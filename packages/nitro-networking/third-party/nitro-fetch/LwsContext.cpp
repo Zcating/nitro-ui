@@ -8,7 +8,9 @@
 #include "LwsContext.hpp"
 #include "CaBundle.hpp"
 
+#if defined(__ANDROID__)
 #include <fbjni/fbjni.h>
+#endif
 #include <libwebsockets.h>
 #include <stdexcept>
 #include <string>
@@ -38,7 +40,7 @@ LwsContext::LwsContext() {
   info.gid      = -1;
   info.uid      = -1;
 
-#if defined(__ANDROID__) || defined(__APPLE__)
+#if defined(__ANDROID__) || defined(__APPLE__) || defined(__OHOS__)
   info.client_ssl_ca_mem     = kCacertPemData;
   info.client_ssl_ca_mem_len = kCacertPemLen;
 #endif
@@ -49,7 +51,9 @@ LwsContext::LwsContext() {
   }
 
   _serviceThread = std::thread([this]() {
+#if defined(__ANDROID__)
     facebook::jni::ThreadScope scope;
+#endif
     loop();
   });
 }

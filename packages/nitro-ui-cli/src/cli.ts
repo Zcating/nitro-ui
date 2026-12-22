@@ -2,9 +2,28 @@
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
+const defaultDevice = '__default__'
+
+/** Allows `nitro-ui harmony build --device` with no serial, using the default hdc target. */
+function normalizeHarmonyArguments(args: string[]): string[] {
+  if (args[0] !== 'harmony') return args
+  const normalized: string[] = []
+  for (const [index, argument] of args.entries()) {
+    if (argument === '--device') {
+      const next = args[index + 1]
+      if (next === undefined || next.startsWith('-')) {
+        normalized.push(`--device=${defaultDevice}`)
+        continue
+      }
+    }
+    normalized.push(argument)
+  }
+  return normalized
+}
+
 try {
   const { values, positionals } = parseArgs({
-    args: process.argv.slice(2),
+    args: normalizeHarmonyArguments(process.argv.slice(2)),
     allowPositionals: true,
     options: {
       root: { type: 'string' },
@@ -12,6 +31,7 @@ try {
       entry: { type: 'string' },
       'asset-catalog': { type: 'string' },
       'android-assets-dir': { type: 'string' },
+      'harmony-assets-dir': { type: 'string' },
       'static-framework-output': { type: 'string' },
       device: { type: 'string' },
       abi: { type: 'string' },
@@ -36,12 +56,14 @@ try {
   const root = resolve(values.root ?? workingDirectory)
   const [command, name] = positionals
   if (values.help || command === undefined) {
-    console.log('nitro-ui start\nnitro-ui prepare [--clean]\nnitro-ui ios --device <UDID> [--release]\nnitro-ui ios --build-only [--release]\nnitro-ui android --device <adb-serial> [--release] [--launch-only]\nnitro-ui android --build-only [--abi arm64-v8a|x86_64]\nnitro-ui test --platform ios|android [--device <id>] [--skip-build] [-t <name pattern>] [--test-timeout <ms>] [file patterns...]\nnitro-ui module <Name> [--no-install]\nnitro-ui upgrade [--json] [--complete] [--platform ios|android]\nnitro-ui bundle --output <file> [--release] [--platform ios|android] [--asset-catalog <directory> | --android-assets-dir <directory>] [--static-framework-output <file.c>]')
+    console.log('nitro-ui start [--platform harmony]\nnitro-ui prepare [--clean]\nnitro-ui ios --device <UDID> [--release]\nnitro-ui ios --build-only [--release]\nnitro-ui android --device <adb-serial> [--release] [--launch-only]\nnitro-ui android --build-only [--abi arm64-v8a|x86_64]\nnitro-ui test --platform ios|android [--device <id>] [--skip-build] [-t <name pattern>] [--test-timeout <ms>] [file patterns...]\nnitro-ui module <Name> [--no-install]\nnitro-ui upgrade [--json] [--complete] [--platform ios|android|harmony]\nnitro-ui bundle --output <file> [--release] [--platform ios|android|harmony] [--asset-catalog <directory> | --android-assets-dir <directory> | --harmony-assets-dir <directory>] [--static-framework-output <file.c>]\nnitro-ui harmony prepare|bundle|build|install|run|log [--device [hdc serial]] [--release] [--build-only]')
   } else {
+    const rawDevice = values.device
+    const device = rawDevice === undefined || rawDevice === defaultDevice ? undefined : rawDevice
     switch (command) {
       case 'start':
         const { start } = await import('./start')
-        await start(root)
+        await start(root, values.platform)
         break
       case 'prepare':
         const { prepare } = await import('./prepare')
@@ -55,6 +77,17 @@ try {
         const { buildAndroid } = await import('./buildAndroid')
         await buildAndroid({ root: root, release: values.release, device: values.device, buildOnly: values['build-only'], launchOnly: values['launch-only'], abi: values.abi, variant: values.variant })
         break
+      case 'harmony':
+        const { harmony } = await import('./harmony')
+        await harmony({
+          root: root,
+          action: name,
+          device: device,
+          useDevice: rawDevice !== undefined,
+          release: values.release,
+          buildOnly: values['build-only'],
+        })
+        break
       case 'bundle':
         const { bundleApp } = await import('./bundleApp')
         await bundleApp({
@@ -64,6 +97,7 @@ try {
           entry: values.entry,
           assetCatalog: values['asset-catalog'],
           androidAssetsDirectory: values['android-assets-dir'],
+          harmonyAssetsDirectory: values['harmony-assets-dir'],
           staticFrameworkOutput: values['static-framework-output'],
           platform: values.platform,
           xcode: values.xcode,

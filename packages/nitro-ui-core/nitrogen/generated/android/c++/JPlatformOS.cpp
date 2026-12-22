@@ -25,6 +25,7 @@ namespace margelo::nitro {
     switch (hashString(string)) {
       case hashString("ios"): return 0;
       case hashString("android"): return 1;
+      case hashString("harmony"): return 2;
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum PlatformOS - invalid value!");
     }
@@ -34,6 +35,7 @@ namespace margelo::nitro {
     switch (value->value()) {
       case 0: return createJSIString<"ios">(runtime);
       case 1: return createJSIString<"android">(runtime);
+      case 2: return createJSIString<"harmony">(runtime);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert PlatformOS to JS - invalid value: " + std::to_string(value->value()) + "!");
     }
@@ -45,6 +47,7 @@ namespace margelo::nitro {
     switch (hashString(string)) {
       case hashString("ios"): return true;
       case hashString("android"): return true;
+      case hashString("harmony"): return true;
       default: return false;
     }
   }

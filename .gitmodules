@@ -19,3 +19,7 @@
 [submodule "packages/nitro-ui-core/third-party/simdutf-swift"]
 	path = packages/nitro-ui-core/third-party/simdutf-swift
 	url = https://github.com/margelo/simdutf-swift.git
+
+[submodule "packages/nitro-mmkv/third-party/mmkv"]
+	path = packages/nitro-mmkv/third-party/mmkv
+	url = https://github.com/Tencent/MMKV.git

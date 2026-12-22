@@ -13,6 +13,16 @@
           "className": "HybridAnimationFrameScheduler"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridAnimationFrameScheduler",
+          "include": "\"HybridAnimationFrameScheduler.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Linking": {
@@ -27,6 +37,16 @@
           "className": "HybridLinking"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridLinking",
+          "include": "\"HybridLinking.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Logger": {
@@ -42,6 +62,16 @@
           "className": "HybridLogger"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridLogger",
+          "include": "\"HybridLogger.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "NativeURL": {
@@ -56,6 +86,16 @@
         "implementation": {
           "className": "HybridNativeURL",
           "include": "<NitroUICore/HybridNativeURL.hpp>"
+        },
+        "language": "c++"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridNativeURL",
+          "include": "\"HybridNativeURL.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
         },
         "language": "c++"
       }
@@ -74,6 +114,16 @@
           "include": "<NitroUICore/HybridNativeURLSearchParams.hpp>"
         },
         "language": "c++"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridNativeURLSearchParams",
+          "include": "\"HybridNativeURLSearchParams.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Performance": {
@@ -89,6 +139,16 @@
           "className": "HybridPerformance"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridPerformance",
+          "include": "\"HybridPerformance.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Platform": {
@@ -103,6 +163,16 @@
           "className": "HybridPlatform"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridPlatform",
+          "include": "\"HybridPlatform.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Timers": {
@@ -117,6 +187,16 @@
           "className": "HybridTimers"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridTimers",
+          "include": "\"HybridTimers.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     }
   }

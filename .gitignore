@@ -118,3 +118,28 @@ apps/*/.harness/
 .nitro/
 
 /.env
+
+# HarmonyOS spike artifacts
+/apps/harmony-spike/harmony/.hvigor/
+/apps/harmony-spike/harmony/libs/
+/apps/harmony-spike/harmony/oh_modules/
+/apps/harmony-spike/harmony/entry/oh_modules/
+/apps/harmony-spike/harmony/entry/src/main/resources/rawfile/nitro-ui-harmony.js
+# Local signing material and the files `build.sh` rewrites while it runs.
+/apps/harmony-spike/harmony/signing.local.json
+/apps/harmony-spike/harmony/AppScope/app.json5.bak
+/apps/harmony-spike/harmony/build-profile.json5.bak
+
+# NitroUI HarmonyOS example build artifacts
+/apps/example/harmony/.hvigor/
+/apps/example/harmony/libs/
+/apps/example/harmony/oh_modules/
+/apps/example/harmony/entry/oh_modules/
+/apps/example/harmony/entry/src/main/resources/rawfile/nitro-ui-harmony.js
+/apps/example/harmony/entry/src/main/resources/rawfile/nitro-assets/
+/apps/example/harmony/signing.local.json
+/apps/example/harmony/AppScope/app.json5.bak
+/apps/example/harmony/build-profile.json5.bak
+
+# Local JavaScript-bundle development build
+/packages/nitro-ui-runtime/.build-js/

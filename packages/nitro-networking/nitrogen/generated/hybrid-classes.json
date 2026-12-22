@@ -13,6 +13,16 @@
           "className": "HybridFetchCancellation"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridFetchCancellation",
+          "include": "\"HybridFetchCancellation.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Networking": {
@@ -27,6 +37,16 @@
           "className": "HybridNetworking"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridNetworking",
+          "include": "\"HybridNetworking.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "Response": {
@@ -41,6 +61,16 @@
           "className": "HybridResponse"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridResponse",
+          "include": "\"HybridResponse.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     },
     "WebSocket": {
@@ -56,6 +86,16 @@
           "className": "HybridWebSocket"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridWebSocket",
+          "include": "\"HybridWebSocket.hpp\"",
+          "namespace": [
+            "harmony"
+          ]
+        },
+        "language": "c++"
       }
     }
   }

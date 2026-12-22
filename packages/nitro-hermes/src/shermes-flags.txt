@@ -1,0 +1,14 @@
+# Production Static Hermes flags shared by the iOS/Android release bundler
+# (packages/bundler/src/release.ts) and the HarmonyOS build
+# (packages/nitro-hermes/harmony/build-ohos.sh).
+#
+# -Xes6-block-scoping and -Xasync-generators must match the Hermes VM runtime
+# configuration (withES6BlockScoping(true), withEnableAsyncGenerators(true) in
+# NitroUIHarmonyNapi.cpp). Without them the AOT unit starts but throws
+# TypeError: '19.3.0' is not a function.
+#
+# Keep one flag per line; lines starting with '#' are comments.
+-O
+-g0
+-Xes6-block-scoping
+-Xasync-generators
