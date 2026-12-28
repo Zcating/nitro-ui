@@ -65,56 +65,6 @@ Useful environment variables:
 | `NITRO_UI_HARMONY_BUILD_DIR` | `packages/nitro-hermes/.build` | Where the build directories live. |
 | `NITRO_UI_HARMONY_OUTPUT_DIR` | `packages/nitro-hermes/.build/output` | Where the artifacts are written. |
 | `NITRO_UI_HARMONY_JOBS` | `2` | How many compiler processes the build uses. |
-| `NITRO_UI_HARMONY_BUNDLE_NAME` | the name in `apps/harmony-spike/harmony/AppScope/app.json5` | The bundle name the spike is built and run with. Read by the spike's `build.sh` and `run.sh`, not by this engine build. |
-
-## Running the spike
-
-The spike application in `apps/harmony-spike` loads the bundle from the `rawfile`
-resources, runs it inside Hermes, and turns the view tree that the React reconciler
-produced into a text dump shown in ArkUI `Text` components.
-
-The engine build only needs the prerequisites above. The spike build on top of it also
-needs:
-
-* **Bun 1.4 or newer** (this branch was built with `1.4.5`), to bundle the JavaScript.
-* **DevEco Studio**, for `node`, `ohpm` and `hvigor`. Set `DEVECO_HOME` to your
-  installation - there is no built-in default, but `/Applications/DevEco-Studio.app` and
-  `~/Applications/DevEco-Studio.app` are probed when the variable is not set. `ohpm` is at
-  `Contents/tools/ohpm/bin/ohpm` and hvigor at `Contents/tools/hvigor/bin/hvigorw.js`
-  inside it. `DEVECO_SDK_HOME` defaults to `${DEVECO_HOME}/Contents/sdk`.
-* **`hdc`** on `PATH` (or point `HDC` at it), to install and start the HAP.
-* The Hermes submodule, the OpenHarmony SDK and the native toolchain listed above. The
-  spike passes `NITRO_UI_HARMONY_BUILD_DIR` and `NITRO_UI_HARMONY_OUTPUT_DIR` through to
-  the engine build, so it reads the unit and the HAR from wherever those point.
-
-```sh
-# Build the engine, the HAR and the HAP.
-packages/nitro-hermes/harmony/build-ohos.sh
-apps/harmony-spike/harmony/build.sh
-
-# Install and start it on a device.
-apps/harmony-spike/harmony/run.sh
-```
-
-The HAP is built with the bundle name committed in
-`apps/harmony-spike/harmony/AppScope/app.json5` (`com.margelo.nitro-ui.harmonydemo`).
-HarmonyOS binds a signing profile to exactly one bundle name, so a machine whose profile
-was issued for another name has to override it, or hvigor cannot sign the HAP and the
-device refuses to install it:
-
-```sh
-NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils apps/harmony-spike/harmony/build.sh
-NITRO_UI_HARMONY_BUNDLE_NAME=com.actions.utils apps/harmony-spike/harmony/run.sh
-```
-
-`build.sh` replaces the name in `AppScope/app.json5` only while it builds and restores the
-file when it exits, also on failure, so `git status` stays clean. `run.sh` reads the name
-from `app.json5` and accepts the same variable, which it needs for a HAP that was built
-with an override.
-
-The device has to be unlocked before the ability can be started. HarmonyOS refuses to
-start an ability while the screen is locked (error 10106102), so wake it up with
-`hdc shell power-shell wakeup` and unlock it first.
 
 ## Differences to the Apple build
 

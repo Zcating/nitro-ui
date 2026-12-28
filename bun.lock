@@ -32,18 +32,6 @@
         "nitro-ui-layout-yoga": "workspace:*",
       },
     },
-    "apps/harmony-spike": {
-      "name": "nitro-ui-harmony-spike",
-      "dependencies": {
-        "react": "19.3.0",
-        "react-reconciler": "0.34.0",
-      },
-      "devDependencies": {
-        "@types/bun": "^1.4.2",
-        "@types/react": "19.3.0",
-        "@types/react-reconciler": "0.34.1",
-      },
-    },
     "packages/bundler": {
       "name": "nitro-ui-bundler",
       "version": "0.3.0",
@@ -601,8 +589,6 @@
     "nitro-ui-example": ["nitro-ui-example@workspace:apps/example"],
 
     "nitro-ui-glass": ["nitro-ui-glass@workspace:packages/nitro-ui-glass"],
-
-    "nitro-ui-harmony-spike": ["nitro-ui-harmony-spike@workspace:apps/harmony-spike"],
 
     "nitro-ui-harness": ["nitro-ui-harness@workspace:packages/nitro-ui-harness"],
 
