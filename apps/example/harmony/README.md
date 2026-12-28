@@ -249,5 +249,4 @@ manifest and version stay `com.margelo.nitroui.example`, `versionName` `0.3.0` a
 - The device must be unlocked before `aa start`; the CLI reports a failed start clearly.
   Use `hdc shell power-shell wakeup` before running if the screen is off.
 
-See `docs/screenshots/harmony/` and `docs/harmony-coverage.md` for device screenshots and
-the capability checklist.
+See `docs/harmony-coverage.md` for the capability checklist.
